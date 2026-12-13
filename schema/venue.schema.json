@@ -35,7 +35,7 @@
     "drawing": {
       "type": "object",
       "description": "Everything that is drawn but is not a table. Coordinates in drawing units.",
-      "required": ["viewBoxExpanded", "viewBoxCollapsed", "sizes", "zones", "rooms", "walls"],
+      "required": ["viewBoxExpanded", "viewBoxCollapsed", "sizes", "furniture", "zones", "rooms", "walls"],
       "additionalProperties": false,
       "properties": {
         "viewBoxExpanded": { "$ref": "#/$defs/rect", "description": "Frame of the whole plan with the collapsible zones open." },
@@ -50,6 +50,24 @@
               "properties": { "long": { "$ref": "#/$defs/positive" }, "short": { "$ref": "#/$defs/positive" } } },
             "round": { "type": "object", "required": ["d"], "additionalProperties": false, "properties": { "d": { "$ref": "#/$defs/positive" } } },
             "stool": { "type": "object", "required": ["d"], "additionalProperties": false, "properties": { "d": { "$ref": "#/$defs/positive" } } }
+          }
+        },
+        "furniture": {
+          "type": "object",
+          "description": "Drawn sizes used by the floor engine, in drawing units. Tables may be drawn longer than table.long so that their chairs fit; positions never move.",
+          "required": ["table", "round", "stool", "chair", "bench", "wallSide"],
+          "additionalProperties": false,
+          "properties": {
+            "table": { "type": "object", "required": ["long", "short"], "additionalProperties": false,
+              "properties": { "long": { "$ref": "#/$defs/positive", "description": "Shortest drawn length of a rectangular table." }, "short": { "$ref": "#/$defs/positive", "description": "Drawn width." } } },
+            "round": { "type": "object", "required": ["d"], "additionalProperties": false, "properties": { "d": { "$ref": "#/$defs/positive" } } },
+            "stool": { "type": "object", "required": ["d"], "additionalProperties": false, "properties": { "d": { "$ref": "#/$defs/positive", "description": "Diameter of a bar stool, and of a small round table of stool size." } } },
+            "chair": { "type": "object", "required": ["w", "d", "gap", "pitch"], "additionalProperties": false,
+              "properties": { "w": { "$ref": "#/$defs/positive", "description": "Width along the table." }, "d": { "$ref": "#/$defs/positive", "description": "Depth." },
+                "gap": { "type": "number", "minimum": 0, "description": "Space between the table edge and the chair." }, "pitch": { "$ref": "#/$defs/positive", "description": "Distance between neighbouring chairs along a side." } } },
+            "bench": { "type": "object", "required": ["d", "gap"], "additionalProperties": false,
+              "properties": { "d": { "$ref": "#/$defs/positive", "description": "Deepest bench cushion; a narrower space gives a thinner cushion." }, "gap": { "type": "number", "minimum": 0 } } },
+            "wallSide": { "enum": ["bench", "chairs"], "description": "Seats on a long side that stands against a wall: a bench or chairs. A table can override it." }
           }
         },
         "notes": { "type": "array", "items": { "type": "string" } },
@@ -160,6 +178,8 @@
         "extraChairs": { "type": ["integer", "null"], "minimum": 0, "description": "e: chairs that can be added; null while not given." },
         "minGuests": { "type": "integer", "minimum": 1, "description": "Smallest party this table takes alone; default 1." },
         "maxGuests": { "type": "integer", "minimum": 1, "description": "Largest party this table takes alone; default and upper bound c + e." },
+        "wallSide": { "enum": ["bench", "chairs"], "description": "Seats on a long side against a wall: bench or chairs. Default: drawing.furniture.wallSide." },
+        "parts": { "type": "integer", "minimum": 1, "description": "Number of standard tables pushed together to make this one; drawn with seams between them. Default 1." },
         "endChair": { "enum": ["wall", "open"], "description": "Where a single chair on a short end goes: the end facing the wall, or the end with more room (default)." },
         "marked": { "type": "boolean", "description": "Shaded on the paper sketch; meaning not yet defined." },
         "flags": {

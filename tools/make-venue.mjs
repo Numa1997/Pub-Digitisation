@@ -43,6 +43,9 @@ function oldRuleCombinations(tables) {
   return ok.flatMap((a, i) => ok.slice(i + 1).filter(b => a.zone === b.zone &&
     Math.hypot(a.pos.x - b.pos.x, a.pos.y - b.pos.y) <= OLD_PAIR_MAX_DISTANCE).map(b => ({ tables: [a.id, b.id] })));
 }
+/* Drawn furniture sizes, as fitted by hand in the source floor page (seat-app.html: TL, TW, RD, SMALL, CH, BENCH). */
+const FURNITURE = { table: { long: 30, short: 20 }, round: { d: 22 }, stool: { d: 15 },
+  chair: { w: 9, d: 7.5, gap: 1.8, pitch: 12.5 }, bench: { d: 6.5, gap: 1.2 }, wallSide: "bench" };
 
 export function makeVenue(layout, seatText) {
   const { sections: seatSections, endChairWall } = parseSeatCounts(seatText);
@@ -69,7 +72,7 @@ export function makeVenue(layout, seatText) {
     $schema: "../../schema/venue.schema.json", schemaVersion: 1, id: "pub", name: "Pub",
     hours: { open: "11:00", close: "01:00", slotMinutes: 15 },
     units: { length: "1 unit = 1 pixel of the photographed sketch", metresPerUnit: null, frame: m.frame },
-    drawing: { viewBoxExpanded: m.viewBoxExpanded, viewBoxCollapsed: m.viewBoxCollapsed, sizes: m.sizes, notes: m.notes, ...d },
+    drawing: { viewBoxExpanded: m.viewBoxExpanded, viewBoxCollapsed: m.viewBoxCollapsed, sizes: m.sizes, furniture: FURNITURE, notes: m.notes, ...d },
     sections, tables, combinations: oldRuleCombinations(tables),
     unconfirmed: [
       { path: "/name", note: "Placeholder; the pub's name was not given." },
@@ -77,6 +80,7 @@ export function makeVenue(layout, seatText) {
       { path: "/sections", note: "Hundreds grouping as written in the seat-count list of the project instructions; Bar and Outside are the drawn zones. See open question 'sections'." },
       { path: "/units/metresPerUnit", note: "The sketch is not to scale." },
       { path: "/combinations", note: "Pairs the old code allowed by a distance rule, not given by the user. See open question 'combinations'." },
+      { path: "/drawing/furniture/wallSide", note: "Benches on wall sides, as drawn by the source floor page. See open question 'wall-sides'." },
     ],
     openQuestions: OPEN_QUESTIONS,
   };

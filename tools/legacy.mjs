@@ -1,7 +1,7 @@
-// Temporary bridge. The floor page and the reservation engine taken over from the source files still read
-// the old shapes LAYOUT (floor-layout.json) and SEATS ({table: [chairs, extra]}). These functions make
-// both from venue.json, so the venue file is the only source of the data. The floor-engine and
-// reservation-engine work replaces the old code and then deletes this file.
+// Temporary bridge. The reservation page taken over from the source files still reads the old shape LAYOUT
+// (floor-layout.json); legacyLayout makes it from venue.json, so the venue file is the only source of the
+// data. The import check also uses it to compare the venue file with the source plan. The floor page no
+// longer uses this file.
 
 /* venue.json -> the LAYOUT object of floor-layout.json (placed tables only). */
 export function legacyLayout(venue) {
@@ -16,12 +16,3 @@ export function legacyLayout(venue) {
   }));
   return { meta, ...Object.fromEntries(pick.filter(k => k in d).map(k => [k, d[k]])), tables };
 }
-
-/* venue.json -> SEATS. The old code treats a stool without an entry as one seat and labels it a bar
-   stool, so single-seat stools stay out of SEATS to keep its behaviour unchanged. */
-export function legacySeats(venue) {
-  const singleStool = t => t.kind === "stool" && t.chairs === 1 && (t.extraChairs ?? 0) === 0;
-  return Object.fromEntries(venue.tables.filter(t => t.chairs !== null && !singleStool(t)).map(t => [t.id, [t.chairs, t.extraChairs ?? 0]]));
-}
-
-export const legacyEndToWall = venue => venue.tables.filter(t => t.endChair === "wall").map(t => t.id);
