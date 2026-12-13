@@ -76,6 +76,10 @@ svg{width:100%;height:100%;display:block;touch-action:manipulation}
   header h1{font-size:1.35em;flex:0 0 auto} #tot{display:none}
   nav{grid-area:n;padding:6px 12px 4px} main{grid-area:m;margin:0 6px 6px}
   nav{gap:4px 6px} nav button{padding:3px 10px;font-size:.85em} .key{font-size:.72em}
+  /* one row of controls, so the plan keeps the height that table numbers need (the title is in the browser tab) */
+  #app{grid-template-columns:minmax(0,1fr);grid-template-areas:"n" "m"} header{display:none}
+  nav{padding:4px 8px 3px;gap:3px 4px} nav button{padding:2px 8px;font-size:.78em} nav .rule{margin:2px 1px} main{margin:0 4px 4px}
+  .key{display:none}   /* it would sit on the tables of a tight frame; the key shows upright and on wider screens */
   #sheet .box{max-height:calc(100dvh - 70px)} #sheet{font-size:.88em}
 }
 @media (max-width:600px){header{padding:10px 12px 4px} header h1{font-size:1.7em} nav{padding:4px 12px 10px} main{margin:0 6px 6px}
@@ -114,6 +118,7 @@ const VENUE = __VENUE__;
 const V = {
   ...FloorDraw.SIZES,  // sizes of table numbers and seat counts (src/floor/draw.mjs)
   framePad: 2,         // margin round a section when it is zoomed, in chair pitches
+  framePadSideways: 0.32, // the same on a phone held sideways, where height is short: 4 units, just clear of the chairs (half a chair is 3.75)
   flyMs: 750,          // camera move between frames
 };
 /* a phone held sideways: the same query as the compact layout in the CSS above. There the whole floor would make
@@ -155,8 +160,9 @@ function bbox(list, pad) {
   return [x0, y0, Math.max(...xs) + pad - x0, Math.max(...ys) + pad - y0];
 }
 const FRAME = { all: (VENUE.drawing.viewBoxCollapsed ?? VENUE.drawing.viewBoxExpanded).slice() };
+const TIGHT = {};      // the section frames for a phone held sideways
 SECTIONS.forEach(s => { const list = DRAWN.filter(x => x.section === s); if (!list.length) return;
-  const b = bbox(list, V.framePad * F.chair.pitch); FRAME[s.id] = b;
+  const b = bbox(list, V.framePad * F.chair.pitch); FRAME[s.id] = b; TIGHT[s.id] = bbox(list, V.framePadSideways * F.chair.pitch);
   el("rect", { x: b[0], y: b[1], width: b[2], height: b[3], class: "hit", "data-s": s.id }, hits); });
 
 /* ---------- totals: sums of c and e over the venue's sections; every number on the page comes from here ---------- */
@@ -193,9 +199,10 @@ nav.innerHTML = [`<button data-s="all">Whole floor</button>`, ...SECTIONS.filter
 let current = "all", picked = null;
 /* the frame the page opens on: the whole floor, or on a phone held sideways the first section of venue.json
    that has tables on the plan */
+const frameOf = id => (matchMedia(SIDEWAYS).matches && TIGHT[id]) || FRAME[id];
 const startFrame = () => matchMedia(SIDEWAYS).matches ? (SECTIONS.find(s => FRAME[s.id])?.id ?? "all") : "all";
 function show(id) {
-  current = id; fly(FRAME[id]);
+  current = id; fly(frameOf(id));
   nav.querySelectorAll("button[data-s]").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === id));
   rowsEl.querySelectorAll("tr.row").forEach(r => r.classList.toggle("sel", r.dataset.sec === id));
   document.body.classList.toggle("z", id !== "all");
@@ -232,7 +239,8 @@ tg.addEventListener("click", e => { const gg = e.target.closest(".t"); if (gg) p
 tg.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { const gg = e.target.closest(".t"); if (gg) { e.preventDefault(); pick(byG.get(gg)); } } });
 document.getElementById("cardX").onclick = () => pick(null);
 addEventListener("keydown", e => { if (e.key === "Escape") { pick(null); show("all"); } });
-{ const s0 = startFrame(); cur = FRAME[s0].slice(); svg.setAttribute("viewBox", cur.join(" ")); show(s0); }
+matchMedia(SIDEWAYS).addEventListener("change", () => fly(frameOf(current)));   // turning the phone keeps the view, reframed
+{ const s0 = startFrame(); cur = frameOf(s0).slice(); svg.setAttribute("viewBox", cur.join(" ")); show(s0); }
 
 /* what the page drew and counted, for the checks and for other pages */
 window.FLOOR = { venue: VENUE, layout: LAY, drawn: DRAWN, totals: TOTALS, sectionOf, show, startFrame, setOption, setTotals, pick };

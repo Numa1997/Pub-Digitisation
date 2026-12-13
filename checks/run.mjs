@@ -182,24 +182,32 @@ async function open(name, [w, h]) {
   await ctx.close();
 }
 
-/* ---- 8b. table numbers readable on a phone held sideways: the view floor.html and app.html open on ----
-   The size on screen of every table number not dimmed: its font size in plan units times the plan's scale. */
+/* ---- 8b. table numbers readable on a phone held sideways, in every section ----
+   floor.html and app.html open on a section there; each section the user can choose is measured as shown:
+   the size on screen of every table number not dimmed, its font size in plan units times the plan's scale. */
 {
   const f = [], seen = [];
   const measure = fr => fr.evaluate(() => { const svg = document.getElementById("plan"), k = svg.getScreenCTM().a;
-    const n = [...svg.querySelectorAll(".t:not(.off) .num")].map(t => ({ id: t.closest(".t").dataset.id, px: +t.getAttribute("font-size") * k }));
-    return { view: document.querySelector("#nav [data-s][aria-pressed=true]")?.textContent ?? "?", n }; });
+    return [...svg.querySelectorAll(".t:not(.off) .num")].map(t => ({ id: t.closest(".t").dataset.id, px: +t.getAttribute("font-size") * k })); });
   for (const name of ["floor.html", "app.html"]) {
     const { ctx, page } = await open(name, WIDTHS[1]);
-    let fr = page;
-    if (name === "app.html") { await page.waitForFunction(() => window.APP); await page.click('#tabs [data-p="floor"]'); await page.waitForTimeout(SETTLE_MS);
-      fr = await (await page.$("#floor")).contentFrame(); }
-    const { view, n } = await measure(fr), small = n.filter(x => x.px < READABLE_PX), min = Math.min(...n.map(x => x.px));
-    seen.push(`${name} opens on ${view}, smallest number ${min.toFixed(1)} px`);
-    if (small.length) f.push({ key: `${name} small numbers`, msg: `${name} @${WIDTHS[1].join("x")} opens on ${view}: ${small.length} of ${n.length} table numbers under ${READABLE_PX} px (smallest ${min.toFixed(1)} px, table ${small.sort((a, b) => a.px - b.px)[0].id})` });
+    let fr = page, choose;
+    if (name === "app.html") { await page.waitForFunction(() => window.APP); await page.click('#tabs [data-p="floor"]');
+      fr = await (await page.$("#floor")).contentFrame(); choose = id => page.evaluate(id => APP.res.RES.setSection(id, false), id); }
+    else choose = id => page.evaluate(id => FLOOR.show(id), id);
+    const start = await fr.evaluate(() => FLOOR.startFrame()), ids = await fr.evaluate(() => [...document.querySelectorAll("#nav [data-s]")].map(b => b.dataset.s).filter(s => s !== "all"));
+    if (start === "all" && ids.length) f.push({ key: `${name} opens on the whole floor`, msg: `${name} @${WIDTHS[1].join("x")} opens on the whole floor, not a section` });
+    const worst = [];
+    for (const id of [start, ...ids.filter(s => s !== start)]) {
+      if (id !== start) { await choose(id); } await page.waitForTimeout(SETTLE_MS);
+      const n = await measure(fr), small = n.filter(x => x.px < READABLE_PX), min = Math.min(...n.map(x => x.px));
+      worst.push(`${id} ${min.toFixed(1)}`);
+      if (small.length) f.push({ key: `${name} ${id} small numbers`, msg: `${name} @${WIDTHS[1].join("x")} section ${id}: ${small.length} of ${n.length} table numbers under ${READABLE_PX} px (smallest ${min.toFixed(1)} px, table ${small.sort((a, b) => a.px - b.px)[0].id})` });
+    }
+    seen.push(`${name} opens on ${start}; smallest per section ${worst.join(", ")} px`);
     await ctx.close();
   }
-  record("floor-numbers", `table numbers at ${WIDTHS[1].join(" x ")} px (phone sideways) on the opening view are at least ${READABLE_PX} px: ${seen.join("; ")}`, f);
+  record("floor-numbers", `table numbers at ${WIDTHS[1].join(" x ")} px (phone sideways), every section, at least ${READABLE_PX} px: ${seen.join("; ")}`, f);
 }
 
 /* ---- 8-9. the law, driven through the reservation page ----
@@ -272,7 +280,7 @@ await browser.close();
 report();
 
 function report() {
-  let known = []; try { known = readJSON(join(ROOT, "checks/known-failures.json")).failures; } catch { }
+  let known = []; try { known = readJSON(join(ROOT, "checks/known-failures.json")).failures.filter(k => !k.venue || k.venue === venue.id); } catch { }
   let bad = 0; const lines = [];
   for (const r of results) {
     const isKnown = x => known.find(k => k.check === r.check && k.key === x.key);

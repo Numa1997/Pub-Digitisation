@@ -259,8 +259,9 @@ is optional; a part the file does not have is simply not drawn.
 
 - **`DRAW`**: the drawing's tunable sizes: corner radii of the outside area, the bar, a table and a seat; how
   thick a wall line is per unit of wall thickness; where a chair's back line starts.
-- **`SIZES`**: the text on a table: the number's height, a bar stool's number, the seat count under the number
-  and its distance from the centre, each as a share of a table's width.
+- **`SIZES`**: the text on a table: the number's height, the seat count under the number and its distance from
+  the centre, each as a share of a table's width; and the number on a bar stool or small round table, as large
+  as fits inside its circle.
 - **`NS`**: the name the browser needs for drawing elements.
 - **`el`**: makes one drawing element with its attributes.
 - **`pointList`**: writes a list of points in the form a drawing expects.
@@ -295,9 +296,14 @@ redrawn.
 - **`FRAME`**: the frames: the whole floor, and one per section with tables on the plan.
 - **`SIDEWAYS`**: what counts as a phone held sideways: a landscape screen at most 500 px tall, the same test as
   the compact layout of the page's style.
+- **`TIGHT`**: the section frames for a phone held sideways, with a margin just clear of the chairs
+  (`framePadSideways` in `V`), because there the screen's height is what limits the size of the numbers.
+- **`frameOf`**: the frame to show for a section: the tight one on a phone held sideways, the usual one otherwise.
+  Turning the phone reframes the current view.
 - **`startFrame`**: the view the page opens on: the whole floor, or on a phone held sideways the first section of
   the venue file with tables on the plan, because there the whole floor would make the table numbers too small to
-  read (about 5 px for the pub). The joined page opens its list on the same section.
+  read (about 5 px for the pub). The joined page opens its list on the same section. On a phone held sideways the
+  page also puts its controls in one row and leaves out its title, so the plan keeps the height.
 - **`TOTALS`**: the seat totals per section and for the venue, from the floor engine; every number on the page
   comes from here.
 - **`line`**: the one-line summary in the header, for the pub today "90 places, 168 chairs + 20 extra: up to 188 guests; 39 without a seat count; 215 not on the plan" (a place is a table or a bar stool).
@@ -536,8 +542,9 @@ skipped for it.
   how far a shape is from the nearest wall face (negative when it crosses it).
 - **`READABLE_PX`**: the smallest table number allowed on the opening view of a phone held sideways, 17 px:
   Apple's default size for body text. The `floor-numbers` check measures every number not dimmed on
-  `floor.html` and on the plan of `app.html` at 844 × 390 px; inside it, **`measure`** reads each number's size
-  on screen (its size in plan units times the plan's scale).
+  `floor.html` and on the plan of `app.html` at 844 × 390 px, in the section each opens on and in every other
+  section; inside it, **`choose`** shows a section as a person would on that page, and **`measure`** reads each
+  number's size on screen (its size in plan units times the plan's scale).
 - **`LAW_MIX`**, **`LAW_STAY`**: the shares of books, moves, cancellations, undos and combinations in the random
   law check, and how long a test party stays.
 - **`singleStool`**: true for a one-seat bar stool, which has no chairs to count.
@@ -546,8 +553,8 @@ skipped for it.
   the page's own `commit`, `cancelRes` and `undoLast`; the check then recounts O and the law itself, from the
   venue file alone. Inside it, **`m`** turns a clock time into minutes, **`comboKey`** writes a set of tables as
   sorted text, and **`most`** is the largest party a table or combination may take.
-- **`report`**: prints one line per check. A failure listed in `checks/known-failures.json` shows as KNOWN;
-  inside it, **`isKnown`** looks one up.
+- **`report`**: prints one line per check. A failure listed in `checks/known-failures.json` shows as KNOWN (an
+  entry that names a venue counts only for that venue's run); inside it, **`isKnown`** looks one up.
 
 ### `checks/geometry.mjs`
 

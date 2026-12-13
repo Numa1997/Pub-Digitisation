@@ -63,7 +63,7 @@ Another venue: `node tools/build.mjs path/to/venue.json out-dir`.
 6. `floor-chairs`: every placed table is drawn and shows exactly its chairs and extra chairs.
 7. `floor-totals`: the totals the floor page computes and shows equal the venue file, per section and in total, and its section rows add up to its venue row.
 8. `floor-options`: the options and the section choice change classes only; no element of the plan is added or removed.
-8b. `floor-numbers`: on a phone held sideways (844 × 390 px) `floor.html` and `app.html` open on one section, and every table number there is at least 17 px.
+8b. `floor-numbers`: on a phone held sideways (844 × 390 px) `floor.html` and `app.html` open on one section, and in every section every table number is at least 17 px.
 9. `law-random`: thousands of random bookings, moves, cancellations, undos and combinations, made through the page itself: no table double-booked (max of O is 1), every party fits its chairs plus extra chairs.
 10. `law-extra-chairs`: a party that needs the extra chairs of a free table is accepted.
 11. `docs-dictionary`: every function in the code has an entry in `docs/guide.md`, and every entry names a function that exists.
