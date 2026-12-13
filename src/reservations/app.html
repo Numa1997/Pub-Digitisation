@@ -59,6 +59,7 @@ nav.bar{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;padding:0 1
 .totals{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--dur) var(--ease);padding:0 16px}
 .totals.open{grid-template-rows:1fr}
 .totin{min-height:0;overflow:hidden}
+.totals.open .totin{max-height:min(460px,52dvh);overflow:auto}
 .totals table{border-collapse:collapse;width:100%;max-width:880px;margin:12px 0 4px;background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--r);overflow:hidden}
 .totals th,.totals td{padding:6px 12px;text-align:right;border-bottom:1px solid var(--soft);white-space:nowrap}
 .totals th:first-child,.totals td:first-child{text-align:left}
@@ -264,9 +265,15 @@ body[data-view=history] #rows{max-width:820px}
   #q{flex:1 1 120px;order:8;width:auto} #newBtn{order:9;flex:0 0 auto} .top .grow{display:none}
   nav.bar{padding:0 10px} .opts{margin-left:0} .totals{padding:0 8px}
 }
-/* phone held sideways: little height, so the top bar and options sit on fewer lines */
-@media (max-height:500px) and (min-width:700px){
-  .top{padding:6px 12px} .opts{padding:4px 0} main{padding:8px 12px 10px} .day h1{font-size:1.45em}
+/* phone held sideways: little height. Top bar and options on one line each (they scroll sideways),
+   the list takes the screen and the map opens with the Map button, as on an upright phone. */
+@media (max-height:500px){
+  .top{padding:6px 12px;flex-wrap:nowrap;overflow-x:auto} .day h1{font-size:1.4em} .tot{display:none} #q{flex:0 1 150px;min-width:90px}
+  nav.bar{flex-wrap:nowrap;overflow-x:auto} #views{overflow:visible;flex:0 0 auto} .opts{flex-wrap:nowrap;flex:0 0 auto;padding:4px 0}
+  .day .btn,.top .btn{padding:5px 10px}
+  main{grid-template-columns:minmax(0,1fr)!important;padding:6px 12px 8px!important;gap:8px!important}
+  .pane.map{display:none!important} body.showMap .pane.map{display:flex!important;position:static!important;width:auto!important;height:auto!important;box-shadow:none!important} body.showMap .pane.list{display:none}
+  #mapBtn{display:inline-block!important} .key{display:none} .mapHead{min-height:0;padding:5px 12px} .scrub{padding:4px 12px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important}
@@ -378,9 +385,9 @@ const App=(function(){
   function select(rid){const L=live(), p=L.get(rid); if(!p) return;
     const day=p.date!==V.date; sel=rid; D=null; pick=null; V.date=p.date; V.s0=p.start;
     if(view==="history"||day){view=view==="history"?"list":view; render(); return;}
-    markOpen(); renderFocus(L); renderTop(L); renderMap(L);
+    markOpen(); renderFocus(L); renderTop(L); renderMap(L); emit(L);
     const r=$("lp").querySelector(`#rows [data-r="${rid}"]`); r&&r.scrollIntoView({block:"nearest",behavior:MOTION?"smooth":"auto"});}
-  function deselect(){sel=null;pick=null;markOpen();renderFocus(live());renderMap(live());}
+  function deselect(){const L=live();sel=null;pick=null;markOpen();renderFocus(L);renderMap(L);emit(L);}
   function markOpen(){document.querySelectorAll("#rows .row[data-r]").forEach(r=>{const on=r.dataset.r===sel, was=r.classList.contains("open");
     r.classList.toggle("open",on);
     if(on&&!was){r.classList.add("opening");clearTimeout(r._t);r._t=setTimeout(()=>r.classList.remove("opening"),OPEN_MS);}});
@@ -522,11 +529,11 @@ const App=(function(){
   /* ---------- totals: sums over the venue file and over G, the guest matrix ---------- */
   function totalsHTML(L){
     const cap=Engine.capacity(EM), pr=Engine.present(EM,L,V.date,V.s0);
-    const row=(s,k)=>`<tr class="${secK===k?"sel":""}" style="--k:${k}"><td>${esc(s.name)}</td><td>${s.tables}</td><td class="num">${s.chairs}</td><td class="num xtra">${s.extra}</td><td class="num">${s.maxGuests}</td><td class="num">${pr.perSection[k].guests}</td></tr>`;
+    const row=(s,k)=>`<tr class="${secK===k?"sel":""}" style="--k:${k}"><td>${esc(s.name)}</td><td class="num">${s.tables}</td><td class="num">${s.chairs}</td><td class="num xtra">${s.extra}</td><td class="num">${s.maxGuests}</td><td class="num">${pr.perSection[k].guests}</td></tr>`;
     const unk=cap.venue.unknown;
     return `<table><thead><tr><th>Section</th><th>Tables</th><th>Chairs</th><th class="xtra">Extra chairs</th><th>Most guests</th><th>Present at ${hm(V.s0)}</th></tr></thead>
       <tbody>${cap.sections.map(row).join("")}</tbody>
-      <tfoot><tr><td>Venue</td><td>${cap.venue.tables}</td><td class="num">${cap.venue.chairs}</td><td class="num xtra">${cap.venue.extra}</td><td class="num">${cap.venue.maxGuests}</td><td class="num">${pr.total}</td></tr></tfoot></table>
+      <tfoot><tr><td>Venue</td><td class="num">${cap.venue.tables}</td><td class="num">${cap.venue.chairs}</td><td class="num xtra">${cap.venue.extra}</td><td class="num">${cap.venue.maxGuests}</td><td class="num">${pr.total}</td></tr></tfoot></table>
       <p class="note">Most guests = chairs + extra chairs, or less where the venue file sets a table's largest party.${unk?` ${unk} tables have no seat count yet and count as 0.`:""} Present = guests of the bookings running at ${hm(V.s0)} on ${shortDate(V.date)}, each party spread over its tables.</p>`;
   }
 
@@ -538,7 +545,7 @@ const App=(function(){
     $("dToday").disabled=V.date===today();
     const here=secK===null?pr.total:pr.perSection[secK].guests;
     $("tot").innerHTML=`${list.length} reservations, ${guests(list.reduce((a,p)=>a+p.n,0))}. <b>${here}</b> present at ${hm(V.s0)}${secK===null?"":` in ${esc(SECS[secK].name)}`}`;
-    $("newBtn").disabled=fz; $("undoBtn").disabled=fz||!LOG.length;
+    $("newBtn").disabled=fz; $("undoBtn").disabled=fz||Engine.undoTarget(LOG)<0;
     $("tNow").textContent=hm(V.s0); $("tPrev").disabled=V.s0<=0; $("tNext").disabled=V.s0>=S-1;
     $("secSel").value=secK===null?"":String(secK);
     $("totIn").innerHTML=totalsHTML(L);
@@ -619,8 +626,21 @@ const App=(function(){
     if(pick&&pick!=="new"&&!L.has(pick)) pick=null;
     if(frozen()){D=null;pick=null;if(sel==="new")sel=null;}
     if(D){D.date=V.date; if(D.auto){const f=fits(L,D.date,D.start,D.len,D.n,null);D.tables=f.length?f[0].ids:[];}}
-    renderTop(L); renderMain(L); renderMap(L);
+    renderTop(L); renderMain(L); renderMap(L); emit(L);
   }
+  /* what the page shows now, for a page that holds this one (app.html): an event after every change */
+  function state(L=live()){
+    const pr=Engine.present(EM,L,V.date,V.s0), busy={};
+    L.forEach(p=>{ if(p.date===V.date&&V.s0>=p.start&&V.s0<p.start+p.len) p.tables.forEach(id=>busy[id]={rid:p.rid,name:p.name,n:p.n,guests:pr.perTable[tIdx(id)]}); });
+    const sp=sel==="new"?D:(sel?L.get(sel):null);
+    return {date:V.date, slot:V.s0, time:hm(V.s0), section:secK===null?null:SECS[secK].id,
+      perSection:pr.perSection.map(x=>({id:x.id,name:x.name,guests:x.guests})), total:pr.total, busy, selected:sp?sp.tables.slice():[]};
+  }
+  function emit(L){ dispatchEvent(new CustomEvent("res:state",{detail:state(L)})); }
+  /* a table chosen elsewhere (the floor plan in app.html): open the reservation running there now, if any */
+  function openTable(id){ if(!(id in EM.index)) return false; const L=live(), p=[...L.values()].find(p=>p.date===V.date&&p.tables.includes(id)&&V.s0>=p.start&&V.s0<p.start+p.len);
+    if(!p) return false; if(sel!==p.rid) select(p.rid); return true; }
+  function setSection(id){ const k=id===null?null:SECS.findIndex(s=>s.id===id); if(k===-1) return; if(k===secK) return; secK=k; Store.set("section",secK); render(); }
   /* time and section change what is counted, so they redraw; show/hide options only change classes */
   function setTime(s){V.s0=clampS(s);render();}
   function applyShow(){Object.entries(show).forEach(([k,on])=>{document.body.classList.toggle("hide-"+k,!on);
@@ -694,6 +714,7 @@ const App=(function(){
   addEventListener("resize",()=>renderMap(live()));
   $("trk").insertAdjacentHTML("afterbegin",Array.from({length:Math.ceil(S/SPH)},(_,k)=>`<span style="left:${100*(k*SPH+.5)/S}%">${hm(k*SPH).slice(0,2)}</span>`).join(""));
   applyShow();
+  window.RES={state,openTable,setSection,setTime,live,engine:Engine,model:EM};
   return {render, esc(){ if(pick){pick=null;render();} else if(D){D=null;sel=null;render();} else deselect(); }};
 })();
 

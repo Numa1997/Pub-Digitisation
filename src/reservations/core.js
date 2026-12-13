@@ -50,7 +50,7 @@ function occupancy(live,date){
 /* ---- suggestions from the engine: {ids, waste, extraChairs}, best first ---- */
 const fits=(live,date,start,len,n,ignore)=>Engine.suggest(EM,live,{date,start,len,n,ignore}).filter(x=>x.ids.every(id=>idx[id]!==undefined));
 /* undo appends the inverse event, if the law allows the state it brings back */
-function undoLast(){const e=LOG[LOG.length-1]; if(!e) return false; const inv=Engine.inverse(e), p=Engine.added(inv);
+function undoLast(){const k=Engine.undoTarget(LOG); if(k<0) return false; const inv={...Engine.inverse(LOG[k]),undo:k}, p=Engine.added(inv);
   if(p&&!Engine.law(EM,fold(LOG.length),p).ok) return false;
   append(inv); return true;}
 
@@ -62,7 +62,7 @@ function demo(){
   return [
     ev("book",{p:P("d1","Murphy",4,d0,["210"],28,8)}), ev("book",{p:P("d2","Schneider",2,d0,["320"],30,6)}),
     ev("book",{p:P("d3","O'Brien",8,d0,["540"],32,10)}), ev("book",{p:P("d4","Weber",3,d0,["470"],26,8)}),
-    ev("book",{p:P("d5","Kelly",2,d0,["150","140"],34,6)}),
+    ev("book",{p:P("d5","Kelly",2,d0,["420"],34,6)}),
     ev("move",{from:P("d2","Schneider",2,d0,["320"],30,6),to:P("d2","Schneider",2,d0,["330"],32,6)}),
     ev("book",{p:P("d6","Fischer",4,d0,["610"],24,8)}), ev("cancel",{p:P("d4","Weber",3,d0,["470"],26,8)}),
     ev("book",{p:P("d7","Byrne",6,d1,["280","290"],30,8)}), ev("book",{p:P("d8","Hoffmann",4,d0,["300"],36,8)}),

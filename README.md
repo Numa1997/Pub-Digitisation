@@ -6,7 +6,7 @@ each are one self-contained HTML file (CSS, JavaScript, data and fonts inside, s
 
 - `floor.html`: the floor plan with every table, its chairs and its extra chairs.
 - `reservations.html`: the reservation app.
-- `app.html`: both together (for now as two tabs; a later step joins them into one screen).
+- `app.html`: both on one screen. The plan shows the tables taken at the chosen time; the header counts guests present per section, at the bar and in total; a table on the plan opens its reservation. Narrower than 1000 px the two panes become two tabs.
 
 The first venue is the pub in `venues/pub/venue.json`.
 
