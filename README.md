@@ -18,7 +18,7 @@ You need Node.js 22. Once: `npm ci` (and `npx playwright install chromium` if no
 |---|---|
 | `make build` | Builds `dist/floor.html`, `dist/reservations.html`, `dist/app.html` and `dist/index.html`. |
 | `make check` | Runs the engine's unit tests, builds, then runs every check and prints one line per check. Exit code 1 on a new failure. |
-| `make test` | The reservation engine's unit tests alone (`node --test`). |
+| `make test` | The unit tests alone (`node --test`): reservation engine and floor engine. |
 | `make shots` | Screenshots of every page at every check width, in `shots/`. |
 
 Another venue: `node tools/build.mjs path/to/venue.json out-dir`.
@@ -29,15 +29,16 @@ Another venue: `node tools/build.mjs path/to/venue.json out-dir`.
 |---|---|
 | `venues/pub/venue.json` | The pub: drawing, tables, seats, sections, opening hours, flagged values and open questions. |
 | `schema/venue.schema.json` | The JSON Schema every venue file must satisfy. |
-| `src/floor/` | Source of the floor page. |
+| `src/floor/engine.mjs` | The floor engine: from venue.json, every table's drawn size and the place of each chair, extra chair and bench. Pure functions; the build inlines it as `FloorEngine`. |
+| `src/floor/floor.html` | The floor page: draws what the floor engine returns; options for chairs, extra chairs, seat counts, section and totals. |
 | `src/engine/engine.mjs` | The reservation engine: occupancy O, the law, combinations, party-size limits, suggestions, guests present per section. Pure functions; the build inlines it as `Engine`. |
-| `test/` | Unit tests of the engine. |
+| `test/` | Unit tests of the reservation engine and the floor engine. |
 | `src/reservations/` | Source of the reservation app: `core.js` (page glue over the engine: storage, demo, plan drawing) and `app.html` (the screens). |
 | `src/app/shell.html` | Source of the joined page. |
 | `src/shared/fonts/` | Instrument Serif and IBM Plex Sans (SIL Open Font License), embedded by the build. |
 | `tools/build.mjs` | The build. |
 | `tools/venue.mjs` | Reads and checks a venue file; totals per section and venue. |
-| `tools/legacy.mjs` | Temporary bridge that feeds venue.json to the older page code in the shapes it still expects. |
+| `tools/legacy.mjs` | Temporary bridge that feeds venue.json to the older reservation page code in the shape it still expects. |
 | `tools/make-venue.mjs` | One-off importer that made the pub's venue.json from `source/`. |
 | `source/` | The original plan geometry (`floor-layout.json`) and seat-count list the pub's file was made from. |
 | `checks/run.mjs` | All checks. `checks/known-failures.json` lists the failures that exist today and which step fixes them. |
@@ -49,11 +50,12 @@ Another venue: `node tools/build.mjs path/to/venue.json out-dir`.
 2. `import`: the importer gives back the source plan unchanged.
 3. `totals-data`: totals per section add up to the venue total.
 4. `pages`: every page at 390, 844, 1100 and 1440 px wide: no console error, no sideways overflow, no network request.
-5. `floor-overlaps`: no chair on a wall, a table, the bar or another chair (benches against a wall excepted).
-6. `floor-chairs`: every drawn table shows exactly its chairs and extra chairs.
-7. `floor-totals`: the totals on the floor page equal the venue file, per section and in total.
-8. `law-random`: thousands of random bookings, moves and cancellations: no table double-booked (max of O is 1), every party fits its chairs plus extra chairs.
-9. `law-extra-chairs`: a party that needs the extra chairs of a free table is accepted.
+5. `floor-overlaps`: no chair on a wall, a pier, the bar, a table or another chair; no table on a wall or another table (a bench may touch a wall, not cross it).
+6. `floor-chairs`: every placed table is drawn and shows exactly its chairs and extra chairs.
+7. `floor-totals`: the totals the floor page computes and shows equal the venue file, per section and in total, and its section rows add up to its venue row.
+8. `floor-options`: the options and the section choice change classes only; no element of the plan is added or removed.
+9. `law-random`: thousands of random bookings, moves and cancellations: no table double-booked (max of O is 1), every party fits its chairs plus extra chairs.
+10. `law-extra-chairs`: a party that needs the extra chairs of a free table is accepted.
 
 A failure listed in `checks/known-failures.json` shows as KNOWN and does not fail the run. Once it is
 fixed, the run fails until its entry is removed, so the list cannot go stale.

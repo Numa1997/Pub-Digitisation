@@ -19,6 +19,8 @@ const RANDOM_BOOKINGS = 3000;          // size of the random booking set for the
 const RANDOM_SEED = 20261213;
 const OVERFLOW_TOLERANCE_PX = 1;
 const CHAIR_R = 4.2;                   // plan units: half the footprint of a drawn chair, as in the original overlap check
+const BENCH_TOLERANCE = 0.5;           // plan units a bench cushion may press into a wall face
+const RIM_SAMPLES = 48;                // points round a table's edge when testing it against walls and other tables
 const LOCAL = /^(file|data|blob|about):/;
 
 const venuePath = resolve(process.argv[2] ?? DEFAULT_VENUE);
@@ -81,48 +83,73 @@ async function open(name, [w, h]) {
   record("pages", `${PAGES.length} pages x ${WIDTHS.length} widths (${WIDTHS.map(w => w[0]).join(", ")} px): console errors, sideways overflow, network requests`, f);
 }
 
-/* ---- 5-7. the floor: overlaps, drawn chairs, totals on the page ---- */
+/* ---- 5-8. the floor: overlaps, drawn chairs, totals on the page, options ----
+   The page exposes what it drew as window.FLOOR (layout from src/floor/engine.mjs). The measures here are
+   the check's own: chair footprint CHAIR_R, and a bench may touch a wall but not cross its face. */
 {
   const { ctx, page } = await open("floor.html", WIDTHS[3]);
-  const overlaps = await page.evaluate(CHR => {
-    const out = [], all = TABLE.flatMap(x => x.chairs.map(c => ({ ...c, id: x.t.id })));
-    const tag = c => c.id + (c.ex ? "x" : "");
-    all.forEach(c => { const w = wallDist(c.x, c.y); if (w < (c.bench ? BENCH / 2 - 1.2 : CHR - 1)) out.push({ key: `${tag(c)} wall`, msg: `chair of ${tag(c)} ${w.toFixed(1)} units from a wall` }); });
-    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j]; if (a.id === b.id) continue;
-      const d = Math.hypot(a.x - b.x, a.y - b.y); if (d < 2 * CHR) out.push({ key: `${tag(a)}~${tag(b)}`, msg: `chairs of ${tag(a)} and ${tag(b)} ${d.toFixed(1)} units apart` }); }
-    all.forEach(c => TABLE.forEach(x => { if (x.t.id === c.id) return; const t = x.t; let inside;
-      if (t.kind === "table") { const L = x.L || 30, [hw, hh] = t.rot ? [10, L / 2] : [L / 2, 10], X = x.cx ?? t.cx, Y = x.cy ?? t.cy;
-        inside = Math.abs(c.x - X) < hw + CHR - 1 && Math.abs(c.y - Y) < hh + CHR - 1; }
-      else inside = Math.hypot(c.x - t.cx, c.y - t.cy) < (x.d || 16) / 2 + CHR - 1;
-      if (inside) out.push({ key: `${tag(c)} on ${t.id}`, msg: `chair of ${tag(c)} on table ${t.id}` }); }));
-    const B = LAYOUT.bar; all.forEach(c => { if (c.x > B.x - 4 && c.x < B.x + B.w + 4 && c.y > B.y - 4 && c.y < B.y + B.h + 4) out.push({ key: `${tag(c)} on bar`, msg: `chair of ${tag(c)} on the bar` }); });
-    return out; }, CHAIR_R);
-  record("floor-overlaps", "no chair on a wall, a table, the bar or another chair (benches against a wall excepted)", overlaps);
+  const overlaps = await page.evaluate(({ CHR, BTOL, SAMPLES }) => {
+    const { layout: L } = FLOOR, out = [], dist = (b, x, y) => FloorEngine.bodyDist(b, x, y);
+    const drawn = L.tables.filter(x => x.placed), all = drawn.flatMap(x => x.chairs.map(c => ({ ...c, id: x.id })));
+    const tag = c => c.id + (c.ex ? "x" : ""), reach = c => c.bench ? c.d / 2 - BTOL : CHR - 1;
+    const rim = b => b.r !== undefined ? Array.from({ length: SAMPLES }, (_, k) => [b.cx + b.r * Math.cos(2 * Math.PI * k / SAMPLES), b.cy + b.r * Math.sin(2 * Math.PI * k / SAMPLES)])
+      : Array.from({ length: SAMPLES }, (_, k) => { const u = k / SAMPLES * 4, s = Math.floor(u), f = u - s, X = b.cx - b.hw, Y = b.cy - b.hh, w = 2 * b.hw, h = 2 * b.hh;
+          return [[X + f * w, Y], [X + w, Y + f * h], [X + w - f * w, Y + h], [X, Y + h - f * h]][s]; });
+    all.forEach(c => { const w = L.wall(c.x, c.y); if (w < reach(c)) out.push({ key: `${tag(c)} wall`, msg: `chair of ${tag(c)} ${w.toFixed(1)} units from a wall` });
+      L.fixed.forEach(f => { if (dist(f, c.x, c.y) < reach(c)) out.push({ key: `${tag(c)} on ${f.what}`, msg: `chair of ${tag(c)} on the ${f.what}` }); }); });
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d < 2 * CHR) out.push({ key: `${tag(a)}~${tag(b)}`, msg: `chairs of ${tag(a)} and ${tag(b)} ${d.toFixed(1)} units apart` }); }
+    all.forEach(c => drawn.forEach(x => { if (x.id !== c.id && dist(x.body, c.x, c.y) < CHR - 1) out.push({ key: `${tag(c)} on ${x.id}`, msg: `chair of ${tag(c)} on table ${x.id}` }); }));
+    drawn.forEach((x, i) => { const pts = rim(x.body);
+      if (pts.some(([px, py]) => L.wall(px, py) < 0)) out.push({ key: `table ${x.id} wall`, msg: `table ${x.id} crosses a wall` });
+      L.fixed.forEach(f => { if (pts.some(([px, py]) => dist(f, px, py) < 0)) out.push({ key: `table ${x.id} on ${f.what}`, msg: `table ${x.id} on the ${f.what}` }); });
+      drawn.slice(i + 1).forEach(y => { if (pts.some(([px, py]) => dist(y.body, px, py) < 0)) out.push({ key: `table ${x.id}/${y.id}`, msg: `tables ${x.id} and ${y.id} overlap` }); }); });
+    return { out, chairs: all.length, tables: drawn.length, sweeps: L.sweeps, settled: L.settled };
+  }, { CHR: CHAIR_R, BTOL: BENCH_TOLERANCE, SAMPLES: RIM_SAMPLES });
+  if (!overlaps.settled) overlaps.out.push({ key: "not settled", msg: `the layout did not settle in ${overlaps.sweeps} passes` });
+  record("floor-overlaps", `${overlaps.chairs} chairs at ${overlaps.tables} tables (layout settled in ${overlaps.sweeps} passes): no chair on a wall, a pier, the bar, a table or another chair; no table on a wall or another table (benches touch walls)`, overlaps.out);
 
-  const drawn = await page.evaluate(() => Object.fromEntries(TABLE.map(x => [x.t.id, {
-    reg: x.chairs.filter(c => !c.ex).length, ex: x.chairs.filter(c => c.ex).length, n: x.n, e: x.e,
-    region: typeof regionOf === "function" ? regionOf(x.t.id)?.name ?? null : null }])));
-  const head = await page.evaluate(() => document.getElementById("tot").textContent);
+  const drawn = await page.evaluate(() => Object.fromEntries(FLOOR.drawn.map(x => [x.id, {
+    reg: x.chairs.filter(c => !c.ex).length, ex: x.chairs.filter(c => c.ex).length, section: x.section.id, el: !!document.querySelector(`.t[data-id="${x.id}"]`) }])));
   const placed = venue.tables.filter(t => t.pos), singleStool = t => t.kind === "stool" && t.chairs === 1 && !t.extraChairs;
-  const fc = [];
-  placed.filter(t => t.chairs !== null && !singleStool(t)).forEach(t => { const d = drawn[t.id];
-    if (!d) fc.push({ key: `${t.id} missing`, msg: `table ${t.id} not drawn` });
-    else if (d.reg !== t.chairs || d.ex !== t.extraChairs) fc.push({ key: `${t.id} chairs`, msg: `table ${t.id}: drawn ${d.reg}+${d.ex}, venue ${t.chairs}+${t.extraChairs}` }); });
-  record("floor-chairs", `every placed table draws exactly its chairs c and extra chairs e (${placed.filter(t => t.chairs !== null && !singleStool(t)).length} tables)`, fc);
+  const counted = placed.filter(t => t.chairs !== null && !singleStool(t)), fc = [];
+  placed.forEach(t => { if (!drawn[t.id]?.el) fc.push({ key: `${t.id} missing`, msg: `table ${t.id} not drawn` }); });
+  counted.forEach(t => { const d = drawn[t.id];
+    if (d && (d.reg !== t.chairs || d.ex !== (t.extraChairs ?? 0))) fc.push({ key: `${t.id} chairs`, msg: `table ${t.id}: drawn ${d.reg}+${d.ex}, venue ${t.chairs}+${t.extraChairs}` }); });
+  const unplaced = venue.tables.filter(t => !t.pos).map(t => t.id);
+  record("floor-chairs", `all ${placed.length} placed tables drawn; ${counted.length} with chairs draw exactly c chairs and e extra chairs` +
+    (unplaced.length ? `; not on the plan, so not drawn: ${unplaced.join(", ")}` : ""), fc);
 
-  const ft = [];
-  // the page's own grouping must be the venue's sections
-  venue.sections.forEach(s => s.tables.filter(id => drawn[id]).forEach(id => { if (drawn[id].region !== s.name)
-    ft.push({ key: `${id} section`, msg: `page puts ${id} in ${drawn[id].region}, venue in ${s.name}` }); }));
-  // sums over the tables the page shows, per section and for the venue, against the venue file
-  const pageSum = ids => ids.filter(id => drawn[id] && drawn[id].n !== null).reduce((a, id) => [a[0] + drawn[id].n, a[1] + drawn[id].e], [0, 0]);
-  sectionTotals(venue).forEach((s, i) => { const [n, e] = pageSum(venue.sections[i].tables);
-    if (n !== s.chairs || e !== s.extra) ft.push({ key: `${s.name} sum`, msg: `${s.name}: page ${n}+${e}, venue ${s.chairs}+${s.extra}` }); });
-  const counted = venue.tables.filter(t => t.chairs !== null && !singleStool(t));
-  const want = [counted.length, counted.reduce((a, t) => a + t.chairs, 0), counted.reduce((a, t) => a + t.extraChairs, 0)];
-  const m = head.match(/(\d+) tables, (\d+) chairs, room for (\d+) more/), got = m ? m.slice(1).map(Number) : null;
-  ["tables", "chairs", "extra chairs"].forEach((k, i) => { if (!got || got[i] !== want[i]) ft.push({ key: `header ${k}`, msg: `page header shows ${got ? got[i] : "?"} ${k}, venue has ${want[i]}` }); });
-  record("floor-totals", `page totals per section and in the header equal the venue file (header: "${head.slice(0, 70)}...")`, ft);
+  const ft = [], keys = ["tables", "known", "unknown", "chairs", "extra", "maxGuests"];
+  const page_ = await page.evaluate(() => ({ totals: FLOOR.totals,
+    cells: [...document.querySelectorAll("#sheetRows tr")].map(r => ({ sec: r.dataset.sec, v: Object.fromEntries([...r.querySelectorAll("td[data-k]")].map(td => [td.dataset.k, +td.textContent])) })),
+    head: document.getElementById("tot").textContent }));
+  venue.sections.forEach(s => s.tables.filter(id => drawn[id]).forEach(id => { if (drawn[id].section !== s.id)
+    ft.push({ key: `${id} section`, msg: `page puts ${id} in ${drawn[id].section}, venue in ${s.id}` }); }));
+  const want = [...sectionTotals(venue), { id: "*", name: "venue", ...totals(venue) }];
+  const got = [...page_.totals.sections, { id: "*", ...page_.totals.venue }];
+  want.forEach((w, i) => keys.forEach(k => { if (got[i]?.[k] !== w[k]) ft.push({ key: `${w.name} ${k}`, msg: `${w.name}: page computes ${k} = ${got[i]?.[k]}, venue ${w[k]}` });
+    const cell = page_.cells.find(c => c.sec === w.id)?.v[k]; if (k !== "known" && cell !== w[k]) ft.push({ key: `${w.name} ${k} shown`, msg: `${w.name}: page shows ${k} = ${cell}, venue ${w[k]}` }); }));
+  keys.filter(k => k !== "known").forEach(k => { const s = page_.cells.filter(c => c.sec !== "*").reduce((a, c) => a + c.v[k], 0), v = page_.cells.find(c => c.sec === "*")?.v[k];
+    if (s !== v) ft.push({ key: `rows ${k}`, msg: `section rows sum ${k} = ${s}, venue row shows ${v}` }); });
+  const all = totals(venue);
+  [`${all.tables} places`, `${all.chairs} chairs`, `${all.maxGuests} guests`].forEach(x => { if (!page_.head.includes(x)) ft.push({ key: `header ${x}`, msg: `page header "${page_.head}" lacks "${x}"` }); });
+  record("floor-totals", `page totals per section and for the venue equal the venue file, shown and summed (${all.tables} places, ${all.chairs} chairs + ${all.extra} extra = ${all.maxGuests}, ${all.unknown} without count)`, ft);
+
+  /* the options and the section choice change classes only: no element is added or removed */
+  const opt = await page.evaluate(async () => {
+    const out = [], nodes = () => document.querySelectorAll("#plan *").length, n0 = nodes(), app = document.getElementById("app");
+    for (const [id, cls] of [["chairs", "no-chairs"], ["extra", "no-extra"], ["counts", "no-counts"]]) {
+      const b = document.querySelector(`#nav [data-o="${id}"]`); b.click(); if (!app.classList.contains(cls)) out.push(`${id} off did not set ${cls}`);
+      b.click(); if (app.classList.contains(cls)) out.push(`${id} on did not clear ${cls}`); }
+    const sec = FLOOR.venue.sections.find(s => document.querySelector(`#nav [data-s="${s.id}"]`));
+    document.querySelector(`#nav [data-s="${sec.id}"]`).click();
+    const off = FLOOR.drawn.filter(x => x.g.classList.contains("off")).length, want = FLOOR.drawn.filter(x => x.section.id !== sec.id).length;
+    if (off !== want) out.push(`section ${sec.name}: ${off} tables dimmed, expected ${want}`);
+    document.querySelector("#nav [data-t]").click(); if (!document.getElementById("sheet").classList.contains("open")) out.push("totals did not open");
+    if (nodes() !== n0) out.push(`the plan changed from ${n0} to ${nodes()} elements`);
+    return out; });
+  record("floor-options", "chairs, extra chairs, seat counts, section and totals toggle classes only; the plan keeps every element", opt.map(m => ({ key: m, msg: m })));
   await ctx.close();
 }
 

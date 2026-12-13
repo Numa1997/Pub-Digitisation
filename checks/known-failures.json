@@ -1,11 +1,5 @@
 {
   "about": "Failures that exist today and belong to a later step. The checks report them as KNOWN. When one is fixed the checks fail until its entry is removed here.",
   "failures": [
-    {"check":"floor-overlaps","key":"280 wall","owner":"floor engine","note":"Chairs too close to a wall or to each other; found by the step 0 audit (check_seat.py)."},
-    {"check":"floor-overlaps","key":"290 wall","owner":"floor engine","note":"Chairs too close to a wall or to each other; found by the step 0 audit (check_seat.py)."},
-    {"check":"floor-overlaps","key":"540x~550x","owner":"floor engine","note":"Chairs too close to a wall or to each other; found by the step 0 audit (check_seat.py)."},
-    {"check":"floor-totals","key":"200s sum","owner":"floor engine","note":"Table 215 has seats (4) but no place on the plan, so the page leaves it out of the 200s."},
-    {"check":"floor-totals","key":"header tables","owner":"floor engine","note":"The page header counts only drawn tables, so 215 is missing from the venue total."},
-    {"check":"floor-totals","key":"header chairs","owner":"floor engine","note":"The page header counts only drawn tables, so 215 is missing from the venue total."}
   ]
 }

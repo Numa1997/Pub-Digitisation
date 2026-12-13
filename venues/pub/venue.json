@@ -13,6 +13,7 @@
     "viewBoxExpanded": [55,812,970,745],
     "viewBoxCollapsed": [55,812,970,523],
     "sizes": {"table":{"long":36,"short":24},"round":{"d":26},"stool":{"d":16}},
+    "furniture": {"table":{"long":30,"short":20},"round":{"d":22},"stool":{"d":15},"chair":{"w":9,"d":7.5,"gap":1.8,"pitch":12.5},"bench":{"d":6.5,"gap":1.2},"wallSide":"bench"},
     "notes": [
       "rot 0: the table's long side runs left-right; rot 90: up-down",
       "marked: shaded on the paper sketch; meaning not yet defined",
@@ -494,7 +495,8 @@
       "note": "Hundreds grouping as written in the seat-count list of the project instructions; Bar and Outside are the drawn zones. See open question 'sections'."
     },
     {"path":"/units/metresPerUnit","note":"The sketch is not to scale."},
-    {"path":"/combinations","note":"Pairs the old code allowed by a distance rule, not given by the user. See open question 'combinations'."}
+    {"path":"/combinations","note":"Pairs the old code allowed by a distance rule, not given by the user. See open question 'combinations'."},
+    {"path":"/drawing/furniture/wallSide","note":"Benches on wall sides, as drawn by the source floor page. See open question 'wall-sides'."}
   ],
   "openQuestions": [
     {

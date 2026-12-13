@@ -3,31 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Floor plan, tables and chairs</title>
+<title>Floor plan</title>
 <!--FONTS-->
 <style>
-/* Colours: bottle green (chairs), walnut wood (tables, walls), pub red (what you selected) */
+/* Colours: bottle green (chairs), walnut wood (tables, walls), pub red (only what is selected) */
 :root{
-  --bg:#efe8dc; --paper:#fbf7f0; --ink:#2a1f16; --mut:#76675a; --line:#b9a88f;
+  --bg:#efe8dc; --paper:#fbf7f0; --ink:#2a1f16; --mut:#76675a; --line:#a8957a;
   --wood:#8a5a36; --woodDark:#5a3a22; --woodLight:#c79a70; --wall:#3a281b;
   --floor:#f6efe3; --service:#e3d7c4; --grass:#e7eddf;
-  --green:#1f5a3d; --greenDark:#143f2a; --greenSoft:#cfe3d5;
-  --red:#a3262a; --redSoft:#f3dcda;
-  --ease:cubic-bezier(.65,0,.35,1);   /* slow in, slow out (close to smootherstep) */
-  --dur:.75s;
+  --green:#1f5a3d; --greenDark:#143f2a; --bench:#2b6b4b;
+  --red:#a3262a;
+  --ease:cubic-bezier(.65,0,.35,1);   /* slow in, slow out, no bounce */
+  --dur:.75s;                          /* opening and closing */
+  --hover:.45s;                        /* hover */
+  --rise:.7s; --step:45ms; --lead:120ms;   /* items rising in one after another */
 }
 *{box-sizing:border-box} html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:400 15px/1.4 "IBM Plex Sans",system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
 #app{height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr)}
-header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:14px 18px 6px}
+header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:14px 18px 6px;min-width:0}
 header h1{margin:0;font:400 2.1em/1 "Instrument Serif",Georgia,serif;letter-spacing:-.01em}
-#tot{color:var(--mut)}
-nav{display:flex;gap:8px;padding:6px 18px 12px;overflow-x:auto;scrollbar-width:none}
+#tot{color:var(--mut);min-width:0}
+nav{display:flex;gap:8px;align-items:center;padding:6px 18px 12px;overflow-x:auto;scrollbar-width:none;min-width:0}
 nav::-webkit-scrollbar{display:none}
+nav .rule{flex:0 0 1.5px;align-self:stretch;background:var(--line);margin:4px 4px}
 nav button{flex:0 0 auto;font:inherit;font-weight:500;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:7px 16px;cursor:pointer;
-  transition:background var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+  transition:background var(--hover) var(--ease),color var(--hover) var(--ease),border-color var(--hover) var(--ease)}
 nav button:hover{border-color:var(--wood)}
 nav button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+nav button.opt[aria-pressed=true]{background:var(--paper);color:var(--ink);border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+nav button.opt::before{content:"";display:inline-block;width:.62em;height:.62em;border-radius:50%;border:1.5px solid var(--green);margin-right:.45em;vertical-align:.02em;
+  transition:background var(--hover) var(--ease)}
+nav button.opt[aria-pressed=true]::before{background:var(--green)}
 nav button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 main{position:relative;margin:0 12px 12px;border:1.5px solid var(--line);border-radius:16px;background:var(--paper);overflow:hidden}
 svg{width:100%;height:100%;display:block;touch-action:manipulation}
@@ -41,241 +48,261 @@ svg{width:100%;height:100%;display:block;touch-action:manipulation}
 /* tables and chairs */
 .t{cursor:pointer;transition:opacity var(--dur) var(--ease)}
 .t.off{opacity:.22}
-.top{fill:var(--wood);stroke:var(--woodDark);stroke-width:1.3}
+.top{fill:var(--wood);stroke:var(--woodDark);stroke-width:1.3;transition:fill var(--hover) var(--ease),stroke var(--hover) var(--ease)}
 .seam{stroke:var(--woodDark);stroke-width:.8;stroke-dasharray:2 2;opacity:.7}
 .t:hover .top{fill:#9b6a42}
 .t.sel .top{stroke:var(--red);stroke-width:2.6}
 .t:focus{outline:none} .t:focus-visible .top{stroke:var(--red);stroke-width:2.6}
-#card.right{left:auto;right:12px}
-.num{font:400 12.5px "Instrument Serif",Georgia,serif;fill:#fff8ec;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.cnt{font:600 4.8px "IBM Plex Sans",sans-serif;fill:#f3e2cc;text-anchor:middle;dominant-baseline:central;pointer-events:none;letter-spacing:.02em}
+.num{font-family:"Instrument Serif",Georgia,serif;fill:#fff8ec;text-anchor:middle;dominant-baseline:central;pointer-events:none;transition:transform var(--dur) var(--ease)}
+.cnt{font-family:"IBM Plex Sans",sans-serif;font-weight:600;fill:#f3e2cc;text-anchor:middle;dominant-baseline:central;pointer-events:none;letter-spacing:.02em;transition:opacity var(--dur) var(--ease)}
+.chair{transition:opacity var(--dur) var(--ease)}
 .chair .seat{fill:var(--green);stroke:var(--greenDark);stroke-width:.8}
 .chair .back{stroke:var(--greenDark);stroke-width:2.2;stroke-linecap:round}
 .chair.ex .seat{fill:url(#hatch);stroke:var(--green);stroke-dasharray:2 1.4}
 .chair.ex .back{stroke:var(--green);opacity:.55}
-.chair.bench .seat{fill:#2b6b4b;stroke:var(--greenDark)}
-.stool .top{fill:var(--green);stroke:var(--greenDark)} .stool .num{font-size:7.5px}
-.unknown .top{fill:var(--woodLight)}
-/* regions */
+.chair.bench .seat{fill:var(--bench);stroke:var(--greenDark)}
+.chair.bench.ex .seat{fill:url(#hatch)}
+.stool .top{fill:var(--green);stroke:var(--greenDark)}
+.unknown .top{fill:var(--woodLight)} .unknown .num{fill:var(--woodDark)}
+/* options: each one is a class on #app; nothing is redrawn */
+.no-chairs .chair:not(.ex),.no-extra .chair.ex{opacity:0;pointer-events:none}
+.no-counts .cnt{opacity:0}
+.no-counts .num.withcnt{transform:translateY(var(--shift))}
+/* zoom targets on the whole floor */
 .hit{fill:transparent;cursor:zoom-in}
-.region{fill:none;stroke:var(--red);stroke-width:1;stroke-dasharray:4 4;opacity:0;transition:opacity var(--dur) var(--ease);pointer-events:none;rx:14}
-.region.on{opacity:.45}
-.rname{font:400 22px "Instrument Serif",Georgia,serif;fill:var(--red);opacity:.85;transition:opacity var(--dur) var(--ease);pointer-events:none}
-.zoomed .rname{opacity:0}
-/* bottom card */
-#card{position:absolute;left:12px;top:12px;width:min(380px,calc(100% - 24px));background:var(--paper);border:1.5px solid var(--line);border-left:7px solid var(--green);border-radius:12px;
+/* table card */
+#card{position:absolute;left:12px;top:12px;width:min(360px,calc(100% - 24px));background:var(--paper);border:1.5px solid var(--line);border-left:7px solid var(--green);border-radius:12px;
   padding:12px 16px;box-shadow:0 10px 30px rgba(60,40,20,.16);opacity:0;transform:translateY(-14px);pointer-events:none;transition:transform var(--dur) var(--ease),opacity var(--dur) var(--ease)}
 #card.on{transform:none;opacity:1;pointer-events:auto}
+#card.right{left:auto;right:12px}
 #card b{font:400 1.7em/1 "Instrument Serif",Georgia,serif;margin-right:8px}
 #card p{margin:6px 0 0;color:var(--mut)}
-#card button{float:right;font:inherit;background:none;border:1.5px solid var(--line);border-radius:999px;padding:3px 12px;cursor:pointer;color:var(--ink)}
+#card .flag{color:var(--ink);font-size:.9em;border-top:1.5px solid var(--line);padding-top:6px}
+#card button{float:right;font:inherit;background:none;border:1.5px solid var(--line);border-radius:999px;padding:3px 12px;cursor:pointer;color:var(--ink);transition:border-color var(--hover) var(--ease)}
+#card button:hover{border-color:var(--wood)}
+/* totals: opened by animating grid-template-rows from 0fr to 1fr */
+#sheet{position:absolute;left:12px;bottom:12px;width:min(470px,calc(100% - 24px));display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--dur) var(--ease)}
+#sheet.open{grid-template-rows:1fr}
+#sheet>div{min-height:0;overflow:hidden}
+#sheet .box{background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px rgba(60,40,20,.16);max-height:calc(100dvh - 190px);overflow:auto}
+#sheet table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+#sheet th{font-weight:500;color:var(--mut);font-size:.8em;text-align:right;padding:0 6px 4px;border-bottom:1.5px solid var(--line)}
+#sheet th:first-child,#sheet td:first-child{text-align:left}
+#sheet td{text-align:right;padding:4px 6px;border-bottom:1px solid #e4d9c8}
+#sheet td:first-child{font:400 1.25em/1 "Instrument Serif",Georgia,serif}
+#sheet tr.row{cursor:pointer;transition:background var(--hover) var(--ease),color var(--hover) var(--ease)}
+#sheet tr.row:hover{background:#f1e8da}
+#sheet tr.row.sel td{color:var(--red)} #sheet tr.row.sel td:first-child{box-shadow:inset 4px 0 0 var(--red);padding-left:10px}
+#sheet tr.all td{font-weight:600;border-bottom:0;border-top:1.5px solid var(--line)}
+#sheet p{margin:8px 0 0;color:var(--mut);font-size:.82em}
+#sheet .row,#sheet .all,#sheet p{opacity:0;transform:translateY(14px)}
+#sheet.open .row,#sheet.open .all,#sheet.open p{opacity:1;transform:none;
+  transition:opacity var(--rise) var(--ease) calc(var(--i) * var(--step) + var(--lead)),transform var(--rise) var(--ease) calc(var(--i) * var(--step) + var(--lead)),background var(--hover) var(--ease)}
 .key{position:absolute;bottom:10px;right:12px;display:flex;gap:12px;align-items:center;background:rgba(251,247,240,.92);border:1.5px solid var(--line);border-radius:10px;padding:5px 10px;font-size:.82em;color:var(--mut)}
 .key svg{width:16px;height:14px;display:inline;vertical-align:-2px;margin-right:4px}
-
 #turn{display:none;position:absolute;left:0;right:0;top:10px;text-align:center;color:var(--mut);font-size:.85em;pointer-events:none;transition:opacity var(--dur) var(--ease)}
-@media (orientation:portrait) and (max-width:600px){#turn{display:block} .zoomed~#turn,body.z #turn{opacity:0}}
+@media (orientation:portrait) and (max-width:600px){#turn{display:block} body.z #turn{opacity:0}}
 @media (max-height:500px) and (orientation:landscape){
-  #app{grid-template-rows:auto minmax(0,1fr)} header{grid-row:1;padding:6px 12px 4px;gap:10px;align-items:center;flex-wrap:nowrap;overflow:hidden}
-  header h1{font-size:1.35em;flex:0 0 auto} #tot{font-size:.82em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #app{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"h n" "m m"} header{grid-area:h} nav{grid-area:n;padding:6px 12px 4px} main{grid-area:m;margin:0 6px 6px}
+  #app{grid-template-rows:auto minmax(0,1fr);grid-template-columns:auto minmax(0,1fr);grid-template-areas:"h n" "m m"}
+  header{grid-area:h;padding:6px 12px 4px;gap:10px;align-items:center;flex-wrap:nowrap;overflow:hidden}
+  header h1{font-size:1.35em;flex:0 0 auto} #tot{display:none}
+  nav{grid-area:n;padding:6px 12px 4px} main{grid-area:m;margin:0 6px 6px}
   nav button{padding:4px 12px;font-size:.88em} .key{font-size:.72em}
+  #sheet .box{max-height:calc(100dvh - 70px)} #sheet{font-size:.88em}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media (max-width:600px){header{padding:10px 12px 4px} header h1{font-size:1.7em} nav{padding:4px 12px 10px} main{margin:0 6px 6px}.key{bottom:6px;right:6px;font-size:.75em}}
+@media (max-width:600px){header{padding:10px 12px 4px} header h1{font-size:1.7em} nav{padding:4px 12px 10px} main{margin:0 6px 6px}
+  .key{bottom:6px;right:6px;font-size:.75em} #sheet{left:6px;bottom:6px;width:calc(100% - 12px);font-size:.9em}}
+@media (prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div id="app">
-  <header><h1>Floor plan</h1><span id="tot"></span></header>
-  <nav id="nav"></nav>
+  <header><h1 id="title">Floor plan</h1><span id="tot"></span></header>
+  <nav id="nav" aria-label="Sections and options"></nav>
   <main><div id="turn">Turn your phone sideways to see the whole floor larger.</div>
-    <svg id="plan" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+    <svg id="plan" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Floor plan">
       <defs><pattern id="hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <rect width="3" height="3" fill="#e6f0e9"/><line x1="0" y1="0" x2="0" y2="3" stroke="#1f5a3d" stroke-width="1.1" opacity=".55"/></pattern></defs>
     </svg>
     <div class="key"><span><svg viewBox="0 0 16 14"><rect x="2" y="3" width="12" height="9" rx="2.5" fill="#1f5a3d"/><line x1="3" y1="2.5" x2="13" y2="2.5" stroke="#143f2a" stroke-width="2.4" stroke-linecap="round"/></svg>Chair</span>
       <span><svg viewBox="0 0 16 14"><rect x="2" y="3" width="12" height="9" rx="2.5" fill="url(#hatch)" stroke="#1f5a3d" stroke-dasharray="2 1.4"/></svg>Extra chair if needed</span></div>
+    <div id="sheet" aria-hidden="true"><div><div class="box"><table><thead><tr><th>Section</th><th>Places</th><th>Chairs</th><th>Extra</th><th>Up to</th><th>No count</th></tr></thead>
+      <tbody id="sheetRows"></tbody></table><p id="sheetNote"></p></div></div></div>
     <div id="card"><button id="cardX">Close</button><div id="cardT"></div></div>
   </main>
 </div>
 <script>
+/* The floor engine (src/floor/engine.mjs): venue.json -> drawn tables and chairs. */
+__ENGINE__
+</script>
+<script>
 /* ===================================================================
-   DATA. The geometry comes unchanged from floor-layout.json (the single
-   source of the plan). The seat counts are the user's (Nov 2026):
-   table: [chairs, extra chairs that can be added].
+   THE FLOOR PAGE. Everything about the venue comes from VENUE, the venue's
+   venue.json, put in by the build. This script only draws what the engine
+   returns and wires the options; it holds no venue data.
    =================================================================== */
-const LAYOUT=__LAYOUT__;
-const SEATS=__SEATS__;   /* [chairs, extra chairs] per table, from venue.json (build: tools/legacy.mjs) */
-/* Where the one chair on a short end goes. Default: the end with more room (away from a wall).
-   The user said 450 and 470 take it on the end facing the wall, not the end facing the bar. */
-const END_TO_WALL=new Set(__END_TO_WALL__);   /* tables with endChair "wall" in venue.json */
-const REGIONS=[{id:"in",name:"Indoors"},{id:"r5",name:"500s",lo:500,hi:599},{id:"r4",name:"400s",lo:400,hi:499},{id:"r2",name:"200s",lo:200,hi:299},
-  {id:"r3",name:"300s",lo:300,hi:399},{id:"r6",name:"600s",lo:600,hi:699},{id:"rb",name:"Bar",lo:100,hi:199},{id:"ro",name:"Outside",lo:1,hi:99}];
+const VENUE = __VENUE__;
 
-/* Sizes in plan units (1 unit = 1 pixel of the photographed sketch). Tables keep the plan's standard size. */
-/* Drawn sizes. The plan's centres and turns stay exactly; only the drawing size is chosen here so that chairs fit between tables. */
-const SZ=LAYOUT.meta.sizes, TL=30, TW=20, RD=22, SMALL=15;
-const CH={w:9,d:7.5,gap:1.8,pitch:12.5};        // chair: width along the table, depth, gap to the table, spacing
-const BENCH=6.5;                                // a bench cushion against a wall is shallower than a chair          // chair: width along the table, depth, gap to the table, spacing
+/* ---- tunable view constants (dimensionless or in milliseconds) ---- */
+const V = {
+  number: 0.65,        // table number height, in table widths
+  stoolNumber: 0.55,   // bar stool number height, in stool diameters
+  count: 0.25,         // seat count height under the number, in table widths
+  countGap: 0.28,      // distance from the table centre to the seat count line, in table widths
+  framePad: 2,         // margin round a section when it is zoomed, in chair pitches
+  flyMs: 750,          // camera move between frames
+};
+const OPTIONS = [      // the three show/hide options: class set on #app while the option is off
+  { id: "chairs", label: "Chairs", off: "no-chairs" },
+  { id: "extra", label: "Extra chairs", off: "no-extra" },
+  { id: "counts", label: "Seat counts", off: "no-counts" },
+];
+const FLAG_TEXT = {    // plain words for the flags a venue file may carry on a table
+  seatsUnknown: "Seat count not given yet.",
+  notOnPlan: "Not on the plan yet.",
+  numberInferred: "The number is read from the row pattern; the sketch shows '...'.",
+  shapeUnconfirmed: "Drawn as a small round; the shape is not confirmed.",
+};
 
-const NS="http://www.w3.org/2000/svg", svg=document.getElementById("plan");
-const el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
-const P=a=>a.map(p=>p.join(",")).join(" ");
-const T=LAYOUT.tables, byId=Object.fromEntries(T.map(t=>[t.id,t]));
-const regionOf=id=>REGIONS.find(r=>r.lo&&+id>=r.lo&&+id<=r.hi);
+const F = VENUE.drawing.furniture, LAY = FloorEngine.layout(VENUE);
+const NS = "http://www.w3.org/2000/svg", svg = document.getElementById("plan"), app = document.getElementById("app");
+const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const P = a => a.map(p => p.join(",")).join(" ");
+const sum = (l, f) => l.reduce((a, x) => a + f(x), 0);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-/* ---------- geometry helpers ---------- */
-const segs=LAYOUT.walls.flatMap(w=>w.pts.slice(1).map((p,i)=>({a:w.pts[i],b:p,t:w.t})));
-function dSeg(x,y,s){const [ax,ay]=s.a,[bx,by]=s.b,dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1;let u=((x-ax)*dx+(y-ay)*dy)/l;u=Math.max(0,Math.min(1,u));return Math.hypot(x-ax-u*dx,y-ay-u*dy);}
-const wallDist=(x,y)=>Math.min(...segs.map(s=>dSeg(x,y,s)-s.t/2));
-/* footprint of a table body (no chairs): used to see whether an end has room for a chair */
-function bodyHit(x,y,self){
-  for(const t of T){ if(t===self) continue;
-    if(t.kind==="table"){const [hw,hh]=t.rot?[TW/2,TL/2]:[TL/2,TW/2]; if(Math.abs(x-t.cx)<hw+CH.d&&Math.abs(y-t.cy)<hh+CH.d) return true;}
-    else if(Math.hypot(x-t.cx,y-t.cy)<(t.kind==="round"?RD/2:SMALL/2)+CH.d) return true;}
-  const B=LAYOUT.bar; return x>B.x-2&&x<B.x+B.w+2&&y>B.y-2&&y<B.y+B.h+2;}
-function room(x,y,ux,uy,self){              // free distance from (x,y) going in direction (ux,uy)
-  for(let s=0;s<=40;s+=1){const px=x+ux*s,py=y+uy*s; if(wallDist(px,py)<1||bodyHit(px,py,self)) return s;} return 40;}
+/* sections: the venue's own list; each table belongs to exactly one (the schema checks it) */
+const SECTIONS = VENUE.sections;
+const sectionOf = Object.fromEntries(SECTIONS.flatMap(s => s.tables.map(id => [id, s])));
 
-/* ---------- where the chairs go ----------
-   A chair is {x,y,a,ex}: centre, the angle it faces (towards the table), extra or not. */
-function layoutRect(t,n,e){
-  const ax=t.rot?[0,1]:[1,0], nx=t.rot?[1,0]:[0,1];             // long axis, short axis
-  const L0=Math.max(TL,(n>6||(n>4&&e>0)?Math.ceil(n/2):2)*CH.pitch+6);   // length before extras: ends are measured from here
-  // a table longer than the standard one grows towards the open side, never through a wall
-  const ray=(ux,uy)=>{for(let d=0;d<120;d+=.5) if(wallDist(t.cx+ux*d,t.cy+uy*d)<1) return d; return 120;};
-  const need=L0/2+1.5, rp=ray(ax[0],ax[1]), rn=ray(-ax[0],-ax[1]), sh=rp<need?-(need-rp):rn<need?need-rn:0;
-  const cx=t.cx+ax[0]*sh, cy=t.cy+ax[1]*sh;
-  const ends=[1,-1].map(s=>({s,r:room(cx+ax[0]*s*L0/2,cy+ax[1]*s*L0/2,ax[0]*s,ax[1]*s,t)}))
-     .filter(o=>o.r>=CH.d+CH.gap+1);
-  ends.sort((p,q)=>END_TO_WALL.has(t.id)?p.r-q.r:q.r-p.r);       // preferred end first
-  let sides, endReg=[], endEx=[];
-  const free=ends.map(o=>o.s);
-  // extras take the free short ends; regular chairs go along the length
-  if(n<=4){ sides=[Math.ceil(n/2),Math.floor(n/2)]; }
-  else if(n<=6&&e===0&&n-4<=free.length){ sides=[2,2]; endReg=free.splice(0,n-4); }
-  else { sides=[Math.ceil(n/2),Math.floor(n/2)]; }
-  endEx=free.splice(0,e); const exLeft=e-endEx.length;
-  const per=Math.max(sides[0]+(exLeft>0?Math.ceil(exLeft/2):0),2), L=Math.max(TL,per*CH.pitch+6);
-  const out=[], off=TW/2+CH.gap+CH.d/2;
-  // a long side whose chairs would stand in a wall is a wall side: its seats are drawn as a bench
-  const wallSide=sd=>[-.5,0,.5].some(f=>wallDist(cx+ax[0]*f*L+nx[0]*sd*off,cy+ax[1]*f*L+nx[1]*sd*off)<CH.d/2+.5);
-  [1,-1].forEach((sd,k)=>{const reg=sides[k], ex=k===0?Math.ceil(exLeft/2):Math.floor(exLeft/2), m=reg+ex, bench=wallSide(sd);
-    const o=bench?TW/2+1.2+BENCH/2:off;
-    for(let j=0;j<m;j++){const u=(j-(m-1)/2)*CH.pitch*(m>per?per/m:1);
-      out.push({x:cx+ax[0]*u+nx[0]*sd*o,y:cy+ax[1]*u+nx[1]*sd*o,a:Math.atan2(-nx[1]*sd,-nx[0]*sd),ex:j>=reg,bench});}});
-  const eo=L/2+CH.gap+CH.d/2;
-  endReg.forEach(s=>out.push({x:cx+ax[0]*s*eo,y:cy+ax[1]*s*eo,a:Math.atan2(-ax[1]*s,-ax[0]*s),ex:false}));
-  endEx.forEach(s=>out.push({x:cx+ax[0]*s*eo,y:cy+ax[1]*s*eo,a:Math.atan2(-ax[1]*s,-ax[0]*s),ex:true}));
-  return {L,chairs:out,cx,cy};}
-function layoutRound(t,n,e,d){
-  const R=d/2+CH.gap+CH.d/2, at=a=>({x:t.cx+R*Math.cos(a),y:t.cy+R*Math.sin(a)});
-  const clear=a=>{const p=at(a);return room(p.x,p.y,Math.cos(a),Math.sin(a),t);};
-  // the regular chairs sit evenly around the table; the ring is turned to keep them clear of walls and other tables
-  let best=0,bestS=-1;
-  for(let q=0;q<36;q++){const ph=q/36*2*Math.PI/Math.max(n,1), sc=Math.min(...Array.from({length:n},(_,i)=>clear(ph+i*2*Math.PI/n)));
-    if(sc>bestS+.3){bestS=sc;best=ph;}}
-  const used=Array.from({length:n},(_,i)=>best+i*2*Math.PI/n);
-  const out=used.map(a=>({...at(a),a:a+Math.PI,ex:false}));
-  // each extra chair goes to the clearest free angle, at least 50 degrees from any other chair
-  const gapOK=a=>used.every(b=>{const x=Math.abs(((a-b)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);return x>=50*Math.PI/180;});
-  for(let j=0;j<e;j++){let ba=null,bs=-1; for(let q=0;q<72;q++){const a=q/72*2*Math.PI; if(!gapOK(a)) continue; const c=clear(a); if(c>bs){bs=c;ba=a;}}
-    if(ba==null) ba=best+Math.PI/n; used.push(ba); out.push({...at(ba),a:ba+Math.PI,ex:true});}
-  return out;}
-/* ---------- drawing ---------- */
-const g=n=>el("g",{class:n},svg);
-const [ox,oy,ow,oh]=LAYOUT.outsideArea;
-el("rect",{x:ox,y:oy,width:ow,height:oh,rx:12,class:"outside"},g("o"));
-const rooms=g("rooms"); LAYOUT.rooms.forEach(r=>el("polygon",{points:P(r.points),class:r.service?"service":"room"},rooms));
-const hits=g("hits");
-const walls=g("walls"); LAYOUT.walls.forEach(w=>el("polyline",{points:P(w.pts),"stroke-width":Math.max(1.4,w.t*.42),class:"wall"},walls));
-LAYOUT.piers.forEach(([x,y,w,h])=>el("rect",{x,y,width:w,height:h,class:"pier"},walls));
-const doors=g("doors"); LAYOUT.doors.forEach(d=>d.leaves.forEach(f=>{const [hx,hy]=f.hinge,[lx,ly]=f.latch,[px,py]=f.open,r=Math.hypot(px-hx,py-hy);
-  const sw=((lx-hx)*(py-hy)-(ly-hy)*(px-hx))>0?1:0; el("path",{d:`M${lx},${ly} A${r},${r} 0 0 ${sw} ${px},${py}`,class:"door"},doors);}));
-const B=LAYOUT.bar, bar=g("bar"); el("rect",{x:B.x,y:B.y,width:B.w,height:B.h,rx:8},bar); el("text",{x:B.x+B.w/2,y:B.y+B.h/2},bar).textContent="BAR";
-const lab=g("labels"); LAYOUT.rooms.forEach(r=>{if(r.name) el("text",{x:r.label[0],y:r.label[1],class:"rlabel"},lab).textContent=r.name;});
-const regG=g("regions"), tg=g("tables");
+/* ---------- architecture ---------- */
+const D = VENUE.drawing, g = n => el("g", { class: n }, svg);
+if (D.outsideArea) { const [ox, oy, ow, oh] = D.outsideArea; el("rect", { x: ox, y: oy, width: ow, height: oh, rx: 12, class: "outside" }, g("o")); }
+const rooms = g("rooms"); D.rooms.forEach(r => el("polygon", { points: P(r.points), class: r.service ? "service" : "room" }, rooms));
+const hits = g("hits");
+const walls = g("walls"); D.walls.forEach(w => el("polyline", { points: P(w.pts), "stroke-width": Math.max(1.4, w.t * .42), class: "wall" }, walls));
+(D.piers ?? []).forEach(([x, y, w, h]) => el("rect", { x, y, width: w, height: h, class: "pier" }, walls));
+const doors = g("doors"); (D.doors ?? []).forEach(d => d.leaves.forEach(f => { const [hx, hy] = f.hinge, [lx, ly] = f.latch, [px, py] = f.open, r = Math.hypot(px - hx, py - hy);
+  const sw = ((lx - hx) * (py - hy) - (ly - hy) * (px - hx)) > 0 ? 1 : 0; el("path", { d: `M${lx},${ly} A${r},${r} 0 0 ${sw} ${px},${py}`, class: "door" }, doors); }));
+if (D.bar) { const B = D.bar, bar = g("bar"); el("rect", { x: B.x, y: B.y, width: B.w, height: B.h, rx: 8 }, bar); el("text", { x: B.x + B.w / 2, y: B.y + B.h / 2 }, bar).textContent = "BAR"; }
+const lab = g("labels"); D.rooms.forEach(r => { if (r.name && r.label) el("text", { x: r.label[0], y: r.label[1], class: "rlabel" }, lab).textContent = r.name; });
+const tg = g("tables");
 
-function chair(c,p){const gg=el("g",{class:"chair"+(c.ex?" ex":"")+(c.bench?" bench":""),transform:`translate(${c.x.toFixed(2)} ${c.y.toFixed(2)}) rotate(${(c.a*180/Math.PI-90).toFixed(1)})`},p);
-  if(c.bench){el("rect",{x:-CH.pitch/2+.6,y:-BENCH/2,width:CH.pitch-1.2,height:BENCH,rx:2,class:"seat"},gg);return;}
-  el("rect",{x:-CH.w/2,y:-CH.d/2,width:CH.w,height:CH.d,rx:2.4,class:"seat"},gg);
-  el("line",{x1:-CH.w/2+1.4,y1:-CH.d/2,x2:CH.w/2-1.4,y2:-CH.d/2,class:"back"},gg);}
-
-const TABLE=[];                                   // what was drawn, for the checks and the card
-T.forEach(t=>{
-  const s=SEATS[t.id], gg=el("g",{class:"t",tabindex:0,"data-id":t.id},tg), rec={t,g:gg,n:s?s[0]:(t.kind==="stool"?1:null),e:s?s[1]:0,chairs:[]};
-  if(t.kind==="stool"&&!s){ gg.classList.add("stool"); el("circle",{cx:t.cx,cy:t.cy,r:SZ.stool.d/2,class:"top"},gg); el("text",{x:t.cx,y:t.cy,class:"num"},gg).textContent=t.id; TABLE.push(rec); return; }
-  if(!s){ gg.classList.add("unknown"); }
-  if(t.kind==="table"){
-    const {L,chairs,cx,cy}=s?layoutRect(t,s[0],s[1]):{L:TL,chairs:[],cx:t.cx,cy:t.cy}; rec.chairs=chairs; rec.L=L; rec.cx=cx; rec.cy=cy;
-    chairs.forEach(c=>chair(c,gg));
-    const [w,h]=t.rot?[TW,L]:[L,TW]; el("rect",{x:cx-w/2,y:cy-h/2,width:w,height:h,rx:4,class:"top"},gg);
-    for(let k=1;k<Math.round(L/TL);k++){const u=-L/2+k*L/Math.round(L/TL); t.rot?el("line",{x1:cx-w/2,y1:cy+u,x2:cx+w/2,y2:cy+u,class:"seam"},gg):el("line",{x1:cx+u,y1:cy-h/2,x2:cx+u,y2:cy+h/2,class:"seam"},gg);}
-  } else {
-    const d=t.kind==="round"?RD:SMALL, chairs=s?layoutRound(t,s[0],s[1],d):[]; rec.chairs=chairs; rec.d=d;
-    chairs.forEach(c=>chair(c,gg)); el("circle",{cx:t.cx,cy:t.cy,r:d/2,class:"top"},gg);
+/* ---------- tables and chairs ---------- */
+function chair(c, p) {
+  const gg = el("g", { class: "chair" + (c.ex ? " ex" : "") + (c.bench ? " bench" : ""),
+    transform: `translate(${c.x.toFixed(2)} ${c.y.toFixed(2)}) rotate(${(c.a * 180 / Math.PI - 90).toFixed(1)})` }, p);
+  el("rect", { x: -c.w / 2, y: -c.d / 2, width: c.w, height: c.d, rx: Math.min(2.4, c.d / 3), class: "seat" }, gg);
+  if (!c.bench) el("line", { x1: -c.w / 2 + 1.4, y1: -c.d / 2, x2: c.w / 2 - 1.4, y2: -c.d / 2, class: "back" }, gg);
+}
+const W = F.table.short;
+svg.style.setProperty("--shift", `${(V.countGap * W / 2).toFixed(2)}px`);
+const DRAWN = LAY.tables.filter(x => x.placed).map(x => {
+  const b = x.body, gg = el("g", { class: "t" + (x.stool ? " stool" : "") + (x.n === null ? " unknown" : ""), tabindex: 0, "data-id": x.id,
+    role: "button", "aria-label": `Table ${x.id}` }, tg);
+  x.chairs.forEach(c => chair(c, gg));
+  if (b.r !== undefined) el("circle", { cx: b.cx, cy: b.cy, r: b.r, class: "top" }, gg);
+  else {
+    el("rect", { x: b.cx - b.hw, y: b.cy - b.hh, width: 2 * b.hw, height: 2 * b.hh, rx: 4, class: "top" }, gg);
+    const along = b.hw > b.hh;                                   // seams between tables pushed together
+    for (let k = 1; k < (x.parts ?? 1); k++) { const u = -x.length / 2 + k * x.length / x.parts;
+      el("line", along ? { x1: b.cx + u, y1: b.cy - b.hh, x2: b.cx + u, y2: b.cy + b.hh, class: "seam" }
+                       : { x1: b.cx - b.hw, y1: b.cy + u, x2: b.cx + b.hw, y2: b.cy + u, class: "seam" }, gg); }
   }
-  const small=t.kind==="stool", lx=rec.cx??t.cx, ly=rec.cy??t.cy;
-  el("text",{x:lx,y:ly-(s&&!small?2.8:0),class:"num","font-size":small?8.5:12.5},gg).textContent=t.id;
-  if(s&&!small) el("text",{x:lx,y:ly+5.6,class:"cnt"},gg).textContent=s[1]?`${s[0]} + ${s[1]}`:`${s[0]}`;
-  TABLE.push(rec);});
-
-/* ---------- regions: a frame for each part of the floor ---------- */
-function bbox(list,pad){const xs=[],ys=[];list.forEach(r=>{xs.push(r.t.cx);ys.push(r.t.cy);r.chairs.forEach(c=>{xs.push(c.x);ys.push(c.y);});});
-  return [Math.min(...xs)-pad,Math.min(...ys)-pad,Math.max(...xs)-Math.min(...xs)+2*pad,Math.max(...ys)-Math.min(...ys)+2*pad];}
-const VB={in:LAYOUT.meta.viewBoxCollapsed.slice()};
-VB.in=[VB.in[0]+30,VB.in[1]+28,VB.in[2]-34,VB.in[3]-6];
-REGIONS.forEach(r=>{if(!r.lo) return; const list=TABLE.filter(x=>regionOf(x.t.id)===r); if(!list.length) return;
-  const b=bbox(list,26); VB[r.id]=b; r.list=list;
-  el("rect",{x:b[0],y:b[1],width:b[2],height:b[3],class:"hit","data-r":r.id},hits);
+  const small = x.stool || x.kind === "stool", hasCnt = x.n !== null && !x.stool;
+  const size = x.stool ? V.stoolNumber * F.stool.d : small ? V.stoolNumber * F.stool.d : V.number * W;
+  el("text", { x: b.cx, y: b.cy - (hasCnt && !small ? V.countGap * W / 2 : 0), class: "num" + (hasCnt && !small ? " withcnt" : ""), "font-size": size.toFixed(2) }, gg).textContent = x.id;
+  if (hasCnt && !small) el("text", { x: b.cx, y: b.cy + V.countGap * W, class: "cnt", "font-size": (V.count * W).toFixed(2) }, gg).textContent = x.e ? `${x.n} + ${x.e}` : `${x.n}`;
+  return { ...x, g: gg, section: sectionOf[x.id] };
 });
+const byG = new Map(DRAWN.map(x => [x.g, x]));
 
-/* ---------- totals ---------- */
-const sum=(l,f)=>l.reduce((a,x)=>a+f(x),0), known=TABLE.filter(x=>SEATS[x.t.id]);
-const totIn=sum(known,x=>x.n), totEx=sum(known,x=>x.e);
-const totEl=document.getElementById("tot"), TOT_ALL=`${known.length} tables, ${totIn} chairs, room for ${totEx} more: up to ${totIn+totEx} guests at the tables, plus ${TABLE.filter(x=>x.t.kind==="stool"&&!SEATS[x.t.id]).length} bar stools`; totEl.textContent=TOT_ALL;
+/* ---------- frames: the whole floor, and one per section that has tables on the plan ---------- */
+function bbox(list, pad) {
+  const pts = list.flatMap(x => [[x.body.cx - (x.body.hw ?? x.body.r), x.body.cy - (x.body.hh ?? x.body.r)], [x.body.cx + (x.body.hw ?? x.body.r), x.body.cy + (x.body.hh ?? x.body.r)],
+    ...x.chairs.map(c => [c.x, c.y])]);
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad;
+  return [x0, y0, Math.max(...xs) + pad - x0, Math.max(...ys) + pad - y0];
+}
+const FRAME = { all: D.viewBoxCollapsed.slice() };
+SECTIONS.forEach(s => { const list = DRAWN.filter(x => x.section === s); if (!list.length) return;
+  const b = bbox(list, V.framePad * F.chair.pitch); FRAME[s.id] = b;
+  el("rect", { x: b[0], y: b[1], width: b[2], height: b[3], class: "hit", "data-s": s.id }, hits); });
 
-/* ---------- camera: one smooth move between frames ---------- */
-const ss=t=>t*t*t*(t*(6*t-15)+10);               // smootherstep: slow in, slow out
-let cur=VB.in.slice(), anim=0;
-const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-function fly(to){cancelAnimationFrame(anim); const from=cur.slice(), t0=performance.now(), T0=reduce?1:750;
-  const step=now=>{const k=Math.min(1,(now-t0)/T0), e=ss(k); cur=from.map((v,i)=>v+(to[i]-v)*e); svg.setAttribute("viewBox",cur.join(" ")); if(k<1) anim=requestAnimationFrame(step);};
-  anim=requestAnimationFrame(step);}
-svg.setAttribute("viewBox",cur.join(" "));
+/* ---------- totals: sums of c and e over the venue's sections; every number on the page comes from here ---------- */
+const TOTALS = { venue: FloorEngine.totals(VENUE), sections: FloorEngine.sectionTotals(VENUE) };
+const totEl = document.getElementById("tot");
+const line = t => `${plural(t.tables, "place", "places")}, ${plural(t.chairs, "chair", "chairs")}${t.extra ? ` + ${t.extra} extra` : ""}: up to ${plural(t.maxGuests, "guest", "guests")}` +
+  (t.unknown ? `; ${t.unknown} without a seat count` : "") + (t.notOnPlan.length ? `; ${t.notOnPlan.join(", ")} not on the plan` : "");
+const rowsEl = document.getElementById("sheetRows"), COLS = ["tables", "chairs", "extra", "maxGuests", "unknown"];
+const row = (t, id, name, cls, i) => `<tr class="${cls}" data-sec="${id}" style="--i:${i}"><td>${name}</td>${COLS.map(k => `<td data-k="${k}">${t[k]}</td>`).join("")}</tr>`;
+rowsEl.innerHTML = TOTALS.sections.map((t, i) => row(t, t.id, t.name, "row", i)).join("") + row(TOTALS.venue, "*", "Whole venue", "all", TOTALS.sections.length);
+const noPlan = TOTALS.venue.notOnPlan.map(id => { const t = VENUE.tables.find(x => x.id === id); return `${id} (${sectionOf[id].name}${t.chairs !== null ? `, ${plural(t.chairs, "chair", "chairs")}` : ""})`; });
+const note = document.getElementById("sheetNote");
+note.style.setProperty("--i", TOTALS.sections.length + 1);
+note.textContent = "A place is a table or a bar stool. Up to = chairs + extra chairs. Places without a seat count are not in the sums." +
+  (noPlan.length ? ` Counted but not on the plan yet: ${noPlan.join(", ")}.` : "");
 
-/* ---------- interaction ---------- */
-const nav=document.getElementById("nav"), card=document.getElementById("card"), cardT=document.getElementById("cardT");
-nav.innerHTML=REGIONS.filter(r=>VB[r.id]).map(r=>`<button data-r="${r.id}">${r.name}</button>`).join("");
-let region="in", picked=null;
-function show(id){region=id; fly(VB[id]);
-  nav.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.r===id));
-  svg.classList.toggle("zoomed",id!=="in"); document.body.classList.toggle("z",id!=="in");
-  regG.querySelectorAll(".region").forEach(x=>x.classList.toggle("on",x.dataset.r===id));
-  hits.querySelectorAll(".hit").forEach(x=>x.style.pointerEvents=id==="in"?"auto":"none");
-  const R=REGIONS.find(r=>r.id===id);
-  TABLE.forEach(x=>x.g.classList.toggle("off",id!=="in"&&regionOf(x.t.id)!==R));
-  regionLine(R); if(id==="in"||(picked&&regionOf(picked.t.id)!==R)) pickT(null);}
-function regionLine(R){                         // the header line tells what the frame shows
-  if(!R.lo){totEl.textContent=TOT_ALL;return;}
-  const l=R.list.filter(x=>SEATS[x.t.id]), n=sum(l,x=>x.n), e=sum(l,x=>x.e);
-  totEl.textContent=!l.length?(R.id==="rb"?`${R.list.length} bar stools, one guest each`:`${R.list.length} tables, chair counts not given yet`)
-    :`${l.length} tables, ${n} chairs${e?`, room for ${e} more: up to ${n+e} guests`:""}`;}
-function pickT(x){TABLE.forEach(y=>y.g.classList.toggle("sel",y===x)); picked=x;
-  if(!x){card.classList.remove("on");return;}
-  const r=regionOf(x.t.id); if(r&&region!==r.id){show(r.id);}
-  cardT.innerHTML=x.n==null?`<b>${x.t.id}</b><p>Chair count not given yet.</p>`:x.t.kind==="stool"&&!SEATS[x.t.id]?`<b>${x.t.id}</b><p>Bar stool, one guest.</p>`
-    :`<b>${x.t.id}</b>${x.t.kind==="table"?"Rectangular table":"Round table"}<p>${x.n} ${x.n===1?"chair":"chairs"}${x.e?`, and room for ${x.e} extra ${x.e===1?"chair":"chairs"} (shaded): ${x.n} to ${x.n+x.e} guests`:`: ${x.n} guests`}.</p>`;
-  // the card opens on the side away from the table, so the table stays in sight
-  const mr=svg.getBoundingClientRect(), tr=x.g.getBoundingClientRect(); card.classList.toggle("right",tr.left+tr.width/2<mr.left+mr.width/2);
-  card.classList.add("on");}
-nav.addEventListener("click",e=>{const b=e.target.closest("button"); if(b){picked=null; TABLE.forEach(y=>y.g.classList.remove("sel")); show(b.dataset.r);}});
-hits.addEventListener("click",e=>{const h=e.target.closest(".hit"); if(h) show(h.dataset.r);});
-tg.addEventListener("click",e=>{const gg=e.target.closest(".t"); if(gg) pickT(TABLE.find(x=>x.g===gg));});
-tg.addEventListener("keydown",e=>{if(e.key==="Enter"){const gg=e.target.closest(".t"); if(gg) pickT(TABLE.find(x=>x.g===gg));}});
-document.getElementById("cardX").onclick=()=>{if(picked){picked=null;TABLE.forEach(y=>y.g.classList.remove("sel"));} card.classList.remove("on");};
-addEventListener("keydown",e=>{if(e.key==="Escape") show("in");});
-show("in");
+/* ---------- camera: one smooth move between frames (smootherstep) ---------- */
+const ss = t => t * t * t * (t * (6 * t - 15) + 10);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let cur = FRAME.all.slice(), anim = 0;
+function fly(to) { cancelAnimationFrame(anim); const from = cur.slice(), t0 = performance.now(), T0 = reduce ? 0 : V.flyMs;
+  const step = now => { const k = T0 ? Math.min(1, (now - t0) / T0) : 1, e = ss(k); cur = from.map((v, i) => v + (to[i] - v) * e);
+    svg.setAttribute("viewBox", cur.join(" ")); if (k < 1) anim = requestAnimationFrame(step); };
+  anim = requestAnimationFrame(step); }
+svg.setAttribute("viewBox", cur.join(" "));
+
+/* ---------- controls: sections, then the options; every control changes classes only ---------- */
+const nav = document.getElementById("nav"), card = document.getElementById("card"), cardT = document.getElementById("cardT"), sheet = document.getElementById("sheet");
+document.getElementById("title").textContent = "Floor plan";
+document.title = `${VENUE.name}: floor plan`;
+nav.innerHTML = [`<button data-s="all">Whole floor</button>`, ...SECTIONS.filter(s => FRAME[s.id]).map(s => `<button data-s="${s.id}">${s.name}</button>`),
+  `<span class="rule" aria-hidden="true"></span>`, ...OPTIONS.map(o => `<button class="opt" data-o="${o.id}" aria-pressed="true">${o.label}</button>`),
+  `<button data-t="totals" aria-pressed="false" aria-controls="sheet">Totals</button>`].join("");
+let current = "all", picked = null;
+function show(id) {
+  current = id; fly(FRAME[id]);
+  nav.querySelectorAll("button[data-s]").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === id));
+  rowsEl.querySelectorAll("tr.row").forEach(r => r.classList.toggle("sel", r.dataset.sec === id));
+  document.body.classList.toggle("z", id !== "all");
+  hits.querySelectorAll(".hit").forEach(h => h.style.pointerEvents = id === "all" ? "auto" : "none");
+  DRAWN.forEach(x => x.g.classList.toggle("off", id !== "all" && x.section.id !== id));
+  const s = SECTIONS.find(s => s.id === id);
+  totEl.textContent = s ? `${s.name}: ${line(TOTALS.sections[SECTIONS.indexOf(s)])}` : line(TOTALS.venue);
+  if (picked && s && picked.section !== s) pick(null);
+}
+function setOption(id, on) { const o = OPTIONS.find(o => o.id === id); app.classList.toggle(o.off, !on);
+  nav.querySelector(`[data-o="${id}"]`).setAttribute("aria-pressed", on); }
+function setTotals(open) { sheet.classList.toggle("open", open); sheet.setAttribute("aria-hidden", !open);
+  nav.querySelector("[data-t]").setAttribute("aria-pressed", open); }
+function pick(x) {
+  DRAWN.forEach(y => y.g.classList.toggle("sel", y === x)); picked = x;
+  if (!x) { card.classList.remove("on"); return; }
+  if (current !== "all" && x.section.id !== current) show(x.section.id);
+  const t = x.src, shape = x.stool ? "Bar stool" : t.kind === "table" ? "Rectangular table" : t.kind === "round" ? "Round table" : "Small round table";
+  const seats = x.n === null ? "" : x.stool ? "One guest." : `${plural(x.n, "chair", "chairs")}${x.e ? ` and room for ${x.e} extra (shaded): ${x.n} to ${x.n + x.e} guests` : `: ${plural(x.n, "guest", "guests")}`}.`;
+  const benches = x.chairs.filter(c => c.bench).length;
+  cardT.innerHTML = `<b>${t.id}</b>${shape}, ${x.section.name}<p>${seats}${benches ? ` ${benches} of the seats are on a bench against the wall.` : ""}</p>` +
+    (t.flags ?? []).filter(f => FLAG_TEXT[f]).map(f => `<p class="flag">${FLAG_TEXT[f]}</p>`).join("");
+  const mr = svg.getBoundingClientRect(), tr = x.g.getBoundingClientRect();   // the card opens on the side away from the table
+  card.classList.toggle("right", tr.left + tr.width / 2 < mr.left + mr.width / 2);
+  card.classList.add("on");
+}
+nav.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.s) { pick(null); show(b.dataset.s); }
+  else if (b.dataset.o) setOption(b.dataset.o, b.getAttribute("aria-pressed") !== "true");
+  else if (b.dataset.t) setTotals(!sheet.classList.contains("open")); });
+rowsEl.addEventListener("click", e => { const r = e.target.closest("tr.row"); if (r && FRAME[r.dataset.sec]) { pick(null); show(r.dataset.sec); } });
+hits.addEventListener("click", e => { const h = e.target.closest(".hit"); if (h) show(h.dataset.s); });
+tg.addEventListener("click", e => { const gg = e.target.closest(".t"); if (gg) pick(byG.get(gg)); });
+tg.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { const gg = e.target.closest(".t"); if (gg) { e.preventDefault(); pick(byG.get(gg)); } } });
+document.getElementById("cardX").onclick = () => pick(null);
+addEventListener("keydown", e => { if (e.key === "Escape") { pick(null); show("all"); } });
+show("all");
+
+/* what the page drew and counted, for the checks and for other pages */
+window.FLOOR = { venue: VENUE, layout: LAY, drawn: DRAWN, totals: TOTALS, sectionOf, show, setOption, setTotals, pick };
 </script>
 </body>
 </html>

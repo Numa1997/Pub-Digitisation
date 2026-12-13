@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { ROOT, DEFAULT_VENUE, loadVenue } from "./venue.mjs";
-import { legacyLayout, legacySeats, legacyEndToWall } from "./legacy.mjs";
+import { legacyLayout } from "./legacy.mjs";
 
 const src = p => readFileSync(join(ROOT, "src", p), "utf8");
 /* JSON that is safe inside a <script> element */
@@ -38,8 +38,8 @@ export const engineVenue = v => ({ id: v.id, hours: v.hours, sections: v.section
   tables: v.tables.map(({ id, chairs, extraChairs, minGuests, maxGuests }) => ({ id, chairs, extraChairs, minGuests, maxGuests })) });
 
 export function buildPages(venue) {
-  const fonts = fontsStyle(), layout = js(legacyLayout(venue)), seats = js(legacySeats(venue));
-  const floor = fill(src("floor/floor.html"), { "<!--FONTS-->": fonts, "__LAYOUT__": layout, "__SEATS__": seats, "__END_TO_WALL__": js(legacyEndToWall(venue)) });
+  const fonts = fontsStyle(), layout = js(legacyLayout(venue));
+  const floor = fill(src("floor/floor.html"), { "<!--FONTS-->": fonts, "__ENGINE__": inlineModule("src/floor/engine.mjs", "FloorEngine"), "__VENUE__": js(venue) });
   const core = fill(src("reservations/core.js"), { "__LAYOUT__": layout, "__VENUE__": js(engineVenue(venue)), "__ENGINE__": inlineModule("src/engine/engine.mjs", "Engine") });
   const reservations = `<!DOCTYPE html>
 <html lang="en">
