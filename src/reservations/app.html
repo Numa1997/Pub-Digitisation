@@ -1,317 +1,275 @@
 <style>
 /* =====================================================================
-   FIVE TEMPLATES. Each is a full design: palette, type, shape, navigation
-   and layout. All seven views live in every template.
-   Rule for colour: a neutral base, one accent, used only for selection.
+   The reservation page. One design, fixed by the user: bottle green for chairs, walnut wood for tables
+   and walls, pub red only for what is selected; Instrument Serif for numbers and titles, IBM Plex Sans
+   for text; clearly visible borders. One motion system (see --ease, --dur, --dur-h).
    ===================================================================== */
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-:root{--rs:1;--fs:15px;--listw:46%}
-body{--bw:1px;--r:8px;--shadow:none;--selLine:var(--acc);--range:var(--acc);--floor:var(--soft);--wallw:1.6;--rsT:1;--k:calc(var(--rs)*var(--rsT));
-  overflow:hidden;background:var(--bg);color:var(--ink);font:400 var(--fs)/1.4 var(--font),system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
-/* 1 Slate: light, neutral, blue only for what is selected */
-body[data-tpl="1"]{--font:"Geist";--bg:#f4f4f5;--card:#ffffff;--ink:#18181b;--mut:#6a6a75;--line:#c6c6cf;--soft:#f4f4f5;
-  --acc:#2563eb;--accSoft:#e6eefe;--onAcc:#ffffff;--pri:#18181b;--onPri:#ffffff;--warn:#b42318;--warnSoft:#fdecea;--taken:#3f3f46;--onTaken:#ffffff;--r:8px}
-/* 2 Graphite: dark, sidebar, dense */
-body[data-tpl="2"]{--font:"Inter";--bg:#0e0f11;--card:#151619;--ink:#ececee;--mut:#9193a1;--line:#34363d;--soft:#1e2024;
-  --acc:#8f97ff;--accSoft:#25284d;--onAcc:#0e0f11;--pri:#ececee;--onPri:#0e0f11;--warn:#ff8a7a;--warnSoft:#3b1d1a;--taken:#d6d6de;--onTaken:#0e0f11;--r:6px;--wallw:1.4}
-/* 3 Porcelain: soft panels, map first */
-body[data-tpl="3"]{--font:"Manrope";--bg:#eceff0;--card:#ffffff;--ink:#14201c;--mut:#5d6965;--line:#c3cbc8;--soft:#f2f5f4;
-  --acc:#0f766e;--accSoft:#d9f0ec;--onAcc:#ffffff;--pri:#0f766e;--onPri:#ffffff;--warn:#b42318;--warnSoft:#fdecea;--taken:#33413d;--onTaken:#ffffff;--r:14px;
-  --shadow:0 1px 2px rgba(20,32,28,.06),0 10px 28px rgba(20,32,28,.07)}
-/* 4 Marker: black line on white, a yellow marker for what is selected */
-body[data-tpl="4"]{--font:"Archivo";--bg:#ffffff;--card:#ffffff;--ink:#0a0a0a;--mut:#56565c;--line:#0a0a0a;--soft:#f2f2ef;
-  --acc:#ffe14a;--accSoft:#fff5b8;--onAcc:#0a0a0a;--pri:#0a0a0a;--onPri:#ffffff;--warn:#c81e1e;--warnSoft:#fde8e8;--taken:#0a0a0a;--onTaken:#ffffff;
-  --r:0px;--bw:2px;--selLine:#0a0a0a;--range:#0a0a0a;--wallw:2.6}
-/* 5 Brass: dark and warm, large controls, dock at the bottom */
-body[data-tpl="5"]{--font:"DM Sans";--bg:#121110;--card:#1a1917;--ink:#f3efe8;--mut:#a59e92;--line:#403c36;--soft:#23211e;
-  --acc:#d2a85a;--accSoft:#3a2f1b;--onAcc:#17130b;--pri:#d2a85a;--onPri:#17130b;--warn:#ff8f6b;--warnSoft:#3a1f17;--taken:#e9e3d7;--onTaken:#17130b;
-  --r:14px;--bw:1.5px;--rsT:1.14;--wallw:1.8}
-
+:root{
+  --font:"IBM Plex Sans"; --serif:"Instrument Serif";
+  --bg:#ece5d8; --card:#fbf8f1; --ink:#211a13; --mut:#65574a; --line:#8f7c63; --soft:#e6dccb; --floor:#efe7d9;
+  --wood:#6b4226; --woodMid:#9a6a43; --woodSoft:#d6bb98;          /* walnut: tables and walls */
+  --green:#1f4d36; --greenSoft:#d7e6da;                           /* bottle green: chairs (and free seats) */
+  --red:#a3262a; --redSoft:#f3dcda;                               /* pub red: only what is selected */
+  --bw:1.5px; --r:10px; --fs:15px; --rs:1; --listw:46%;
+  /* motion: slow in, slow out, no bounce */
+  --ease:cubic-bezier(.65,0,.35,1); --dur:.75s; --dur-h:.45s; --rise:.7s; --stagger:45ms; --rise-delay:120ms;
+}
+body{overflow:hidden;background:var(--bg);color:var(--ink);font:400 var(--fs)/1.4 var(--font),system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:2px solid var(--selLine);outline-offset:2px}
-#app{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"top" "nav" "main"}
-.top{grid-area:top} nav.views{grid-area:nav} main{grid-area:main}
-.btn{background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--r);padding:7px 13px;font-weight:500;white-space:nowrap;line-height:1.3}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.num{font-family:var(--serif),Georgia,serif;font-weight:400}
+#app{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr)}
+.btn{background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--r);padding:7px 13px;font-weight:500;white-space:nowrap;line-height:1.3;transition:border-color var(--dur-h) var(--ease),background var(--dur-h) var(--ease)}
 .btn:hover:not(:disabled){border-color:var(--ink)}
 .btn:disabled{opacity:.4;cursor:default}
-.btn.primary{background:var(--pri);border-color:var(--pri);color:var(--onPri);font-weight:600}
-.btn.danger{border-color:var(--warn);color:var(--warn)}
+.btn.primary{background:var(--wood);border-color:var(--wood);color:#fff;font-weight:600}
+.btn.primary:hover:not(:disabled){background:var(--ink);border-color:var(--ink)}
+.btn.danger{border-color:var(--wood);color:var(--wood)}
 .grow{flex:1}
 /* top bar */
 .top{display:flex;align-items:center;gap:8px;padding:12px 16px;flex-wrap:wrap}
 .day{display:flex;align-items:center;gap:6px}
-.day h1{margin:0 8px;font:600 1.3em/1.1 var(--font),system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap}
-.day h1 span{font-weight:400;color:var(--mut)}
-.tot{color:var(--mut);margin-left:8px;white-space:nowrap}
-#q,#tpl{background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--r);padding:7px 11px}
-#q{width:190px;min-width:100px;flex:0 1 190px}
-@media (min-width:1200px){.top{flex-wrap:nowrap} .tot{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}}
-#q:focus,#nName:focus{outline:2px solid var(--selLine);outline-offset:1px}
+.day h1{margin:0 8px;font:400 1.75em/1 var(--serif),Georgia,serif;white-space:nowrap}
+.day h1 span{color:var(--mut)}
+.tot{color:var(--mut);margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tot b{color:var(--ink);font-weight:600}
+#q{background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--r);padding:7px 11px;width:190px;min-width:100px;flex:0 1 190px}
 #mapBtn{display:none}
-/* navigation: default is a row of underlined tabs */
-nav.views{display:flex;padding:0 16px;border-bottom:var(--bw) solid var(--line);overflow-x:auto;min-width:0}
-.brand{display:none}
-#views{display:flex;gap:22px}
-#views button{border:0;background:transparent;padding:9px 1px 10px;color:var(--mut);font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
+/* views and options */
+nav.bar{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;padding:0 16px;border-bottom:var(--bw) solid var(--line);min-width:0}
+#views{display:flex;gap:20px;overflow-x:auto;min-width:0;max-width:100%}
+#views button{border:0;background:transparent;padding:9px 1px 10px;color:var(--mut);font-weight:500;border-bottom:2.5px solid transparent;white-space:nowrap;transition:color var(--dur-h) var(--ease),border-color var(--dur-h) var(--ease)}
 #views button:hover{color:var(--ink)}
-#views button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--ink)}
+#views button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--red)}
+.opts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;padding:6px 0}
+#secSel{background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--r);padding:6px 10px}
+.when{display:inline-flex;align-items:stretch;border:var(--bw) solid var(--line);border-radius:var(--r);background:var(--card);overflow:hidden}
+.when button{border:0;background:transparent;padding:0 10px;font-size:1.1em}
+.when button:hover{background:var(--soft)}
+.when b{font:400 1.35em/1.5 var(--serif),Georgia,serif;padding:0 6px;min-width:3.1em;text-align:center;border-left:var(--bw) solid var(--line);border-right:var(--bw) solid var(--line)}
+.seg{display:inline-flex;border:var(--bw) solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--card)}
+.seg button{border:0;background:transparent;padding:5px 11px;font-weight:500;color:var(--mut);transition:background var(--dur-h) var(--ease),color var(--dur-h) var(--ease)}
+.seg button+button{border-left:var(--bw) solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--greenSoft);color:var(--green)}
+#sort button[aria-pressed=true]{background:var(--redSoft);color:var(--red)}
+/* totals: opens and closes by grid rows */
+.totals{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--dur) var(--ease);padding:0 16px}
+.totals.open{grid-template-rows:1fr}
+.totin{min-height:0;overflow:hidden}
+.totals table{border-collapse:collapse;width:100%;max-width:880px;margin:12px 0 4px;background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--r);overflow:hidden}
+.totals th,.totals td{padding:6px 12px;text-align:right;border-bottom:1px solid var(--soft);white-space:nowrap}
+.totals th:first-child,.totals td:first-child{text-align:left}
+.totals thead th{font-weight:500;color:var(--mut);font-size:.86em;border-bottom:var(--bw) solid var(--line)}
+.totals td.num{font-size:1.3em;line-height:1}
+.totals tr.sel td:first-child{color:var(--red);font-weight:600}
+.totals tfoot td{border-top:var(--bw) solid var(--line);border-bottom:0;font-weight:600}
+.totals .note{color:var(--mut);font-size:.84em;margin:0 0 10px}
+.totals.open tbody tr{animation:rise var(--rise) var(--ease) both;animation-delay:calc(var(--k)*var(--stagger) + var(--rise-delay))}
+#totBtn{display:inline-flex;gap:8px;align-items:center}
+.chev{width:10px;height:10px;border-right:2.2px solid var(--wood);border-bottom:2.2px solid var(--wood);transform:rotate(45deg) translate(-2px,-2px);transition:transform var(--dur) var(--ease)}
+.open>.chev,[aria-expanded=true]>.chev{transform:rotate(-135deg) translate(-2px,-2px)}
 /* panes */
 main{display:grid;grid-template-columns:var(--listw) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px;padding:12px 16px 16px;min-height:0;min-width:0}
-.pane{background:var(--card);border:var(--bw) solid var(--line);border-radius:calc(var(--r) + 4px);box-shadow:var(--shadow);min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.pane{background:var(--card);border:var(--bw) solid var(--line);border-radius:calc(var(--r) + 4px);min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
 .pane.list,.board>div,#focus{container-type:inline-size}
 .lhead{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:var(--bw) solid var(--line);color:var(--mut)}
-.seg{display:inline-flex;border:var(--bw) solid var(--line);border-radius:var(--r);overflow:hidden}
-.seg button{border:0;background:transparent;padding:5px 11px;font-weight:500;color:var(--ink)}
-.seg button[aria-pressed=true]{background:var(--pri);color:var(--onPri)}
-.banner{display:none;margin:10px 12px 0;padding:9px 12px;border-radius:var(--r);background:var(--warnSoft);color:var(--warn);align-items:center;justify-content:space-between;gap:10px}
+.banner{display:none;margin:10px 12px 0;padding:9px 12px;border-radius:var(--r);background:var(--soft);border-left:5px solid var(--wood);align-items:center;justify-content:space-between;gap:10px}
 .banner.on{display:flex}
 #rows{flex:1;overflow:auto;padding:12px}
 #focus{padding:12px 12px 0} #focus:empty{display:none} #focus .row{margin:0}
 .empty{padding:36px 12px;text-align:center;color:var(--mut)}
-/* the reservation row */
-.row{border:var(--bw) solid var(--line);border-radius:var(--r);margin-bottom:8px;background:var(--card)}
-.row.open{border-color:var(--selLine);box-shadow:0 0 0 3px var(--accSoft)}
+/* the reservation row; its details open and close by grid rows, without redrawing the list */
+.row{border:var(--bw) solid var(--line);border-radius:var(--r);margin-bottom:8px;background:var(--card);transition:border-color var(--dur-h) var(--ease),box-shadow var(--dur-h) var(--ease)}
+.row:hover{border-color:var(--ink)}
+.row.open{border-color:var(--red);box-shadow:0 0 0 3px var(--redSoft)}
 .row.done{opacity:.55}
-.row .main{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:calc(10px*var(--k)) 14px;cursor:pointer}
-.time b{display:block;font:600 calc(1.4em*var(--k))/1.05 var(--font),system-ui,sans-serif;letter-spacing:-.01em}
+.row .main{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:calc(10px*var(--rs)) 14px;cursor:pointer}
+.time b{display:block;font:400 calc(1.75em*var(--rs))/1 var(--serif),Georgia,serif}
 .time span{font-size:.82em;color:var(--mut)}
 .who{min-width:0}
-.who>b{display:block;font-weight:600;font-size:calc(1.05em*var(--k));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who>b{display:block;font-weight:600;font-size:calc(1.05em*var(--rs));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .st{font-size:.82em;color:var(--mut);display:flex;align-items:center;gap:6px}
 .st i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--mut);display:inline-block}
-.row.seated .st i{background:var(--selLine);border-color:var(--selLine)}
+.row.seated .st i{background:var(--green);border-color:var(--green)}
 #nName{width:100%;border:var(--bw) solid var(--line);border-radius:var(--r);padding:7px 10px;background:var(--card);font-weight:600;font-size:1.05em}
 .stp{display:inline-grid;grid-template-columns:auto minmax(46px,auto) auto;align-items:stretch;border:var(--bw) solid var(--line);border-radius:var(--r);background:var(--card);overflow:hidden}
-.stp button{width:calc(36px*var(--k));min-height:calc(38px*var(--k));border:0;background:transparent;font-size:1.25em;line-height:1}
+.stp button{width:calc(38px*var(--rs));min-height:calc(40px*var(--rs));border:0;background:transparent;font-size:1.25em;line-height:1;transition:background var(--dur-h) var(--ease)}
+.stp button:disabled{opacity:.3;cursor:default}
 .stp button:first-child{border-right:var(--bw) solid var(--line)} .stp button:last-child{border-left:var(--bw) solid var(--line)}
-.stp button:hover{background:var(--accSoft)}
-.stp b{display:flex;flex-direction:column;justify-content:center;text-align:center;font-weight:600;font-size:calc(1.1em*var(--k));line-height:1.05;padding:0 8px}
-.stp small,.tchip small{display:block;font-size:.62em;font-weight:500;color:var(--mut)}
-.row.pending .main .stp{border-color:var(--warn)} .row.pending .main .stp b{color:var(--warn)}
-.tchip{min-width:70px;height:calc(40px*var(--k));border:var(--bw) solid var(--line);border-radius:var(--r);background:var(--card);font-weight:600;font-size:calc(1.02em*var(--k));line-height:1.05;padding:0 10px}
+.stp button:hover:not(:disabled){background:var(--soft)}
+.stp b{display:flex;flex-direction:column;justify-content:center;text-align:center;font:400 calc(1.5em*var(--rs))/1 var(--serif),Georgia,serif;padding:0 8px}
+.stp small,.tchip small{display:block;font:500 .5em/1.2 var(--font),system-ui,sans-serif;color:var(--mut)}
+.row.pending .main .stp{border-color:var(--wood);border-width:2.5px}
+.tchip{min-width:74px;height:calc(44px*var(--rs));border:var(--bw) solid var(--line);border-radius:var(--r);background:var(--card);font:400 calc(1.55em*var(--rs))/1 var(--serif),Georgia,serif;padding:0 10px;transition:border-color var(--dur-h) var(--ease)}
+.tchip small{font-size:.48em}
 .tchip:hover{border-color:var(--ink)}
-.tchip.on{background:var(--acc);border-color:var(--selLine);color:var(--onAcc)} .tchip.on small{color:var(--onAcc)}
-.warn{margin:0 14px 12px;padding:9px 12px;border-radius:var(--r);background:var(--warnSoft);color:var(--warn);display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:500}
-.warn .btn{padding:6px 12px;color:var(--ink)}
-.warn .btn.primary{background:var(--warn);border-color:var(--warn);color:var(--card)}
+.tchip.on{background:var(--red);border-color:var(--red);color:#fff} .tchip.on small{color:#fff}
+.warn{margin:0 14px 12px;padding:9px 12px;border-radius:var(--r);background:var(--soft);border-left:5px solid var(--wood);display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:500}
+.warn .btn{padding:6px 12px}
+.morew{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--dur) var(--ease)}
+.row.open .morew,.row.draft .morew{grid-template-rows:1fr}
+.morei{min-height:0;overflow:hidden}
 .more{border-top:var(--bw) solid var(--line);padding:12px 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.row.opening .more>*{animation:rise var(--rise) var(--ease) both;animation-delay:calc(var(--k)*var(--stagger) + var(--rise-delay))}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .ctl label{display:block;font-size:.8em;color:var(--mut);margin-bottom:4px}
-.ctl .stp b{min-width:76px}
+.ctl .stp b{min-width:76px;font-size:1.3em}
 .sugs{display:flex;gap:6px;flex-wrap:wrap}
-.sugs .btn{padding:7px 11px;font-weight:600}
-.sugs .btn[aria-pressed=true]{background:var(--acc);border-color:var(--selLine);color:var(--onAcc)}
+.sugs .btn{padding:6px 11px;font:400 1.25em/1.1 var(--serif),Georgia,serif}
+.sugs .btn small{font:500 .55em var(--font),system-ui,sans-serif;color:var(--mut);margin-left:4px}
+.sugs .btn[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff} .sugs .btn[aria-pressed=true] small{color:#fff}
 .hist,.msg{flex-basis:100%;color:var(--mut);font-size:.86em}
-.msg.bad{color:var(--warn)}
+.msg.bad{color:var(--ink);font-weight:600}
 .acts{flex-basis:100%;display:flex;gap:8px;justify-content:flex-end}
 @container (max-width:480px){ .row .main{grid-template-columns:auto minmax(0,1fr) auto;row-gap:8px} .row .main .tchip{grid-column:1/-1;width:100%;height:auto;padding:6px} .row .main .tchip small{display:inline;margin-right:6px} }
 /* shared pieces of the other views */
-h3.sec{margin:14px 2px 8px;font-size:1em;font-weight:600;display:flex;gap:8px;align-items:baseline} h3.sec:first-child{margin-top:0}
-h3.sec span{font-weight:400;color:var(--mut);font-size:.85em} h3.sec[data-zone]{cursor:pointer}
-.line{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 8px;border-radius:calc(var(--r)*.6);cursor:pointer;font-size:.93em}
-.line:hover{background:var(--soft)} .line.on{background:var(--accSoft);outline:var(--bw) solid var(--selLine)}
-.line b{font-weight:600} .line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.line em{font-style:normal;color:var(--mut);white-space:nowrap} .line i{font-style:normal;font-weight:600;font-size:.86em;border:var(--bw) solid var(--line);border-radius:calc(var(--r)*.5);padding:0 6px;white-space:nowrap}
+h3.sec{margin:14px 2px 8px;font:400 1.5em/1.1 var(--serif),Georgia,serif;display:flex;gap:10px;align-items:baseline} h3.sec:first-child{margin-top:0}
+h3.sec span{font:400 .58em var(--font),system-ui,sans-serif;color:var(--mut)} h3.sec[data-fold]{cursor:pointer}
+.line{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 8px;border-radius:calc(var(--r)*.6);cursor:pointer;font-size:.93em;transition:background var(--dur-h) var(--ease)}
+.line:hover{background:var(--soft)} .line.on{background:var(--redSoft);outline:var(--bw) solid var(--red)}
+.line b{font:400 1.3em/1 var(--serif),Georgia,serif} .line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.line em{font-style:normal;color:var(--mut);white-space:nowrap} .line i{font:400 1.2em/1.2 var(--serif),Georgia,serif;font-style:normal;border:var(--bw) solid var(--line);border-radius:calc(var(--r)*.5);padding:0 6px;white-space:nowrap}
 .line.done{opacity:.5}
 .board{display:grid;grid-template-columns:repeat(3,minmax(300px,1fr));gap:14px;align-items:start}
 .tl{min-width:760px}
 .tlh{position:sticky;top:-12px;z-index:2;background:var(--card);display:grid;grid-template-columns:56px 1fr;padding:6px 0 4px;border-bottom:var(--bw) solid var(--line)}
 .tlh div{position:relative;height:18px} .tlh div span{position:absolute;transform:translateX(-50%);font-size:.78em;color:var(--mut)}
-.tr{display:grid;grid-template-columns:56px 1fr;align-items:center;height:calc(30px*var(--k))}
-.tid{font-weight:600}
-.lane{position:relative;height:calc(24px*var(--k));background:var(--soft);border-radius:calc(var(--r)*.4);cursor:copy}
-.lane:hover{background:var(--accSoft)}
-.lane.fit{outline:2px solid var(--selLine);background:var(--accSoft);cursor:pointer} .lane.dim{opacity:.3}
-.bk{position:absolute;top:0;bottom:0;background:var(--taken);color:var(--onTaken);border-radius:calc(var(--r)*.4);padding:0 8px;font-size:.82em;font-weight:600;line-height:calc(24px*var(--k));white-space:nowrap;overflow:hidden;cursor:pointer}
-.bk.on{background:var(--acc);color:var(--onAcc);outline:var(--bw) solid var(--selLine)}
-.nowl{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--warn);pointer-events:none}
-.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
-.tcard{border:var(--bw) solid var(--line);border-radius:var(--r);padding:9px 10px;cursor:pointer;background:var(--card);min-height:74px}
-.tcard:hover{border-color:var(--ink)}
-.tcard .th{display:flex;justify-content:space-between;align-items:baseline;padding:0 2px 2px}
-.tcard .th b{font-size:1.3em;font-weight:600} .tcard .th span{font-size:.8em;color:var(--mut)}
-.tcard.busy{background:var(--soft)}
-.tcard.fit{border-color:var(--selLine);background:var(--accSoft)} .tcard.dim{opacity:.3}
-.tcard .none{font-size:.82em;color:var(--mut);padding:0 2px}
+.tr{display:grid;grid-template-columns:56px 1fr;align-items:center;height:calc(32px*var(--rs))}
+.tid{font:400 1.35em/1 var(--serif),Georgia,serif}
+.lane{position:relative;height:calc(24px*var(--rs));background:var(--soft);border-radius:calc(var(--r)*.4);cursor:copy}
+.lane:hover{background:var(--greenSoft)}
+.lane.fit{outline:2.5px solid var(--green);background:var(--greenSoft);cursor:pointer} .lane.dim{opacity:.3} .lane.closed{cursor:not-allowed;background:repeating-linear-gradient(135deg,var(--soft) 0 6px,var(--card) 6px 12px)}
+.bk{position:absolute;top:0;bottom:0;background:var(--wood);color:#fff;border-radius:calc(var(--r)*.4);padding:0 8px;font-size:.82em;font-weight:600;line-height:calc(24px*var(--rs));white-space:nowrap;overflow:hidden;cursor:pointer}
+.bk.on{background:var(--red)}
+.nowl{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);pointer-events:none}
 .week{display:grid;grid-template-columns:repeat(7,minmax(170px,1fr));gap:8px;align-items:start}
 .wcol{border:var(--bw) solid var(--line);border-radius:var(--r);min-height:220px;overflow:hidden;padding-bottom:6px}
-.wcol.cur{border-color:var(--selLine);box-shadow:0 0 0 3px var(--accSoft)}
+.wcol.cur{border-color:var(--red);box-shadow:0 0 0 3px var(--redSoft)}
 .wh{display:block;width:100%;text-align:left;border:0;border-bottom:var(--bw) solid var(--line);background:var(--soft);padding:8px 10px;margin-bottom:4px}
-.wh b{display:block;font-weight:600} .wh span{font-size:.8em;color:var(--mut)}
-.wcol .line,.tcard .line{grid-template-columns:auto minmax(0,1fr) auto} .wcol .line i,.tcard .line i{display:none}
-.wcol .line{margin:0 4px} .tcard .line{padding:4px 2px}
-.ev{border-left:3px solid var(--ink);padding:6px 0 6px 12px;margin:0 2px 12px;cursor:pointer}
+.wh b{display:block;font:400 1.35em/1.1 var(--serif),Georgia,serif} .wh span{font-size:.8em;color:var(--mut)}
+.wcol .line{grid-template-columns:auto minmax(0,1fr) auto;margin:0 4px} .wcol .line i{display:none}
+.ev{border-left:3px solid var(--green);padding:6px 0 6px 12px;margin:0 2px 12px;cursor:pointer;transition:background var(--dur-h) var(--ease)}
 .ev:hover{background:var(--soft)}
-.ev.cancel{border-color:var(--warn)} .ev.move{border-color:var(--mut)}
+.ev.cancel{border-color:var(--wood)} .ev.move{border-color:var(--mut)}
 .ev.future{opacity:.3}
 .ev small{display:block;color:var(--mut);font-size:.8em}
-/* the map */
-.mapHead{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:var(--bw) solid var(--line);min-height:54px}
-.mapHead b{font-weight:600}
-.mapHead.pick{background:var(--accSoft)}
-#plan{flex:1;min-height:0;width:100%;padding:4px}
-.p-room{fill:var(--floor)} .p-service{fill:var(--mut);fill-opacity:.16} .p-outside{fill:none;stroke:var(--mut);stroke-opacity:.5;stroke-dasharray:5 5;stroke-width:1}
-.p-wall{fill:none;stroke:var(--ink);stroke-opacity:.8;stroke-linecap:square;stroke-width:calc(var(--wallw)*1px)} .p-pier{fill:var(--ink);fill-opacity:.8}
-.p-door{fill:none;stroke:var(--mut);stroke-width:.7;stroke-dasharray:2 2}
-.p-bar rect{fill:var(--card);stroke:var(--ink);stroke-opacity:.8;stroke-width:1.2}
-.p-bar text,.p-labels text{font:500 7.5px var(--font),system-ui,sans-serif;letter-spacing:.4px;fill:var(--mut);text-anchor:middle;dominant-baseline:central}
-.tb{cursor:pointer} .tb.off{display:none}
-.tb .sh{fill:var(--card);stroke:var(--ink);stroke-width:1.2;transition:fill .15s,stroke .15s}
-.tb rect.sh{rx:calc(min(var(--r),10px)*.5)}
-.tb .id{font:600 11.5px var(--font),system-ui,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.tb.stool .id{font-size:7.2px}
-.tb .sub{font:500 5.6px var(--font),system-ui,sans-serif;fill:var(--onTaken);text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.tb:hover .sh{stroke-width:2.2}
-.tb.soon .sh{stroke-dasharray:3 2.2;stroke-width:1.8}
-.tb.busy .sh{fill:var(--taken);stroke:var(--taken)} .tb.busy .id{fill:var(--onTaken)}
-.tb.dim{opacity:.22}
-.tb.fit .sh{fill:var(--accSoft);stroke:var(--selLine);stroke-width:2.4}
-.tb.sel .sh{fill:var(--acc);stroke:var(--selLine)} .tb.sel .id,.tb.sel .sub{fill:var(--onAcc)}
-.key{display:flex;gap:14px;padding:0 14px 6px;font-size:.8em;color:var(--mut);flex-wrap:wrap}
-.key i{display:inline-block;width:14px;height:11px;border-radius:3px;border:1.5px solid var(--ink);margin-right:6px;vertical-align:-1px;background:var(--card)}
-.key i.b{background:var(--taken);border-color:var(--taken)} .key i.s{background:var(--acc);border-color:var(--selLine)} .key i.d{border-style:dashed}
-.scrub{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:9px 12px;border-top:var(--bw) solid var(--line)}
-.scrub>b{font:600 1.4em/1 var(--font),system-ui,sans-serif;min-width:3.2em}
-.trk{position:relative;padding-top:16px;min-width:0}
-.trk input{width:100%;margin:0;accent-color:var(--range)}
-.trk span{position:absolute;top:0;transform:translateX(-50%);font-size:.72em;color:var(--mut)}
-
-
-/* 6 Pub: bottle green, walnut wood, pub red */
-body[data-tpl="6"]{--font:"IBM Plex Sans";--serif:"Instrument Serif";--bg:#ece5d8;--card:#fbf8f1;--ink:#211a13;--mut:#6c5d4c;--line:#b3a189;--soft:#e6dccb;
-  --acc:#1f5a3d;--accSoft:#d9e9dd;--onAcc:#ffffff;--pri:#1f5a3d;--onPri:#ffffff;--warn:#a3262a;--warnSoft:#f5dedc;--taken:#a3262a;--onTaken:#ffffff;
-  --r:10px;--bw:1.5px;--wood:#7a4b2a;--woodSoft:#c9a27c;--floor:#efe7d9}
-/* ---------- Tables view ---------- */
-body{--ease:cubic-bezier(.65,0,.35,1);--g:var(--acc);--red:var(--warn);--wood:var(--mut);--woodSoft:var(--line);--serif:var(--font)}
+/* Tables view: one card per table, sections open and close by grid rows */
 .tv{max-width:1500px}
 .tvbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--mut);margin:0 2px 14px} .tvbar span{flex:1 1 300px}
 .tsec{border:var(--bw) solid var(--line);border-radius:calc(var(--r) + 4px);background:var(--card);margin-bottom:14px;overflow:hidden}
-.tsh{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 20px;cursor:pointer;border-left:7px solid var(--wood)}
-.tsh:focus-visible{outline:2px solid var(--g);outline-offset:-3px}
+.tsh{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 20px;cursor:pointer;border-left:7px solid var(--wood);transition:background var(--dur-h) var(--ease)}
+.tsh:focus-visible{outline:2px solid var(--red);outline-offset:-3px}
 .tsh:hover{background:var(--soft)}
-.tsh b{font:400 2.3em/1 var(--serif),Georgia,serif;letter-spacing:-.01em}
+.tsh b{font:400 2.3em/1 var(--serif),Georgia,serif}
 .tss{color:var(--mut);font-size:1.02em}
 .tsn{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 .tsn i{font-style:normal;font-weight:600;font-size:.9em;padding:4px 11px;border-radius:999px;border:var(--bw) solid}
-.tsn .nf{color:var(--g);border-color:var(--g)} .tsn .nb{color:var(--red);border-color:var(--red)} .tsn .nk{color:var(--wood);border-color:var(--wood)}
-.chev{width:14px;height:14px;border-right:2.5px solid var(--wood);border-bottom:2.5px solid var(--wood);transform:rotate(45deg) translate(-3px,-3px);transition:transform .7s var(--ease)}
-.tsec.closed .chev{transform:rotate(-45deg)}
-.tsb{display:grid;grid-template-rows:1fr;transition:grid-template-rows .75s var(--ease)}
+.tsn .nf{color:var(--green);border-color:var(--green)} .tsn .nb{color:#fff;background:var(--wood);border-color:var(--wood)} .tsn .nk{color:var(--wood);border-color:var(--wood)}
+.tsec .chev{transform:rotate(-135deg) translate(-2px,-2px)} .tsec.closed .chev{transform:rotate(45deg) translate(-2px,-2px)}
+.tsb{display:grid;grid-template-rows:1fr;transition:grid-template-rows var(--dur) var(--ease)}
 .tsec.closed .tsb{grid-template-rows:0fr}
 .tsi{min-height:0;overflow:hidden}
-.tsi .tgrid{padding:4px 20px 20px;border-top:var(--bw) solid var(--line);padding-top:18px;transition:opacity .5s var(--ease)}
-.tsec.closed .tsi .tgrid{opacity:0}
-.tsec.opening .tcard{animation:rise .7s var(--ease) both;animation-delay:calc(var(--k)*45ms + 120ms)}
-@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.tv .tgrid{grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:14px}
-.tv .tcard{border:var(--bw) solid var(--line);border-left:7px solid var(--g);border-radius:var(--r);padding:12px 14px 12px 14px;min-height:0;display:flex;flex-direction:column;gap:6px;transition:transform .45s var(--ease),box-shadow .45s var(--ease),border-color .3s}
-.tv .tcard:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(60,40,20,.12)}
-.tv .tcard.busy{border-left-color:var(--red);background:color-mix(in srgb,var(--warnSoft) 45%,var(--card))}
-.tv .tcard.later{border-left-color:var(--wood)}
-.tv .tcard.ghost{border-style:dashed;border-left-style:solid;border-left-color:var(--woodSoft);opacity:.8;cursor:default}
-.tv .tcard.fit{border-color:var(--g);box-shadow:0 0 0 3px var(--accSoft)} .tv .tcard.dim{opacity:.3}
-.tv .th{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0}
-.tv .th b{font:400 2.6em/1 var(--serif),Georgia,serif;letter-spacing:-.01em}
-.pill{font-size:.84em;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--accSoft);color:var(--g);white-space:nowrap}
-.tv .tcard.busy .pill{background:var(--red);color:#fff} .later .pill{background:var(--soft);color:var(--wood)} .ghost .pill{background:var(--soft);color:var(--mut)}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:14px;padding:18px 20px 20px;border-top:var(--bw) solid var(--line)}
+.tsec.opening .tcard{animation:rise var(--rise) var(--ease) both;animation-delay:calc(var(--k)*var(--stagger) + var(--rise-delay))}
+.tcard{border:var(--bw) solid var(--line);border-left:7px solid var(--green);border-radius:var(--r);padding:12px 14px;cursor:pointer;background:var(--card);display:flex;flex-direction:column;gap:6px;transition:transform var(--dur-h) var(--ease),box-shadow var(--dur-h) var(--ease),border-color var(--dur-h) var(--ease)}
+.tcard:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(60,40,20,.12)}
+.tcard.busy{border-left-color:var(--wood);background:color-mix(in srgb,var(--woodSoft) 22%,var(--card))}
+.tcard.later{border-left-color:var(--woodMid)}
+.tcard.ghost,.tcard.unknown{border-style:dashed;border-left-style:solid;border-left-color:var(--woodSoft);cursor:default}
+.tcard.ghost:hover,.tcard.unknown:hover{transform:none;box-shadow:none}
+.tcard.fit{border-color:var(--green);box-shadow:0 0 0 3px var(--greenSoft)} .tcard.dim{opacity:.3}
+.tcard.sel{border-color:var(--red);box-shadow:0 0 0 3px var(--redSoft)}
+.tcard .th{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tcard .th b{font:400 2.7em/1 var(--serif),Georgia,serif}
+.pill{font-size:.84em;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--greenSoft);color:var(--green);white-space:nowrap}
+.tcard.busy .pill{background:var(--wood);color:#fff} .later .pill{background:var(--soft);color:var(--wood)} .ghost .pill,.unknown .pill{background:var(--soft);color:var(--mut)}
 .chairs{height:62px;max-width:100%;align-self:center;margin:2px 0}
 .chairs .tbl{fill:var(--woodSoft);stroke:var(--wood);stroke-width:1.6}
-.chairs .ch{fill:var(--card);stroke:var(--wood);stroke-width:1.8;transition:fill .6s var(--ease)}
-.chairs .ch.ex{stroke-dasharray:3 2.4;stroke:var(--mut)}
-.chairs .ch.on{fill:var(--red);stroke:var(--red)}
+.chairs .ch{fill:var(--card);stroke:var(--green);stroke-width:1.8;transition:fill var(--dur) var(--ease)}
+.chairs .ch.ex{stroke-dasharray:3 2.4}
+.chairs .ch.on{fill:var(--green)}
 .seatline{text-align:center;color:var(--mut);font-size:.9em}
 .tbk{border-top:1px solid var(--line);padding-top:6px;display:grid;gap:2px}
-.tln{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:.95em}
-.tln:hover{background:var(--soft)} .tln b{font-weight:600} .tln span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .tln em{font-style:normal;color:var(--mut)} .tln em::after{content:" guests"}
+.tln{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:.95em;transition:background var(--dur-h) var(--ease)}
+.tln:hover{background:var(--soft)} .tln b{font:400 1.25em/1 var(--serif),Georgia,serif} .tln span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .tln em{font-style:normal;color:var(--mut)} .tln em::after{content:" guests"}
 .tln.past{opacity:.45}
-.tv .none{color:var(--mut);font-size:.9em;text-align:center;padding:4px 0}
-@media (prefers-reduced-motion:reduce){.tsb,.chev,.tsi .tgrid,.tv .tcard,.chairs .ch{transition:none} .tsec.opening .tcard{animation:none}}
-@media (max-width:760px){.tsh{padding:12px 14px;gap:8px 12px} .tsn{margin-left:0} .tv .tgrid{grid-template-columns:minmax(0,1fr);padding:12px} .tsh b{font-size:2em}}
-/* ---------- template 2: sidebar, flush panes, rows as lines ---------- */
-body[data-tpl="2"] #app{grid-template-columns:190px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"nav top" "nav main"}
-body[data-tpl="2"] nav.views{flex-direction:column;border-bottom:0;border-right:1px solid var(--line);padding:14px 10px;background:var(--card);overflow:visible}
-body[data-tpl="2"] .brand{display:block;font-weight:600;padding:2px 10px 14px;letter-spacing:-.01em}
-body[data-tpl="2"] #views{flex-direction:column;gap:2px}
-body[data-tpl="2"] #views button{text-align:left;padding:7px 10px;border:0;border-radius:6px}
-body[data-tpl="2"] #views button[aria-pressed=true]{background:var(--soft);box-shadow:inset 2px 0 0 var(--acc)}
-body[data-tpl="2"] .top{border-bottom:1px solid var(--line);background:var(--card)}
-body[data-tpl="2"] main{gap:0;padding:0}
-body[data-tpl="2"] .pane{border:0;border-radius:0}
-body[data-tpl="2"] .pane.map{border-left:1px solid var(--line)}
-body[data-tpl="2"][data-view=list] #rows{padding:0}
-body[data-tpl="2"][data-view=list] .row{border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0}
-body[data-tpl="2"][data-view=list] .row.open{background:var(--soft);box-shadow:inset 2px 0 0 var(--acc)}
-body[data-tpl="2"] .stp button:first-child,body[data-tpl="2"] .stp button:last-child{border:0}
-/* ---------- template 3: centred pill navigation, floating panels, map on the left ---------- */
-body[data-tpl="3"] nav.views{justify-content:center;border:0;padding:0 16px 2px}
-body[data-tpl="3"] #views{gap:2px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:var(--shadow)}
-body[data-tpl="3"] #views button{border:0;border-radius:999px;padding:6px 15px}
-body[data-tpl="3"] #views button[aria-pressed=true]{background:var(--pri);color:var(--onPri)}
-body[data-tpl="3"] main{grid-template-columns:minmax(0,1fr) var(--listw)}
-body[data-tpl="3"] .pane.list{order:2}
-body[data-tpl="3"] .pane{border-radius:20px}
-body[data-tpl="3"] .stp,body[data-tpl="5"] .stp{border-radius:999px}
-body[data-tpl="3"] .stp button,body[data-tpl="5"] .stp button{border:0!important;border-radius:50%}
-/* ---------- template 4: square, joined tabs, stacked rows ---------- */
-body[data-tpl="4"] nav.views{border-bottom:2px solid var(--ink);padding:0 16px}
-body[data-tpl="4"] #views{gap:0}
-body[data-tpl="4"] #views button{border:2px solid var(--ink);border-bottom:0;margin-right:-2px;padding:8px 15px;color:var(--ink);font-weight:600}
-body[data-tpl="4"] #views button[aria-pressed=true]{background:var(--acc)}
-body[data-tpl="4"] .pane{border-radius:0}
-body[data-tpl="4"] .row{margin-bottom:-2px}
-body[data-tpl="4"] .row.open{background:var(--accSoft);box-shadow:none;position:relative}
-body[data-tpl="4"] .board .row,body[data-tpl="4"] #focus .row{margin-bottom:8px}
-body[data-tpl="4"] .day h1{text-transform:none;font-weight:700}
-/* ---------- template 5: dock at the bottom, large controls ---------- */
-body[data-tpl="5"] #app{grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top" "main" "nav"}
-body[data-tpl="5"] nav.views{justify-content:center;border:0;border-top:1.5px solid var(--line);padding:10px 16px;background:var(--card)}
-body[data-tpl="5"] #views{gap:6px}
-body[data-tpl="5"] #views button{border:1.5px solid var(--line);border-radius:999px;padding:9px 18px;color:var(--ink)}
-body[data-tpl="5"] #views button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onAcc)}
-body[data-tpl="5"] main{padding-bottom:12px}
-
-/* ---------- views decide the columns (after the templates, so they win) ---------- */
+.tcard .none{color:var(--mut);font-size:.9em;text-align:center;padding:4px 0}
+/* the options: a toggle changes a class on the body, nothing is redrawn */
+body.hide-chairs .chairs{display:none}
+body.hide-extra .chairs .ch.ex,body.hide-extra .xtra{display:none}
+body.hide-counts .seatline,body.hide-counts .cnts,body.hide-counts .tb .cnt{display:none}
+/* the map */
+.mapHead{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:var(--bw) solid var(--line);min-height:54px}
+.mapHead b{font-weight:600}
+.mapHead.pick{background:var(--redSoft)}
+#plan{flex:1;min-height:0;width:100%;padding:4px}
+.p-room{fill:var(--floor)} .p-service{fill:var(--woodSoft);fill-opacity:.35} .p-outside{fill:none;stroke:var(--woodMid);stroke-opacity:.6;stroke-dasharray:5 5;stroke-width:1}
+.p-wall{fill:none;stroke:var(--wood);stroke-linecap:square} .p-pier{fill:var(--wood)}
+.p-door{fill:none;stroke:var(--woodMid);stroke-width:.7;stroke-dasharray:2 2}
+.p-bar rect{fill:var(--woodSoft);stroke:var(--wood);stroke-width:1.4}
+.p-bar text,.p-labels text{font:500 7.5px var(--font),system-ui,sans-serif;letter-spacing:.4px;fill:var(--mut);text-anchor:middle;dominant-baseline:central}
+.tb{cursor:pointer;transition:opacity var(--dur) var(--ease)}
+.tb .sh{fill:var(--woodSoft);stroke:var(--wood);stroke-width:1.4;transition:fill var(--dur-h) var(--ease),stroke var(--dur-h) var(--ease)}
+.tb .id{font:400 17px var(--serif),Georgia,serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.tb.stool .id{font-size:10px}
+.tb .sub{font:600 5.4px var(--font),system-ui,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.tb:hover .sh{stroke-width:2.4}
+.tb.soon .sh{stroke-dasharray:3 2.2;stroke-width:2}
+.tb.busy .sh{fill:var(--wood)} .tb.busy .id,.tb.busy .sub{fill:#fff}
+.tb.unknown .sh{fill:var(--card);stroke-dasharray:2 2}
+.tb.dim{opacity:.25} .tb.out{opacity:.12}
+.tb.fit .sh{fill:var(--greenSoft);stroke:var(--green);stroke-width:3}
+.tb.sel .sh{fill:var(--red);stroke:var(--red)} .tb.sel .id,.tb.sel .sub{fill:#fff}
+.key{display:flex;gap:14px;padding:0 14px 6px;font-size:.8em;color:var(--mut);flex-wrap:wrap}
+.key i{display:inline-block;width:14px;height:11px;border-radius:3px;border:1.5px solid var(--wood);margin-right:6px;vertical-align:-1px;background:var(--woodSoft)}
+.key i.b{background:var(--wood)} .key i.s{background:var(--red);border-color:var(--red)} .key i.d{border-style:dashed} .key i.f{background:var(--greenSoft);border-color:var(--green);border-width:2.5px}
+.scrub{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:9px 12px;border-top:var(--bw) solid var(--line)}
+.scrub>b{font:400 1.8em/1 var(--serif),Georgia,serif;min-width:2.8em}
+.trk{position:relative;padding-top:16px;min-width:0}
+.trk input{width:100%;margin:0;accent-color:var(--wood)}
+.trk span{position:absolute;top:0;transform:translateX(-50%);font-size:.72em;color:var(--mut)}
+/* views decide the columns */
 body[data-view=floor] main{grid-template-columns:400px minmax(0,1fr)}
-body[data-tpl="3"][data-view=floor] main{grid-template-columns:minmax(0,1fr) 400px}
 body[data-view=floor] .row .main{display:flex;flex-wrap:wrap;gap:10px 12px} body[data-view=floor] .row .who{flex:1 1 150px}
 body:is([data-view=timeline],[data-view=board],[data-view=tables],[data-view=week],[data-view=history]) main{grid-template-columns:minmax(0,1fr)}
 body:is([data-view=timeline],[data-view=board],[data-view=tables],[data-view=week],[data-view=history]) .pane.map{display:none}
 body:is([data-view=timeline],[data-view=board],[data-view=tables],[data-view=week],[data-view=history]) #mapBtn{display:inline-block}
-body.showMap:is([data-view=timeline],[data-view=board],[data-view=tables],[data-view=week],[data-view=history]) .pane.map{display:flex;position:fixed;right:16px;bottom:16px;width:min(780px,60vw);height:min(660px,72vh);z-index:30;border:var(--bw) solid var(--ink);border-radius:calc(var(--r) + 4px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
-body[data-tpl="5"].showMap:is([data-view=timeline],[data-view=board],[data-view=tables],[data-view=week],[data-view=history]) .pane.map{bottom:84px}
+body.showMap:is([data-view=timeline],[data-view=board],[data-view=tables],[data-view=week],[data-view=history]) .pane.map{display:flex;position:fixed;right:16px;bottom:16px;width:min(780px,60vw);height:min(660px,72vh);z-index:30;border:var(--bw) solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 body[data-view=history] #rows{max-width:820px}
-
 /* floating notes */
 #pickPill{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:45;display:none;align-items:center;gap:10px;background:var(--ink);color:var(--card);border-radius:999px;padding:8px 8px 8px 18px;font-weight:500;max-width:92vw}
 #pickPill.on{display:flex}
 #pickPill button{border:1px solid var(--card);background:transparent;color:var(--card);border-radius:999px;padding:4px 12px}
-body[data-tpl="5"] #pickPill{bottom:86px}
-#toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-60px);opacity:0;transition:.25s;z-index:50;padding:10px 18px;border-radius:var(--r);font-weight:600;background:var(--ink);color:var(--card);pointer-events:none;max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-60px);opacity:0;transition:opacity var(--dur-h) var(--ease),transform var(--dur-h) var(--ease);z-index:50;padding:10px 18px;border-radius:var(--r);font-weight:600;background:var(--ink);color:var(--card);pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #tuner{position:fixed;right:16px;top:64px;z-index:40;width:300px;background:var(--card);border:var(--bw) solid var(--ink);border-radius:var(--r);padding:12px 14px;display:none;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 #tuner.on{display:block}
-#tuner h3{margin:0 0 8px;font-size:1em}
+#tuner h3{margin:0 0 8px;font:400 1.4em var(--serif),Georgia,serif}
 #tuner label{display:grid;grid-template-columns:92px 1fr 38px;gap:8px;align-items:center;font-size:.85em;margin:5px 0}
-#tuner input[type=range]{width:100%;accent-color:var(--range)}
+#tuner input[type=range]{width:100%;accent-color:var(--wood)}
 #tuner .tb2{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 #tuner .out{width:100%;margin-top:8px;font-size:.78em;padding:6px;border:var(--bw) solid var(--line);border-radius:var(--r);background:var(--soft);display:none}
-
-/* ---------- narrower screens ---------- */
+/* narrower screens */
 @media (max-width:1000px){
-  body[data-tpl="2"] #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"top" "nav" "main"}
-  body[data-tpl="2"] nav.views{flex-direction:row;border-right:0;border-bottom:1px solid var(--line);padding:6px 10px;overflow-x:auto}
-  body[data-tpl="2"] #views{flex-direction:row} body[data-tpl="2"] .brand{display:none}
   .tot{display:none} #q{width:150px}
-  body[data-view=floor] main{grid-template-columns:340px minmax(0,1fr)} body[data-tpl="3"][data-view=floor] main{grid-template-columns:minmax(0,1fr) 340px}
+  body[data-view=floor] main{grid-template-columns:340px minmax(0,1fr)}
 }
 @media (max-width:760px){
   main{grid-template-columns:minmax(0,1fr)!important;padding:8px!important;gap:8px!important}
   .pane.map{display:none!important} body.showMap .pane.map{display:flex!important;position:static!important;width:auto!important;height:auto!important;box-shadow:none!important} body.showMap .pane.list{display:none}
-  #mapBtn{display:inline-block!important} .top{padding:10px;gap:6px} .day{flex:1 1 100%} .day h1{flex:1;white-space:normal;font-size:1.15em}
-  #q{flex:1 1 120px;order:8;width:auto} #tpl,#tuneBtn{flex:1 1 auto} #newBtn{order:9;flex:0 0 auto} .top .grow{display:none}
-  nav.views{justify-content:flex-start!important;padding-left:10px!important;padding-right:10px!important}
-  body[data-tpl="5"] #views button{padding:8px 13px}
+  #mapBtn{display:inline-block!important} .top{padding:10px;gap:6px} .day{flex:1 1 100%} .day h1{flex:1;white-space:normal;font-size:1.5em}
+  #q{flex:1 1 120px;order:8;width:auto} #newBtn{order:9;flex:0 0 auto} .top .grow{display:none}
+  nav.bar{padding:0 10px} .opts{margin-left:0} .totals{padding:0 8px}
+}
+/* phone held sideways: little height, so the top bar and options sit on fewer lines */
+@media (max-height:500px) and (min-width:700px){
+  .top{padding:6px 12px} .opts{padding:4px 0} main{padding:8px 12px 10px} .day h1{font-size:1.45em}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
 }
 </style>
 <div id="app">
@@ -320,19 +278,23 @@ body[data-tpl="5"] #pickPill{bottom:86px}
     <span class="tot" id="tot"></span>
     <span class="grow"></span>
     <input id="q" placeholder="Search name or table" autocomplete="off">
-    <select id="tpl" title="Template"></select>
-    <button class="btn" id="tuneBtn">Tune</button>
     <button class="btn" id="mapBtn">Map</button>
     <button class="btn" id="undoBtn">Undo</button>
     <button class="btn primary" id="newBtn">New reservation</button>
   </header>
-  <nav class="views">
-    <div class="brand">Reservations</div>
+  <nav class="bar">
     <div id="views">
       <button data-v="list">List</button><button data-v="floor">Floor</button><button data-v="timeline">Timeline</button><button data-v="board">Board</button>
       <button data-v="tables">Tables</button><button data-v="week">Week</button><button data-v="history">History</button>
     </div>
+    <div class="opts">
+      <select id="secSel" aria-label="Section"></select>
+      <div class="when"><button id="tPrev" aria-label="Earlier">‹</button><b id="tNow"></b><button id="tNext" aria-label="Later">›</button></div>
+      <div class="seg" id="show" role="group" aria-label="Show"><button data-show="chairs">Chairs</button><button data-show="extra">Extra chairs</button><button data-show="counts">Seat counts</button></div>
+      <button class="btn" id="totBtn" aria-expanded="false" aria-controls="totals">Totals <span class="chev" aria-hidden="true"></span></button>
+    </div>
   </nav>
+  <div class="totals" id="totals"><div class="totin" id="totIn"></div></div>
   <main>
     <section class="pane list" id="lp">
       <div class="lhead" id="lhead"><span>Sort by</span>
@@ -344,7 +306,7 @@ body[data-tpl="5"] #pickPill{bottom:86px}
     <section class="pane map">
       <div class="mapHead" id="mapHead"></div>
       <svg id="plan" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
-      <div class="key"><span><i></i>Free</span><span><i class="b"></i>Taken</span><span><i class="d"></i>Arriving within the hour</span><span><i class="s"></i>Selected</span></div>
+      <div class="key"><span><i></i>Free</span><span><i class="b"></i>Taken</span><span><i class="d"></i>Arriving within the hour</span><span><i class="f"></i>Fits the party</span><span><i class="s"></i>Selected</span></div>
       <div class="scrub"><b id="clock"></b><div class="trk" id="trk"><input type="range" id="slot" min="0" step="1" aria-label="Time of day"></div><button class="btn" id="nowBtn">Now</button></div>
     </section>
   </main>
@@ -354,14 +316,39 @@ body[data-tpl="5"] #pickPill{bottom:86px}
 <div id="toast"></div>
 <script>
 const App=(function(){
-  let sel=null, D=null, pick=null, view="tables", sort="time", q="", showOut=true;
-  const folded=new Set(["outside"]), FOCUS=["floor","timeline","tables","week"];
+  /* ---- tunable constants ---- */
+  const SPH=Math.max(1,Math.round(60/DELTA));          // slots per hour
+  const STAY_STEP=Math.max(1,Math.round(30/DELTA));   // arrival moves by one slot, stay by half an hour
+  const DEFAULT_STAY=Math.round(120/DELTA);           // a new reservation stays two hours
+  const SOON=SPH;                                     // "arriving within the hour"
+  const OPEN_MS=1400;                                 // how long the rise-in class stays on after opening
+  const ZOOM_MS=750, ZOOM_PAD=40, ZOOM_MIN=240;       // map camera: duration, margin and smallest view (plan units)
+  const MOTION=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---- the venue: sections, tables, limits, all from venue.json through the engine ---- */
+  const VT=Object.fromEntries(VENUE.tables.map(t=>[t.id,t]));
+  const tIdx=id=>EM.index[id], known=id=>EM.known[tIdx(id)];
+  const SECS=EM.sections.map((s,k)=>({k,id:s.id,name:s.name,ids:s.tables.map(t=>EM.ids[t])}));
+  const secOf=id=>EM.sectionOf[tIdx(id)];
+  const MAXPARTY=Math.max(1,...EM.ids.map((_,t)=>EM.known[t]?EM.maxGuests[t]:0),...EM.combinations.map(c=>Engine.limits(EM,c.ids).max));
+  const lim=ids=>Engine.limits(EM,ids);
+  const byNum=(a,b)=>a.localeCompare(b,"en",{numeric:true});
+
+  let sel=null, D=null, pick=null, view="list", sort="time", q="";
+  let secK=Store.get("section",null); if(secK!==null&&!SECS[secK]) secK=null;
+  const show=Object.assign({chairs:true,extra:true,counts:true},Store.get("show",{}));
+  // sections that cannot take a booking (no table has a seat count) start folded
+  const closed=new Set(SECS.filter(s=>!s.ids.some(known)).map(s=>s.id)), folded=new Set(closed);
+  const FOCUS=["floor","timeline","tables","week"];
   const pend={};                                   // guest counts waiting for a bigger table: rid → n
   const svg=$("plan"), plan=drawPlan(svg,{wall:.3,rx:6,sub:true,onTable});
-  svg.addEventListener("click",()=>{if(pick){pick=null;render();}});
-  const seatsOf=ids=>ids.reduce((a,x)=>a+capX[idx[x]],0);
-  const lenTxt=l=>{const h=Math.floor(l/4),m=(l%4)*15;return (h?h+" h":"")+(m?(h?" ":"")+m+" min":"");};
+  T.forEach((t,i)=>plan.tEl[i].classList.toggle("unknown",!known(t.id)));
+  const lenTxt=l=>{const m=l*DELTA,h=Math.floor(m/60),r=m%60;return (h?h+" h":"")+(r?(h?" ":"")+r+" min":"");};
   const stamp=at=>new Date(at).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+  const guests=n=>`${n} ${n===1?"guest":"guests"}`;
+  const inSec=p=>secK===null||p.tables.some(id=>secOf(id)===secK);
+  const nextFrame=f=>requestAnimationFrame(()=>requestAnimationFrame(f));
+
   function fitsFor(L,t){                           // tables that fit t, the ones touching its current tables first
     const F=fits(L,t.date,t.start,t.len,t.n,t.rid), cur=t.tables||[], near=x=>x.ids.some(id=>cur.includes(id))?0:1;
     return F.map((x,i)=>({x,i})).sort((a,b)=>near(a.x)-near(b.x)||a.i-b.i).map(o=>o.x);
@@ -380,106 +367,113 @@ const App=(function(){
     return true;
   }
   function target(L){ if(pick==="new") return {...D,rid:null}; const p=L.get(pick); return p?{...p,n:pend[pick]||p.n}:null; }
-  function whyNot(L,t,i){
-    const {who}=occupancy(L,t.date);
-    for(let s=t.start;s<t.start+t.len&&s<S;s++){const p=who[i][s]; if(p&&p.rid!==t.rid) return `Table ${T[i].id} is taken by ${p.name} from ${hm(p.start)}.`;}
-    if(capX[i]<t.n) return `Table ${T[i].id} seats ${cap[i]}${ext[i]?` with room for ${ext[i]} more`:""}. This party is ${t.n}, and no free neighbour makes up the rest.`;
-    return `Table ${T[i].id} does not fit.`;
+  function whyNot(L,t,id){                          // the law's first reason, for a tap on a table that does not fit
+    const v=validate(L,{...t,tables:[id],name:t.name||"x"});
+    if(v.ok) return `Table ${id} does not fit.`;
+    const r=v.reasons[0];
+    if(r.code==="too-many"&&EM.combinations.some(c=>c.ids.includes(id))) return `${v.msg} No listed combination with table ${id} is free for ${guests(t.n)}.`;
+    return v.msg;
   }
-  function select(rid){const p=live().get(rid); if(!p) return; sel=rid; D=null; pick=null; if(view==="history") view="list"; V.date=p.date; V.s0=p.start; render();
-    const r=$("lp").querySelector(`[data-r="${rid}"]`); r&&r.scrollIntoView({block:"nearest",behavior:"smooth"});}
-  function startDraft(o){ if(frozen()){toast("This is a past view. Go back to now to make changes.");return;}
-    D={rid:null,n:2,start:V.s0,len:8,tables:[],name:"",auto:true,date:V.date,...o}; D.start=Math.min(D.start,S-D.len); V.s0=D.start;
+  /* select a reservation: classes change, the list is not redrawn */
+  function select(rid){const L=live(), p=L.get(rid); if(!p) return;
+    const day=p.date!==V.date; sel=rid; D=null; pick=null; V.date=p.date; V.s0=p.start;
+    if(view==="history"||day){view=view==="history"?"list":view; render(); return;}
+    markOpen(); renderFocus(L); renderTop(L); renderMap(L);
+    const r=$("lp").querySelector(`#rows [data-r="${rid}"]`); r&&r.scrollIntoView({block:"nearest",behavior:MOTION?"smooth":"auto"});}
+  function deselect(){sel=null;pick=null;markOpen();renderFocus(live());renderMap(live());}
+  function markOpen(){document.querySelectorAll("#rows .row[data-r]").forEach(r=>{const on=r.dataset.r===sel, was=r.classList.contains("open");
+    r.classList.toggle("open",on);
+    if(on&&!was){r.classList.add("opening");clearTimeout(r._t);r._t=setTimeout(()=>r.classList.remove("opening"),OPEN_MS);}});
+    document.querySelectorAll("#rows .line[data-r]").forEach(r=>r.classList.toggle("on",r.dataset.r===sel));}
+  function startDraft(o){ if(frozen()){toast(RO);return;}
+    D={rid:null,n:2,start:V.s0,len:DEFAULT_STAY,tables:[],name:"",auto:true,date:V.date,...o}; D.start=Math.max(0,Math.min(D.start,S-D.len)); V.s0=D.start;
     sel="new"; pick=null; if(view==="history") view="list"; document.body.classList.remove("showMap"); render(); const n=$("nName"); n&&n.focus(); }
   function onTable(i){
-    if(frozen()){toast("This is a past view. Go back to now to make changes.");return;}
+    if(frozen()){toast(RO);return;}
     const L=live(), id=T[i].id;
     if(pick){ const t=target(L); if(!t){pick=null;render();return;}
       const hit=fitsFor(L,t).find(x=>x.ids.includes(id));
-      if(!hit){toast(whyNot(L,t,i));return;}
+      if(!hit){toast(whyNot(L,t,id));return;}
       if(pick==="new"){D.tables=hit.ids;D.auto=false;}
       else if(applyChange(pick,{tables:hit.ids,n:t.n})){delete pend[pick];toast(`${t.name} is now at table ${hit.ids.join(" + ")}.`);}
       pick=null; document.body.classList.remove("showMap"); render(); return; }
     const p=occupancy(L,V.date).who[i][V.s0];
     if(p){document.body.classList.remove("showMap");select(p.rid);return;}
+    if(!known(id)){toast(`Table ${id} has no seat count yet, so it cannot be booked.`);return;}
     startDraft({tables:[id],auto:false});
   }
 
   /* ---------- one row per reservation ---------- */
-  const stp=(a,val,cap2)=>`<div class="stp"><button data-a="${a}-" aria-label="less">−</button><b>${val}${cap2?`<small>${cap2}</small>`:""}</b><button data-a="${a}+" aria-label="more">+</button></div>`;
+  const stp=(a,val,cap2,lo,hi)=>`<div class="stp"><button data-a="${a}-" aria-label="less" ${lo?"disabled":""}>−</button><b>${val}${cap2?`<small>${cap2}</small>`:""}</b><button data-a="${a}+" aria-label="more" ${hi?"disabled":""}>+</button></div>`;
   function rowHTML(L,p){
-    const open=sel===p.rid, st=statusOf(p), pn=pend[p.rid], n=pn||p.n, seats=seatsOf(p.tables);
+    const open=sel===p.rid, st=statusOf(p), pn=pend[p.rid], n=pn||p.n, l=lim(p.tables);
     let warn="";
     if(pn){const best=fitsFor(L,{...p,n:pn})[0];
-      warn=`<div class="warn"><span>Table ${p.tables.join(" + ")} seats ${seats}, not ${pn}.</span>`+
+      warn=`<div class="warn"><span>Table ${p.tables.join(" + ")} takes ${l.min===l.max?l.max:`${l.min} to ${l.max}`} guests, not ${pn}.</span>`+
         (best?`<button class="btn primary" data-a="swap" data-ids="${best.ids.join(",")}">Move to table ${best.ids.join(" + ")}</button><button class="btn" data-a="table">Choose on the map</button>`:`<span>No free table fits ${pn} at ${hm(p.start)}.</span>`)+
         `<button class="btn" data-a="keep">Keep ${p.n}</button></div>`;}
     return `<article class="row ${open?"open":""} ${st} ${pn?"pending":""}" data-r="${p.rid}"><div class="main">
       <div class="time"><b>${hm(p.start)}</b><span>to ${hm(p.start+p.len)}</span></div>
       <div class="who"><b>${esc(p.name)}</b><span class="st"><i></i>${{upcoming:"Upcoming",seated:"Seated now",done:"Finished"}[st]}</span></div>
-      ${stp("n",n,n===1?"guest":"guests")}
+      ${stp("n",n,n===1?"guest":"guests",n<=1,n>=MAXPARTY)}
       <button class="tchip ${pick===p.rid?"on":""}" data-a="table" title="Change table"><small>table</small>${p.tables.join(" + ")}</button>
-      </div>${warn}${open?moreHTML(p):""}</article>`;
+      </div>${warn}<div class="morew"><div class="morei">${moreHTML(p)}</div></div></article>`;
   }
   function moreHTML(p){
-    const hist=LOG.map((e,i)=>({e,i})).filter(({e})=>ridOf(e)===p.rid).map(({e})=>e.type==="book"?`Booked ${stamp(e.at)}`:e.type==="move"?`Changed ${stamp(e.at)} (${diff(e.from,e.to)})`:`Cancelled ${stamp(e.at)}`).join(". ");
-    return `<div class="more">
-      <div class="ctl"><label>Arrival</label>${stp("t",hm(p.start))}</div>
-      <div class="ctl"><label>Stay</label>${stp("l",lenTxt(p.len))}</div>
-      <div class="ctl"><label>Table</label><button class="btn" data-a="table">${pick===p.rid?"Tap a highlighted table…":"Change on the map"}</button></div>
-      <span class="grow"></span><button class="btn danger" data-a="cancel">Cancel booking</button>
-      <div class="hist">${hist}</div></div>`;
+    const hist=LOG.filter(e=>ridOf(e)===p.rid).map(e=>e.type==="book"?`Booked ${stamp(e.at)}`:e.type==="move"?`Changed ${stamp(e.at)} (${diff(e.from,e.to)})`:`Cancelled ${stamp(e.at)}`).join(". ");
+    const v=validate(live(),p), x=v.ok&&v.extraChairs?`<div class="hist xtra">Uses ${v.extraChairs} extra ${v.extraChairs===1?"chair":"chairs"}.</div>`:"";
+    const parts=[`<div class="ctl"><label>Arrival</label>${stp("t",hm(p.start),"",p.start<=0,p.start+p.len>=S)}</div>`,
+      `<div class="ctl"><label>Stay</label>${stp("l",lenTxt(p.len),"",p.len<=STAY_STEP,p.start+p.len+STAY_STEP>S)}</div>`,
+      `<div class="ctl"><label>Table</label><button class="btn" data-a="table">${pick===p.rid?"Tap a highlighted table…":"Change on the map"}</button></div>`,
+      `<span class="grow"></span>`,`<button class="btn danger" data-a="cancel">Cancel booking</button>`,x,`<div class="hist">${hist}</div>`];
+    return `<div class="more">${parts.filter(Boolean).map((h,k)=>h.replace(/^<(\w+) class="/,`<$1 style="--k:${k}" class="`)).join("")}</div>`;
   }
   function draftHTML(L){
     const v=validate(L,D), F=fits(L,D.date,D.start,D.len,D.n,null).slice(0,6), key=D.tables.join(",");
     return `<article class="row open draft" data-r="new"><div class="main" style="cursor:default">
       <div class="time"><b>${hm(D.start)}</b><span>to ${hm(D.start+D.len)}</span></div>
       <div class="who"><input id="nName" placeholder="Name of the guest" value="${esc(D.name)}" autocomplete="off"><span class="st">New reservation, ${shortDate(D.date)}</span></div>
-      ${stp("n",D.n,D.n===1?"guest":"guests")}
+      ${stp("n",D.n,D.n===1?"guest":"guests",D.n<=1,D.n>=MAXPARTY)}
       <button class="tchip ${pick==="new"?"on":""}" data-a="table"><small>table</small>${D.tables.length?D.tables.join(" + "):"none"}</button>
-      </div><div class="more">
-      <div class="ctl"><label>Arrival</label>${stp("t",hm(D.start))}</div>
-      <div class="ctl"><label>Stay</label>${stp("l",lenTxt(D.len))}</div>
-      <div class="ctl"><label>Best tables for ${D.n}, or tap the map</label><div class="sugs">${F.length?F.map(x=>`<button class="btn" data-a="sug" data-ids="${x.ids.join(",")}" aria-pressed="${x.ids.join(",")===key}">${x.ids.join(" + ")}</button>`).join(""):`<span class="msg bad">No free table fits at ${hm(D.start)}.</span>`}</div></div>
-      <div class="msg ${v.bad?"bad":""}">${v.ok?"Ready to save.":v.msg}</div>
+      </div><div class="morew"><div class="morei"><div class="more">
+      <div class="ctl"><label>Arrival</label>${stp("t",hm(D.start),"",D.start<=0,D.start+D.len>=S)}</div>
+      <div class="ctl"><label>Stay</label>${stp("l",lenTxt(D.len),"",D.len<=STAY_STEP,D.start+D.len+STAY_STEP>S)}</div>
+      <div class="ctl"><label>Best tables for ${D.n}, or tap the map</label><div class="sugs">${F.length?F.map(x=>`<button class="btn" data-a="sug" data-ids="${x.ids.join(",")}" aria-pressed="${x.ids.join(",")===key}">${x.ids.join(" + ")}${x.extraChairs?`<small class="xtra">+${x.extraChairs} chair</small>`:""}</button>`).join(""):`<span class="msg bad">No free table fits ${guests(D.n)} at ${hm(D.start)}.</span>`}</div></div>
+      <div class="msg ${v.bad?"bad":""}">${v.ok?`Ready to save.${v.extraChairs?` <span class="xtra">Uses ${v.extraChairs} extra ${v.extraChairs===1?"chair":"chairs"}.</span>`:""}`:v.msg}</div>
       <div class="acts"><button class="btn" data-a="discard">Discard</button><button class="btn primary" data-a="save" ${v.ok?"":"disabled"}>Save reservation</button></div>
-      </div></article>`;
+      </div></div></div></article>`;
   }
   function logHTML(){
     const K=LOG.length, k0=frozen()?V.asOf:K;
     return LOG.map((e,i)=>({e,i})).reverse().map(({e,i})=>{const p=e.type==="move"?e.to:e.p;
-      const txt=e.type==="book"?`Booked <b>${esc(p.name)}</b>: ${p.n} ${p.n===1?"guest":"guests"}, table ${p.tables.join(" + ")}, ${shortDate(p.date)} ${hm(p.start)}–${hm(p.start+p.len)}.`
+      const txt=e.type==="book"?`Booked <b>${esc(p.name)}</b>: ${guests(p.n)}, table ${p.tables.join(" + ")}, ${shortDate(p.date)} ${hm(p.start)}–${hm(p.start+p.len)}.`
                :e.type==="cancel"?`Cancelled <b>${esc(p.name)}</b> (table ${p.tables.join(" + ")}, ${shortDate(p.date)} ${hm(p.start)}).`
                :`Changed <b>${esc(p.name)}</b>: ${diff(e.from,e.to)}.`;
       return `<div class="ev ${e.type} ${i>=k0?"future":""}" data-k="${i+1}">${txt}<small>Change ${i+1} of ${K}, ${stamp(e.at)}. Tap to see the book at this point.</small></div>`;}).join("")||`<div class="empty">Nothing has happened yet.</div>`;
   }
 
-
   /* ---------- the other views: same reservations, other arrangements ---------- */
-  const lineHTML=p=>`<div class="line ${sel===p.rid?"on":""} ${statusOf(p)}" data-r="${p.rid}"><b>${hm(p.start)}</b><span>${esc(p.name)}</span><em>${p.n} ${p.n===1?"guest":"guests"}</em><i>${p.tables.join(" + ")}</i></div>`;
+  const lineHTML=p=>`<div class="line ${sel===p.rid?"on":""} ${statusOf(p)}" data-r="${p.rid}"><b>${hm(p.start)}</b><span>${esc(p.name)}</span><em>${guests(p.n)}</em><i>${p.tables.join(" + ")}</i></div>`;
   function boardHTML(L,list){
     const cols=[["upcoming","Upcoming"],["seated","Seated now"],["done","Finished"]];
     return `<div class="board">${cols.map(([k,t])=>{const xs=list.filter(p=>statusOf(p)===k);
-      return `<div><h3 class="sec">${t}<span>${xs.length} reservations, ${xs.reduce((a,p)=>a+p.n,0)} guests</span></h3>${xs.map(p=>rowHTML(L,p)).join("")||`<div class="empty">None</div>`}</div>`;}).join("")}</div>`;
+      return `<div><h3 class="sec">${t}<span>${xs.length} reservations, ${guests(xs.reduce((a,p)=>a+p.n,0))}</span></h3>${xs.map(p=>rowHTML(L,p)).join("")||`<div class="empty">None</div>`}</div>`;}).join("")}</div>`;
   }
+  const visibleSecs=()=>SECS.filter(s=>secK===null||s.k===secK);
   function timelineHTML(who,fitSet){
-    let h=`<div class="tl"><div class="tlh"><span></span><div>${Array.from({length:S/4},(_,k)=>`<span style="left:${100*k*4/S}%">${k?hm(k*4):""}</span>`).join("")}</div></div>`;
-    for(const z of ZONES){const ids=T.map((t,i)=>t.zone===z.id?i:-1).filter(i=>i>=0).sort((a,b)=>(+T[a].id)-(+T[b].id)), bk=ids.filter(i=>who[i].some(x=>x)).length;
-      h+=`<h3 class="sec" data-zone="${z.id}">${folded.has(z.id)?"+":"–"} ${z.name}<span>${ids.length} tables, ${bk} booked${folded.has(z.id)?". Folded, tap to open":""}</span></h3>`;
-      if(folded.has(z.id)) continue;
-      for(const i of ids){let bars="",s=0;
+    let h=`<div class="tl"><div class="tlh"><span></span><div>${Array.from({length:Math.ceil(S/SPH)},(_,k)=>`<span style="left:${100*k*SPH/S}%">${k?hm(k*SPH):""}</span>`).join("")}</div></div>`;
+    for(const sc of visibleSecs()){const ids=sc.ids.filter(id=>idx[id]!==undefined).sort(byNum), bk=ids.filter(id=>who[idx[id]].some(x=>x)).length;
+      h+=`<h3 class="sec" data-fold="${sc.id}">${folded.has(sc.id)?"+":"–"} ${esc(sc.name)}<span>${ids.length} tables, ${bk} booked${folded.has(sc.id)?". Folded, tap to open":""}</span></h3>`;
+      if(folded.has(sc.id)) continue;
+      for(const id of ids){const i=idx[id];let bars="",s=0;
         while(s<S){ if(who[i][s]){const p=who[i][s];let e=s;while(e<S&&who[i][e]===p)e++;
           bars+=`<div class="bk ${sel===p.rid?"on":""}" data-r="${p.rid}" style="left:${100*s/S}%;width:calc(${100*(e-s)/S}% - 2px)">${esc(p.name)}, ${p.n}</div>`;s=e;} else s++; }
-        const c=fitSet?(fitSet.has(T[i].id)?"fit":"dim"):"";
-        h+=`<div class="tr"><span class="tid">${T[i].id}</span><div class="lane ${c}" data-lane="${i}">${bars}<div class="nowl" style="left:${100*(V.s0+.5)/S}%"></div></div></div>`;}
+        const c=fitSet?(fitSet.has(id)?"fit":"dim"):known(id)?"":"closed";
+        h+=`<div class="tr"><span class="tid">${id}</span><div class="lane ${c}" data-lane="${i}">${bars}<div class="nowl" style="left:${100*(V.s0+.5)/S}%"></div></div></div>`;}
     }
     return h+"</div>";
   }
-  /* ---------- Tables view: the user's own sections, each one opens and closes ---------- */
-  const SECS=[{id:"s5",name:"500s",lo:500,hi:599},{id:"s4",name:"400s",lo:400,hi:499},{id:"s2",name:"200s",lo:200,hi:299},
-    {id:"s3",name:"300s",lo:300,hi:399},{id:"s6",name:"600s",lo:600,hi:699},{id:"s1",name:"Bar",lo:100,hi:199},{id:"s0",name:"Outside",lo:1,hi:99}];
-  const closed=new Set(["s1","s0"]);
-  const GHOST=[{id:"215",seats:4,extra:0}];        // tables the user named that are not on the floor plan yet
+  /* ---------- Tables view: the venue's sections, each one opens and closes ---------- */
   function chairsSVG(c,e,used){                      // a table seen from above: c chairs on the long sides, e extra at the ends
     const top=Math.ceil(c/2), bot=c-top, cols=Math.max(top,1), W=cols*22+8, x0=e?24:6, H=58, tw=W, tx=x0;
     let s=`<svg class="chairs" viewBox="0 0 ${W+x0*2} ${H}" style="width:${(W+x0*2)*1.05}px"><rect class="tbl" x="${tx}" y="17" width="${tw}" height="24" rx="5"/>`;
@@ -489,120 +483,172 @@ const App=(function(){
     if(e>0) ch(tx-11,29,1); if(e>1) ch(tx+tw+11,29,1);
     for(let j=2;j<e;j++) ch(tx+tw+11,29-12*(j-1),1);
     return s+"</svg>";}
-  function tablesHTML(list,who,fitSet){
-    const qq=q.trim().toLowerCase(); let h=`<div class="tv"><div class="tvbar"><span>${hm(V.s0)}. Chairs filled in red are taken at this time. A dashed chair is an extra one the table can take.</span><button class="btn" data-all="open">Open all</button><button class="btn" data-all="close">Close all</button></div>`;
-    for(const sc of SECS){
-      const ids=T.map((t,i)=>{const n=+t.id;return n>=sc.lo&&n<=sc.hi?i:-1}).filter(i=>i>=0&&(!qq||T[i].id.includes(qq))).sort((a,b)=>(+T[a].id)-(+T[b].id));
-      const ghosts=GHOST.filter(g=>+g.id>=sc.lo&&+g.id<=sc.hi&&(!qq||g.id.includes(qq)));
-      if(!ids.length&&!ghosts.length) continue;
-      const seats=ids.reduce((a,i)=>a+cap[i],0), extra=ids.reduce((a,i)=>a+ext[i],0);
-      const now=ids.filter(i=>who[i][V.s0]).length, bk=ids.filter(i=>list.some(p=>p.tables.includes(T[i].id))).length;
-      const cards=[...ids.map(i=>({i,id:T[i].id})),...ghosts.map(g=>({g,id:g.id}))].sort((a,b)=>(+a.id)-(+b.id));
+  const seatTxt=(c,e)=>`${c} ${c===1?"seat":"seats"}${e?`<span class="xtra">, room for ${e} more</span>`:""}`;
+  function tablesHTML(L,list,who,fitSet){
+    const qq=q.trim().toLowerCase(), selP=sel==="new"?D:(sel?L.get(sel):null), selIds=new Set(selP?selP.tables:[]);
+    let h=`<div class="tv"><div class="tvbar"><span>${hm(V.s0)}. Green chairs are taken at this time. A dashed chair is an extra one the table can take.</span><button class="btn" data-all="open">Open all</button><button class="btn" data-all="close">Close all</button></div>`;
+    for(const sc of visibleSecs()){
+      const ids=sc.ids.filter(id=>!qq||id.includes(qq)).sort(byNum); if(!ids.length) continue;
+      const placed=ids.filter(id=>idx[id]!==undefined), cp=Engine.capacity(EM).sections[sc.k];
+      const now=placed.filter(id=>who[idx[id]][V.s0]).length, bk=placed.filter(id=>list.some(p=>p.tables.includes(id))).length;
       h+=`<section class="tsec ${closed.has(sc.id)?"closed":""}" data-sec="${sc.id}">
-        <button class="tsh" data-sec-t="${sc.id}" aria-expanded="${!closed.has(sc.id)}"><span class="chev" aria-hidden="true"></span><b>${sc.name}</b>
-        <span class="tss">${cards.length} tables, ${seats} seats${extra?` and ${extra} extra chairs`:""}</span>
-        <span class="tsn"><i class="nf">${ids.length-now} free now</i>${now?`<i class="nb">${now} taken</i>`:""}${bk?`<i class="nk">${bk} booked today</i>`:""}</span></button>
-        <div class="tsb"><div class="tsi"><div class="tgrid">${cards.map((o,k)=>{
-          if(o.g) return `<div class="tcard ghost" style="--k:${k}"><div class="th"><b>${o.id}</b><span class="pill">Not on the plan yet</span></div>${chairsSVG(o.g.seats,o.g.extra,0)}<div class="seatline">${o.g.seats} seats</div><div class="none">Tell me where this table stands and it can be booked.</div></div>`;
-          const i=o.i,id=o.id,p=who[i][V.s0], mine=list.filter(x=>x.tables.includes(id)).sort((a,b)=>a.start-b.start);
-          const nxt=!p&&mine.find(x=>x.start>V.s0), soon=nxt&&nxt.start-V.s0<=4;
-          const used=p?Math.max(0,Math.round(p.n*capX[i]/seatsOf(p.tables))):0;
-          const st=p?"busy":nxt?"later":"free", c=fitSet?(fitSet.has(id)?"fit":"dim"):"";
+        <button class="tsh" data-sec-t="${sc.id}" aria-expanded="${!closed.has(sc.id)}"><span class="chev" aria-hidden="true"></span><b>${esc(sc.name)}</b>
+        <span class="tss">${ids.length} tables<span class="cnts">, ${cp.chairs} seats<span class="xtra">${cp.extra?` and ${cp.extra} extra chairs`:""}</span>${cp.unknown?`, ${cp.unknown} without a seat count`:""}</span></span>
+        <span class="tsn"><i class="nf">${placed.length-now} free now</i>${now?`<i class="nb">${now} taken</i>`:""}${bk?`<i class="nk">${bk} booked today</i>`:""}</span></button>
+        <div class="tsb"><div class="tsi"><div class="tgrid">${ids.map((id,k)=>{
+          const t=VT[id], i=idx[id];
+          if(i===undefined) return `<div class="tcard ghost" style="--k:${k}"><div class="th"><b>${id}</b><span class="pill">Not on the plan yet</span></div>${known(id)?chairsSVG(t.chairs,t.extraChairs,0)+`<div class="seatline">${seatTxt(t.chairs,t.extraChairs)}</div>`:""}<div class="none">Tell me where this table stands and it can be booked.</div></div>`;
+          if(!known(id)) return `<div class="tcard unknown" data-tc="${i}" style="--k:${k}"><div class="th"><b>${id}</b><span class="pill">No seat count</span></div><div class="none">Seats not given yet, so it cannot be booked.</div></div>`;
+          const p=who[i][V.s0], mine=list.filter(x=>x.tables.includes(id)).sort((a,b)=>a.start-b.start);
+          const nxt=!p&&mine.find(x=>x.start>V.s0), soon=nxt&&nxt.start-V.s0<=SOON;
+          const used=p?(Engine.spread(EM,p).find(([tt])=>tt===tIdx(id))||[0,0])[1]:0;
+          const st=p?"busy":nxt?"later":"free", c=fitSet?(fitSet.has(id)?"fit":"dim"):selIds.has(id)?"sel":"";
           const pill=p?`Taken until ${hm(p.start+p.len)}`:nxt?`${soon?"Arriving":"Free until"} ${hm(nxt.start)}`:"Free all day";
           return `<div class="tcard ${st} ${c}" data-tc="${i}" style="--k:${k}" tabindex="0"><div class="th"><b>${id}</b><span class="pill">${pill}</span></div>
-            ${chairsSVG(cap[i],ext[i],Math.min(used,capX[i]))}<div class="seatline">${cap[i]} ${cap[i]===1?"seat":"seats"}${ext[i]?`, room for ${ext[i]} more`:""}</div>
+            ${chairsSVG(EM.c[tIdx(id)],EM.e[tIdx(id)],used)}<div class="seatline">${seatTxt(EM.c[tIdx(id)],EM.e[tIdx(id)])}</div>
             ${mine.length?`<div class="tbk">${mine.map(x=>`<div class="tln ${x.start+x.len<=V.s0?"past":""}" data-r="${x.rid}"><b>${hm(x.start)}</b><span>${esc(x.name)}</span><em>${x.n}</em></div>`).join("")}</div>`:`<div class="none">No bookings. Tap to book.</div>`}</div>`;}).join("")}</div></div></div></section>`;}
     return h+"</div>";
   }
   function toggleSec(s){const id=s.dataset.sec, open=s.classList.contains("closed");
     open?closed.delete(id):closed.add(id);
     s.classList.toggle("closed",!open); s.querySelector(".tsh").setAttribute("aria-expanded",open);
-    if(open){s.classList.add("opening"); clearTimeout(s._t); s._t=setTimeout(()=>s.classList.remove("opening"),1400);}}
+    if(open){s.classList.add("opening"); clearTimeout(s._t); s._t=setTimeout(()=>s.classList.remove("opening"),OPEN_MS);}}
   function weekHTML(L){
     const d0=new Date(V.date+"T12:00:00"), mon=addDays(V.date,-((d0.getDay()+6)%7));
-    return `<div class="week">${Array.from({length:7},(_,k)=>addDays(mon,k)).map(d=>{const xs=dayList(L,d), dt=new Date(d+"T12:00:00");
-      return `<div class="wcol ${d===V.date?"cur":""}"><button class="wh" data-day="${d}"><b>${dt.toLocaleDateString("en-GB",{weekday:"short"})} ${dt.getDate()}${d===today()?", today":""}</b><span>${xs.length} reservations, ${xs.reduce((a,p)=>a+p.n,0)} guests</span></button>${xs.map(lineHTML).join("")}</div>`;}).join("")}</div>`;
+    return `<div class="week">${Array.from({length:7},(_,k)=>addDays(mon,k)).map(d=>{const xs=dayList(L,d).filter(inSec), dt=new Date(d+"T12:00:00");
+      return `<div class="wcol ${d===V.date?"cur":""}"><button class="wh" data-day="${d}"><b>${dt.toLocaleDateString("en-GB",{weekday:"short"})} ${dt.getDate()}${d===today()?", today":""}</b><span>${xs.length} reservations, ${guests(xs.reduce((a,p)=>a+p.n,0))}</span></button>${xs.map(lineHTML).join("")}</div>`;}).join("")}</div>`;
   }
 
-  function render(){
-    const L=live(), fz=frozen(), list=dayList(L,V.date), {O,who}=occupancy(L,V.date);
-    document.body.dataset.view=view;
-    if(sel&&sel!=="new"&&!L.has(sel)) sel=null;
-    if(pick&&pick!=="new"&&!L.has(pick)) pick=null;
-    if(fz){D=null;pick=null;if(sel==="new")sel=null;}
-    if(D){D.date=V.date; if(D.auto){const f=fits(L,D.date,D.start,D.len,D.n,null);D.tables=f.length?f[0].ids:[];}}
-    // top
+  /* ---------- totals: sums over the venue file and over G, the guest matrix ---------- */
+  function totalsHTML(L){
+    const cap=Engine.capacity(EM), pr=Engine.present(EM,L,V.date,V.s0);
+    const row=(s,k)=>`<tr class="${secK===k?"sel":""}" style="--k:${k}"><td>${esc(s.name)}</td><td>${s.tables}</td><td class="num">${s.chairs}</td><td class="num xtra">${s.extra}</td><td class="num">${s.maxGuests}</td><td class="num">${pr.perSection[k].guests}</td></tr>`;
+    const unk=cap.venue.unknown;
+    return `<table><thead><tr><th>Section</th><th>Tables</th><th>Chairs</th><th class="xtra">Extra chairs</th><th>Most guests</th><th>Present at ${hm(V.s0)}</th></tr></thead>
+      <tbody>${cap.sections.map(row).join("")}</tbody>
+      <tfoot><tr><td>Venue</td><td>${cap.venue.tables}</td><td class="num">${cap.venue.chairs}</td><td class="num xtra">${cap.venue.extra}</td><td class="num">${cap.venue.maxGuests}</td><td class="num">${pr.total}</td></tr></tfoot></table>
+      <p class="note">Most guests = chairs + extra chairs, or less where the venue file sets a table's largest party.${unk?` ${unk} tables have no seat count yet and count as 0.`:""} Present = guests of the bookings running at ${hm(V.s0)} on ${shortDate(V.date)}, each party spread over its tables.</p>`;
+  }
+
+  /* ---------- drawing ---------- */
+  function renderTop(L){
+    const list=dayList(L,V.date), pr=Engine.present(EM,L,V.date,V.s0), fz=frozen();
     const dt=new Date(V.date+"T12:00:00");
     $("dTitle").innerHTML=`${dt.toLocaleDateString("en-GB",{weekday:"long"})} <span>${dt.toLocaleDateString("en-GB",{day:"numeric",month:"long"})}</span>`;
     $("dToday").disabled=V.date===today();
-    $("tot").innerHTML=`${list.length} reservations, ${list.reduce((a,p)=>a+p.n,0)} guests`;
+    const here=secK===null?pr.total:pr.perSection[secK].guests;
+    $("tot").innerHTML=`${list.length} reservations, ${guests(list.reduce((a,p)=>a+p.n,0))}. <b>${here}</b> present at ${hm(V.s0)}${secK===null?"":` in ${esc(SECS[secK].name)}`}`;
     $("newBtn").disabled=fz; $("undoBtn").disabled=fz||!LOG.length;
+    $("tNow").textContent=hm(V.s0); $("tPrev").disabled=V.s0<=0; $("tNext").disabled=V.s0>=S-1;
+    $("secSel").value=secK===null?"":String(secK);
+    $("totIn").innerHTML=totalsHTML(L);
+  }
+  function renderFocus(L){
+    const selLive=sel&&sel!=="new"?L.get(sel):null;
+    $("focus").innerHTML=D?draftHTML(L):(selLive&&FOCUS.includes(view)?rowHTML(L,selLive):"");
+  }
+  function renderMain(L){
+    const list=dayList(L,V.date).filter(inSec), {who}=occupancy(L,V.date);
+    document.body.dataset.view=view;
     document.querySelectorAll("#views button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===view));
     document.querySelectorAll("#sort button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===sort));
     $("lhead").style.display=view==="list"?"":"none";
-    $("banner").classList.toggle("on",fz); if(fz) $("bannerT").textContent=`You are looking at the book as it was after change ${V.asOf} of ${LOG.length}. Nothing can be edited here.`;
-    // focus strip (draft, or the selected reservation in views that do not show full rows) and the view itself
+    $("banner").classList.toggle("on",frozen()); if(frozen()) $("bannerT").textContent=`You are looking at the book as it was after change ${V.asOf} of ${LOG.length}. Nothing can be edited here.`;
     const t=pick?target(L):null, fitSet=t?new Set(fitsFor(L,t).flatMap(x=>x.ids)):null;
     const rows=$("rows"), ae=document.activeElement, had=ae&&ae.id==="nName", pos=had?ae.selectionStart:0, top=rows.scrollTop, left=rows.scrollLeft;
-    const selLive=sel&&sel!=="new"?L.get(sel):null;
-    $("focus").innerHTML=D?draftHTML(L):(selLive&&FOCUS.includes(view)?rowHTML(L,selLive):"");
+    renderFocus(L);
     const qq=q.trim().toLowerCase(), match=p=>!qq||p.name.toLowerCase().includes(qq)||p.tables.some(x=>x.includes(qq));
-    const none=`<div class="empty">${list.length?"No reservation matches the search.":"No reservations on this day yet.<br>Press “+ New reservation”, or tap a free table."}</div>`;
+    const none=`<div class="empty">${list.length?"No reservation matches the search.":"No reservations here on this day yet.<br>Press “New reservation”, or tap a free table."}</div>`;
     if(view==="history") rows.innerHTML=logHTML();
-    else if(view==="list"){const by={time:(a,b)=>a.start-b.start,name:(a,b)=>a.name.localeCompare(b.name),table:(a,b)=>(+a.tables[0])-(+b.tables[0]),guests:(a,b)=>b.n-a.n}[sort];
+    else if(view==="list"){const by={time:(a,b)=>a.start-b.start,name:(a,b)=>a.name.localeCompare(b.name),table:(a,b)=>byNum(a.tables[0],b.tables[0]),guests:(a,b)=>b.n-a.n}[sort];
       const items=list.filter(match).sort((a,b)=>by(a,b)||a.start-b.start); rows.innerHTML=items.length?items.map(p=>rowHTML(L,p)).join(""):none;}
     else if(view==="floor"){const items=list.filter(match); rows.innerHTML=`<h3 class="sec">The day<span>Tap a line, or a table on the map</span></h3>`+(items.length?items.map(lineHTML).join(""):none);}
     else if(view==="board") rows.innerHTML=boardHTML(L,list.filter(match));
     else if(view==="timeline") rows.innerHTML=timelineHTML(who,fitSet);
-    else if(view==="tables") rows.innerHTML=tablesHTML(list,who,fitSet);
+    else if(view==="tables") rows.innerHTML=tablesHTML(L,list,who,fitSet);
     else if(view==="week") rows.innerHTML=weekHTML(L);
     rows.scrollTop=top; rows.scrollLeft=left;
     if(had){const n=$("nName"); if(n){n.focus();n.setSelectionRange(pos,pos);}}
-    // map: the slice of the day at the clock
+  }
+  /* the map: the slice of O at the chosen time; the camera frames the chosen section */
+  let vbNow=null, vbAnim=0;
+  function sectionBox(k){
+    const full=LAYOUT.meta.viewBoxExpanded; if(k===null) return full;
+    const ts=SECS[k].ids.map(id=>T[idx[id]]).filter(Boolean); if(!ts.length) return full;
+    const xs=ts.map(t=>t.cx), ys=ts.map(t=>t.cy);
+    let x0=Math.min(...xs)-ZOOM_PAD, y0=Math.min(...ys)-ZOOM_PAD, w=Math.max(...xs)-x0+ZOOM_PAD, h=Math.max(...ys)-y0+ZOOM_PAD;
+    if(w<ZOOM_MIN){x0-=(ZOOM_MIN-w)/2;w=ZOOM_MIN;} if(h<ZOOM_MIN){y0-=(ZOOM_MIN-h)/2;h=ZOOM_MIN;}
+    return [x0,y0,w,h];
+  }
+  function camera(to){                               // smootherstep between two view boxes
+    const from=vbNow||to; cancelAnimationFrame(vbAnim);
+    if(!MOTION||!vbNow){vbNow=to;svg.setAttribute("viewBox",to.join(" "));return;}
+    const t0=performance.now(), ss=t=>t*t*t*(t*(6*t-15)+10);
+    const step=now=>{const u=Math.min(1,(now-t0)/ZOOM_MS), k=ss(u); vbNow=from.map((a,j)=>a+(to[j]-a)*k);
+      svg.setAttribute("viewBox",vbNow.join(" ")); if(u<1) vbAnim=requestAnimationFrame(step);};
+    vbAnim=requestAnimationFrame(step);
+  }
+  function renderMap(L){
+    const {O,who}=occupancy(L,V.date), t=pick?target(L):null, fitSet=t?new Set(fitsFor(L,t).flatMap(x=>x.ids)):null;
     const selP=sel==="new"?D:(sel?L.get(sel):null), selIds=new Set(selP&&selP.date===V.date&&V.s0>=selP.start&&V.s0<selP.start+selP.len?selP.tables:[]);
-    svg.setAttribute("viewBox",(showOut?[85,842,935,715]:[85,842,935,478]).join(" "));
-    let free=0;
-    T.forEach((tb,i)=>{const g=plan.tEl[i], p=who[i][V.s0], isSel=selIds.has(tb.id); if(!p) free++;
+    const target_=sectionBox(secK); if(!vbNow||target_.join()!==(renderMap.last||"")){renderMap.last=target_.join();camera(target_);}
+    let free=0, shown=0;
+    T.forEach((tb,i)=>{const g=plan.tEl[i], p=who[i][V.s0], isSel=selIds.has(tb.id), out=secK!==null&&secOf(tb.id)!==secK;
+      if(!out){shown++; if(!p&&known(tb.id)) free++;}
       g.classList.toggle("sel",isSel);
       g.classList.toggle("busy",!!p&&!isSel);
       g.classList.toggle("fit",!!fitSet&&fitSet.has(tb.id)&&!isSel);
-      g.classList.toggle("dim",!!fitSet&&!fitSet.has(tb.id)&&!isSel);
-      g.classList.toggle("soon",!p&&!isSel&&[1,2,3,4].some(k=>V.s0+k<S&&O[i][V.s0+k]));
-      g.classList.toggle("off",!showOut&&tb.zone==="outside");
-      if(plan.sub[i]) plan.sub[i].textContent=p?(p.name.length>9?p.name.slice(0,8)+"…":p.name):"";});
+      g.classList.toggle("dim",!!fitSet&&!fitSet.has(tb.id)&&!isSel&&!out);
+      g.classList.toggle("out",out);
+      g.classList.toggle("soon",!p&&!isSel&&Array.from({length:SOON},(_,k)=>V.s0+k+1).some(s=>s<S&&O[i][s]));
+      if(plan.sub[i]){const s=plan.sub[i]; s.classList.toggle("cnt",!p);
+        s.textContent=p?(p.name.length>9?p.name.slice(0,8)+"…":p.name):known(tb.id)?`${EM.c[tIdx(tb.id)]}${EM.e[tIdx(tb.id)]?"+"+EM.e[tIdx(tb.id)]:""}`:"";}});
     const mh=$("mapHead"); mh.classList.toggle("pick",!!t);
-    mh.innerHTML=t?`<span><b>Tap a highlighted table</b> for ${esc(t.name||"the new reservation")}, ${t.n} ${t.n===1?"guest":"guests"}, ${hm(t.start)} to ${hm(t.start+t.len)}</span><span class="grow"></span><button class="btn" id="pickX">Cancel</button>`
-               :`<span><b>Floor at ${hm(V.s0)}</b>, ${free} of ${N} tables free</span><span class="grow"></span><button class="btn" id="outBtn">${showOut?"Hide outside":"Show outside"}</button>`;
-    if(t) $("pickX").onclick=()=>{pick=null;render();}; else $("outBtn").onclick=()=>{showOut=!showOut;render();};
+    mh.innerHTML=t?`<span><b>Tap a highlighted table</b> for ${esc(t.name||"the new reservation")}, ${guests(t.n)}, ${hm(t.start)} to ${hm(t.start+t.len)}</span><span class="grow"></span><button class="btn" id="pickX">Cancel</button>`
+               :`<span><b>Floor at ${hm(V.s0)}</b>${secK===null?"":`, ${esc(SECS[secK].name)}`}: ${free} of ${shown} tables free</span>`;
+    if(t) $("pickX").onclick=()=>{pick=null;render();};
     $("clock").textContent=hm(V.s0); $("slot").max=S-1; $("slot").value=V.s0;
     const mapOn=getComputedStyle(document.querySelector(".pane.map")).display!=="none";
     $("pickPill").classList.toggle("on",!!t&&!mapOn);
     if(t) $("pickT").textContent=`Choosing a table for ${t.name||"the new reservation"}. Tap a highlighted table, or open the map.`;
     $("mapBtn").textContent=document.body.classList.contains("showMap")?"List":"Map";
   }
+  function render(){
+    const L=live();
+    if(sel&&sel!=="new"&&!L.has(sel)) sel=null;
+    if(pick&&pick!=="new"&&!L.has(pick)) pick=null;
+    if(frozen()){D=null;pick=null;if(sel==="new")sel=null;}
+    if(D){D.date=V.date; if(D.auto){const f=fits(L,D.date,D.start,D.len,D.n,null);D.tables=f.length?f[0].ids:[];}}
+    renderTop(L); renderMain(L); renderMap(L);
+  }
+  /* time and section change what is counted, so they redraw; show/hide options only change classes */
+  function setTime(s){V.s0=clampS(s);render();}
+  function applyShow(){Object.entries(show).forEach(([k,on])=>{document.body.classList.toggle("hide-"+k,!on);
+    const b=document.querySelector(`#show [data-show="${k}"]`); b&&b.setAttribute("aria-pressed",on);});}
 
   /* ---------- actions on rows ---------- */
   function act(rid,a,b){
     const L=live();
     if(rid==="new"){ if(!D) return;
-      if(a==="n-") D.n=Math.max(1,D.n-1); if(a==="n+") D.n=Math.min(20,D.n+1);
+      if(a==="n-") D.n=Math.max(1,D.n-1); if(a==="n+") D.n=Math.min(MAXPARTY,D.n+1);
       if(a==="t-") D.start=Math.max(0,D.start-1); if(a==="t+") D.start=Math.min(S-D.len,D.start+1);
-      if(a==="l-") D.len=Math.max(2,D.len-2); if(a==="l+") D.len=Math.min(S-D.start,D.len+2);
+      if(a==="l-") D.len=Math.max(STAY_STEP,D.len-STAY_STEP); if(a==="l+") D.len=Math.min(S-D.start,D.len+STAY_STEP);
       if(a==="table"){pick=pick==="new"?null:"new"; if(pick) document.body.classList.add("showMap");}
       if(a==="sug"){D.tables=b.dataset.ids.split(",");D.auto=false;}
       if(a==="discard"){D=null;sel=null;pick=null;render();return;}
-      if(a==="save"){const r=commit(D); if(r){toast(`Saved. ${r.name}, ${r.n} ${r.n===1?"guest":"guests"}, table ${r.tables.join(" + ")}, ${hm(r.start)}.`);D=null;pick=null;sel=r.rid;V.s0=r.start;} render(); return;}
+      if(a==="save"){const r=commit(D); if(r){toast(`Saved. ${r.name}, ${guests(r.n)}, table ${r.tables.join(" + ")}, ${hm(r.start)}.`);D=null;pick=null;sel=r.rid;V.s0=r.start;} render(); return;}
       V.s0=D.start; render(); return; }
     const p=L.get(rid); if(!p) return;
-    if(a==="n+"||a==="n-"){const cur=pend[rid]||p.n, n=Math.max(1,Math.min(20,cur+(a==="n+"?1:-1)));
-      if(n<=seatsOf(p.tables)){delete pend[rid]; if(n!==p.n) applyChange(rid,{n});} else pend[rid]=n;
+    if(a==="n+"||a==="n-"){const cur=pend[rid]||p.n, n=Math.max(1,Math.min(MAXPARTY,cur+(a==="n+"?1:-1))), l=lim(p.tables);
+      // the stepper asks the law: within the table's limits the change is made, outside them it waits for a new table
+      if(n>=l.min&&n<=l.max){delete pend[rid]; if(n!==p.n) applyChange(rid,{n});} else pend[rid]=n;
       V.s0=p.start;}
     if(a==="swap"){const ids=b.dataset.ids.split(","); if(applyChange(rid,{n:pend[rid]||p.n,tables:ids})){delete pend[rid];toast(`${p.name} is now at table ${ids.join(" + ")}.`);} V.s0=p.start;}
     if(a==="keep") delete pend[rid];
     if(a==="t-"||a==="t+"){const s=p.start+(a==="t+"?1:-1); if(s>=0&&s+p.len<=S&&applyChange(rid,{start:s})) V.s0=s;}
-    if(a==="l-"||a==="l+"){const l=p.len+(a==="l+"?2:-2); if(l>=2&&p.start+l<=S) applyChange(rid,{len:l});}
+    if(a==="l-"||a==="l+"){const l=p.len+(a==="l+"?STAY_STEP:-STAY_STEP); if(l>=STAY_STEP&&p.start+l<=S) applyChange(rid,{len:l});}
     if(a==="table"){sel=rid;D=null;pick=pick===rid?null:rid;V.s0=p.start;V.date=p.date; if(pick) document.body.classList.add("showMap");}
-    if(a==="cancel"){cancelRes(rid);delete pend[rid];toast(`Cancelled ${p.name}. “Undo last change” brings it back.`);sel=null;pick=null;}
+    if(a==="cancel"){cancelRes(rid);delete pend[rid];toast(`Cancelled ${p.name}. “Undo” brings it back.`);sel=null;pick=null;}
     render();
   }
   const RO="This is a past view. Go back to now to make changes.";
@@ -611,14 +657,15 @@ const App=(function(){
     const dh=e.target.closest("[data-day]"); if(dh){V.date=dh.dataset.day;sel=null;pick=null;view="list";render();return;}
     const sh=e.target.closest("[data-sec-t]"); if(sh){toggleSec(sh.closest(".tsec"));return;}
     const al=e.target.closest("[data-all]"); if(al){document.querySelectorAll(".tsec").forEach(s=>{if(s.classList.contains("closed")===(al.dataset.all==="open")) toggleSec(s);});return;}
-    const zh=e.target.closest("[data-zone]"); if(zh){const z=zh.dataset.zone;folded.has(z)?folded.delete(z):folded.add(z);render();return;}
+    const fh=e.target.closest("[data-fold]"); if(fh){const z=fh.dataset.fold;folded.has(z)?folded.delete(z):folded.add(z);render();return;}
     const row=e.target.closest("[data-r]");
     if(row){const b=e.target.closest("[data-a]"), rid=row.dataset.r;
-      if(!b){ if(rid==="new"||e.target.closest(".more,.warn")) return; if(sel===rid){sel=null;pick=null;render();} else select(rid); return; }
+      if(!b){ if(rid==="new"||e.target.closest(".more,.warn")) return; if(sel===rid) deselect(); else select(rid); return; }
       if(frozen()){toast(RO);return;}
       act(rid,b.dataset.a,b); return; }
     const lane=e.target.closest("[data-lane]");
     if(lane){const i=+lane.dataset.lane; if(pick){onTable(i);return;} if(frozen()){toast(RO);return;}
+      if(!known(T[i].id)){toast(`Table ${T[i].id} has no seat count yet, so it cannot be booked.`);return;}
       const r=lane.getBoundingClientRect(); startDraft({tables:[T[i].id],auto:false,start:clampS(Math.floor((e.clientX-r.left)/r.width*S))}); return; }
     const tc=e.target.closest("[data-tc]"); if(tc) onTable(+tc.dataset.tc);
   });
@@ -630,41 +677,34 @@ const App=(function(){
   $("dPrev").onclick=()=>day(-1); $("dNext").onclick=()=>day(1); $("dToday").onclick=()=>day(0);
   $("newBtn").onclick=()=>startDraft({});
   $("q").oninput=e=>{q=e.target.value;render();};
-  document.querySelectorAll("#views button").forEach(b=>b.onclick=()=>{view=b.dataset.v;document.body.classList.remove("showMap");try{localStorage.setItem("reservations.view",view);}catch(e){} render();});
-  try{const v0=localStorage.getItem("reservations.view"); if(v0&&document.querySelector(`#views [data-v="${v0}"]`)) view=v0;}catch(e){}
+  document.querySelectorAll("#views button").forEach(b=>b.onclick=()=>{view=b.dataset.v;document.body.classList.remove("showMap");Store.set("view",view);render();});
+  {const v0=Store.get("view",null); if(v0&&document.querySelector(`#views [data-v="${v0}"]`)) view=v0;}
   document.querySelectorAll("#sort button").forEach(b=>b.onclick=()=>{sort=b.dataset.s;render();});
-  $("undoBtn").onclick=()=>{toast(undoLast()?"Undone.":"That undo would double-book a table, so it was refused.");render();};
+  $("secSel").innerHTML=`<option value="">All sections</option>`+SECS.map(s=>`<option value="${s.k}">${esc(s.name)}</option>`).join("");
+  $("secSel").onchange=e=>{secK=e.target.value===""?null:+e.target.value;Store.set("section",secK);render();};
+  $("tPrev").onclick=()=>setTime(V.s0-1); $("tNext").onclick=()=>setTime(V.s0+1);
+  document.querySelectorAll("#show button").forEach(b=>b.onclick=()=>{show[b.dataset.show]=!show[b.dataset.show];Store.set("show",show);applyShow();});
+  $("totBtn").onclick=()=>{const o=!$("totals").classList.contains("open");$("totals").classList.toggle("open",o);$("totBtn").setAttribute("aria-expanded",o);};
+  $("undoBtn").onclick=()=>{toast(undoLast()?"Undone.":"That undo would break the law (a table double-booked or a party that no longer fits), so it was refused.");render();};
   $("bannerB").onclick=()=>{V.asOf=null;render();};
-  $("slot").oninput=e=>{V.s0=+e.target.value;render();};
-  $("nowBtn").onclick=()=>{const n=nowSlot();V.date=today();V.s0=n>=0&&n<S?n:0;render();};
+  $("slot").oninput=e=>setTime(+e.target.value);
+  $("nowBtn").onclick=()=>{const n=nowSlot();V.date=today();setTime(n>=0&&n<S?n:0);};
   $("mapBtn").onclick=()=>{document.body.classList.toggle("showMap");render();};
   $("pickPX").onclick=()=>{pick=null;render();};
-  addEventListener("resize",()=>render());
-  $("trk").insertAdjacentHTML("afterbegin",Array.from({length:S/4},(_,k)=>`<span style="left:${100*(k*4+.5)/S}%">${hm(k*4).slice(0,2)}</span>`).join(""));
-  return {render, esc(){ if(pick){pick=null;} else if(D){D=null;sel=null;} else sel=null; render(); }};
+  addEventListener("resize",()=>renderMap(live()));
+  $("trk").insertAdjacentHTML("afterbegin",Array.from({length:Math.ceil(S/SPH)},(_,k)=>`<span style="left:${100*(k*SPH+.5)/S}%">${hm(k*SPH).slice(0,2)}</span>`).join(""));
+  applyShow();
+  return {render, esc(){ if(pick){pick=null;render();} else if(D){D=null;sel=null;render();} else deselect(); }};
 })();
 
-/* ---------- templates ---------- */
-const TPL=[["Slate","Geist:wght@400;500;600;700"],["Graphite","Inter:wght@400;500;600;700"],["Porcelain","Manrope:wght@400;500;600;700"],["Marker","Archivo:wght@400;500;600;700"],["Brass","DM+Sans:wght@400;500;600;700"],["Pub","IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif"]];
-function setTpl(n){
-  n=Math.max(1,Math.min(TPL.length,+n||1)); document.body.dataset.tpl=n; $("tpl").value=n;
-  let l=document.getElementById("tplFont"); if(!l){l=document.createElement("link");l.id="tplFont";l.rel="stylesheet";document.head.appendChild(l);}
-  // the Pub template's fonts are embedded by the build; only templates 1-5 still fetch theirs from the web
-  if(TPL[n-1][0]==="Pub") l.removeAttribute("href"); else l.href=`https://fonts.googleapis.com/css2?family=${TPL[n-1][1]}&display=swap`;
-  try{localStorage.setItem("reservations.tpl2",n);}catch(e){}
-  if(typeof render==="function"&&SKINS[1]) render();
-}
-$("tpl").innerHTML=TPL.map((t,i)=>`<option value="${i+1}">${i+1}. ${t[0]}</option>`).join("");
-$("tpl").onchange=e=>setTpl(e.target.value);
-
-/* ---------- tuner: the eye decides the sizes. Open with "Tune" or ?tune=1 ---------- */
+/* ---------- tuner: sizes for the eye. Open with ?tune=1 ---------- */
 (function(){
-  const KEY="reservations.look.v2", R=document.documentElement.style;
+  const R=document.documentElement.style;
   const knobs=[
     {name:"Text size",min:13,max:19,step:0.5,value:15,apply:v=>R.setProperty("--fs",v+"px")},
     {name:"Row size",min:0.8,max:1.5,step:0.05,value:1,apply:v=>R.setProperty("--rs",v)},
     {name:"List width %",min:32,max:62,step:1,value:46,apply:v=>R.setProperty("--listw",v+"%")}];
-  const defaults=knobs.map(k=>k.value); let saved={}; try{saved=JSON.parse(localStorage.getItem(KEY)||"{}");}catch(e){}
+  const defaults=knobs.map(k=>k.value), saved=Store.get("look.v2",{});
   const box=$("tuner"), outs=[], inps=[];
   box.innerHTML="<h3>Tune the sizes</h3>";
   knobs.forEach(k=>{ if(k.name in saved) k.value=saved[k.name];
@@ -676,22 +716,18 @@ $("tpl").onchange=e=>setTpl(e.target.value);
   const mk=(t,c)=>{const b=document.createElement("button");b.className="btn"+(c?" "+c:"");b.textContent=t;return b;};
   const copy=mk("Copy settings","primary"), reset=mk("Reset"), close=mk("Close"), outBox=document.createElement("input");
   outBox.className="out"; outBox.readOnly=true;
-  const json=()=>{const o={template:+document.body.dataset.tpl};knobs.forEach(k=>o[k.name]=k.value);return JSON.stringify(o);};
-  function store(){try{localStorage.setItem(KEY,json());}catch(e){}}
-  copy.onclick=()=>{const t=json(); outBox.value=t; outBox.style.display="block"; outBox.select();
+  const json=()=>{const o={};knobs.forEach(k=>o[k.name]=k.value);return o;};
+  function store(){Store.set("look.v2",json());}
+  copy.onclick=()=>{const t=JSON.stringify(json()); outBox.value=t; outBox.style.display="block"; outBox.select();
     try{navigator.clipboard.writeText(t).then(()=>copy.textContent="Copied",()=>{});}catch(e){} };
   reset.onclick=()=>{knobs.forEach((k,i)=>{k.value=defaults[i];inps[i].value=k.value;outs[i].textContent=k.value;k.apply(k.value);});store();};
   close.onclick=()=>box.classList.remove("on");
   bar.append(copy,reset,close); box.append(bar,outBox);
-  $("tuneBtn").onclick=()=>box.classList.toggle("on");
   try{ if(new URLSearchParams(location.search).get("tune")==="1") box.classList.add("on"); }catch(e){}
 })();
 
 /* ---------- boot ---------- */
 LOG=load()||demo(); save();
-SKINS[1]=App; skin=1;
-let tpl0=6; try{tpl0=+(localStorage.getItem("reservations.tpl2")||6);}catch(e){}
-setTpl(tpl0);
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"){document.activeElement.blur();App.esc();} });
 render();
 </script>
