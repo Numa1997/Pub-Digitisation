@@ -1,0 +1,49 @@
+{
+  "$schema": "../../schema/venue.schema.json",
+  "schemaVersion": 1,
+  "id": "example-cafe",
+  "name": "Example café",
+  "hours": {"open":"08:00","close":"18:00","slotMinutes":15},
+  "units": {"length":"1 unit = 5 cm","metresPerUnit":0.05,"frame":"x right, y down"},
+  "drawing": {
+    "viewBoxExpanded": [-20,-20,440,370],
+    "viewBoxCollapsed": [-20,-20,440,370],
+    "sizes": {"table":{"long":30,"short":20},"round":{"d":22},"stool":{"d":15}},
+    "furniture": {
+      "table": {"long":30,"short":20},
+      "round": {"d":22},
+      "stool": {"d":15},
+      "chair": {"w":9,"d":7.5,"gap":1.8,"pitch":12.5},
+      "bench": {"d":6.5,"gap":1.2},
+      "wallSide": "chairs"
+    },
+    "zones": [{"id":"cafe","name":"Café"},{"id":"terrace","name":"Terrace"}],
+    "rooms": [{"id":"cafe","name":"Café","service":false,"label":[200,150],"points":[[0,0],[400,0],[400,260],[0,260]]}],
+    "walls": [{"t":6,"pts":[[0,0],[400,0],[400,260],[0,260],[0,0]]}],
+    "bar": {"x":320,"y":40,"w":50,"h":110},
+    "outsideArea": [0,275,400,60],
+    "piers": [],
+    "doors": []
+  },
+  "sections": [
+    {"id":"window","name":"Window","tables":["1","2","3"]},
+    {"id":"back","name":"Back","tables":["4","5","6"]},
+    {"id":"bar","name":"Bar","tables":["21","22","23","24"]},
+    {"id":"terrace","name":"Terrace","tables":["31","32"]}
+  ],
+  "tables": [
+    {"id":"1","kind":"table","zone":"cafe","pos":{"x":70,"y":215,"rot":0},"chairs":4,"extraChairs":0},
+    {"id":"2","kind":"table","zone":"cafe","pos":{"x":150,"y":215,"rot":0},"chairs":4,"extraChairs":1},
+    {"id":"3","kind":"round","zone":"cafe","pos":{"x":240,"y":210},"chairs":4,"extraChairs":0},
+    {"id":"4","kind":"table","zone":"cafe","pos":{"x":60,"y":80,"rot":90},"chairs":4,"extraChairs":2},
+    {"id":"5","kind":"table","zone":"cafe","pos":{"x":150,"y":70,"rot":0},"chairs":6,"extraChairs":0},
+    {"id":"6","kind":"round","zone":"cafe","pos":{"x":240,"y":80},"chairs":2,"extraChairs":1},
+    {"id":"21","kind":"stool","zone":"cafe","pos":{"x":300,"y":55},"chairs":1,"extraChairs":0},
+    {"id":"22","kind":"stool","zone":"cafe","pos":{"x":300,"y":80},"chairs":1,"extraChairs":0},
+    {"id":"23","kind":"stool","zone":"cafe","pos":{"x":300,"y":105},"chairs":1,"extraChairs":0},
+    {"id":"24","kind":"stool","zone":"cafe","pos":{"x":300,"y":130},"chairs":1,"extraChairs":0},
+    {"id":"31","kind":"round","zone":"terrace","pos":{"x":100,"y":305},"chairs":2,"extraChairs":0},
+    {"id":"32","kind":"round","zone":"terrace","pos":{"x":220,"y":305},"chairs":2,"extraChairs":0}
+  ],
+  "combinations": [{"tables":["1","2"],"maxGuests":8}]
+}
