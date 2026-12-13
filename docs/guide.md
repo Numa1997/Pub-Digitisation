@@ -121,8 +121,9 @@ The pages are not one layout squeezed smaller. Each kind of screen gets its own 
   out. The views are a list to choose from, the options fold away under "Options", and the buttons used most
   (Map, Undo, New booking) sit in a bar at the bottom, under the thumb. "Map" asks to turn the phone.
 - **A phone held sideways** (500 px tall or less): the map, when asked for, fills the screen, one section at a
-  time, with its controls in a rail on the left, where a sideways phone has room to spare. Height is what is
-  short, so the plan gets all of it.
+  time, with its controls (back, section, time) in one short row on top. A wide section such as Outside is
+  limited by the width of the screen and a deep one by its height; one row on top costs little of either, so
+  every table number stays at least 17 px.
 
 `app.html` follows the same rule: plan and bookings side by side when there is room (wider than 1000 px), the
 bookings alone with a "Floor plan" button below that; upright, that button asks to turn the phone first.
@@ -407,7 +408,7 @@ The second half of the reservation page: the screens. Seven views (List, Floor, 
 Week, History), the map, the totals panel and the controls. All numbers come from the engine.
 
 - **`ZOOM_PAD_FULL`**, **`ZOOM_MIN_FULL`**, **`PHONE`**: the margin round a section and the smallest frame on a
-  phone's full-screen map (tight, so the numbers are large), and the test for a phone, the same as the CSS.
+  phone's full-screen map (tight, so the numbers are large, yet wide enough that no table is cut at the edge), and the test for a phone, the same as the CSS.
 - **`SPH`**, **`STAY_STEP`**, **`DEFAULT_STAY`**, **`SOON`**, **`OPEN_MS`**, **`ZOOM_MS`**, **`MOTION`**: the
   page's tunable numbers: slots per hour; the step of the stay buttons (half an hour); the stay of a new
   booking (two hours); what counts as "arriving soon" (within the hour); how long the rise-in motion of an

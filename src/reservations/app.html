@@ -21,7 +21,6 @@ html,body{margin:0}
   --bw:1.5px; --r:10px; --fs:15px; --rs:1; --listw:46%;
   --gap:16px;                  /* the page's margin and the gap between its columns */
   --headH:120px; --footH:0px;  /* measured: height of the sticky header and of the phone's action bar */
-  --railW:196px;               /* the side rail of the full-screen map on a phone held sideways */
   /* motion: slow in, slow out, no bounce */
   --ease:cubic-bezier(.65,0,.35,1); --dur:.75s; --dur-h:.45s; --rise:.7s; --stagger:45ms; --rise-delay:120ms;
 }
@@ -307,20 +306,19 @@ html.embedded .pane.map,html.embedded #mapBtn{display:none!important}
   .totals{padding:0 var(--gap)} .totals table{font-size:.92em} .totals th,.totals td{padding:6px 8px}
   .grp{font-size:1.3em}
   .wcol{min-height:0}
-  /* the map, when asked for, fills the screen; its controls sit in a rail on the left, where a sideways phone has room */
+  /* the map, when asked for, fills the screen; its controls sit in one row on top, so the plan keeps the full width:
+     a wide section (Outside) is bounded by width, a deep one by height, and one short row costs the least of both */
   body.showMap .pane.map{display:grid!important;position:fixed;inset:0;z-index:40;height:auto;min-height:0;border:0;border-radius:0;
-    grid-template-columns:var(--railW) minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto;grid-template-areas:"x plan" "head plan" "sec plan" "gap plan" "scrub plan";
-    animation:mapIn var(--dur) var(--ease) both}
+    grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"x sec scrub" "plan plan plan";
+    align-items:center;animation:mapIn var(--dur) var(--ease) both}
   body.showMap{overflow:hidden}
-  body.showMap #mapX{display:block;grid-area:x;margin:10px 10px 0}
-  body.showMap #mapSec{display:block;grid-area:sec;margin:8px 10px 0}
-  body.showMap .mapHead{border:0;min-height:0;padding:10px 12px 0;font-size:.92em}
-  body.showMap .mapHead .grow{display:none}
-  body.showMap .key{display:none}
-  body.showMap .scrub{grid-template-columns:auto auto;grid-template-areas:"c n" "t t";border:0;padding:10px 12px 12px;gap:8px}
-  body.showMap .scrub>b{grid-area:c} body.showMap #nowBtn{grid-area:n;justify-self:end} body.showMap .trk{grid-area:t;padding-top:0}
+  body.showMap #mapX{display:block;grid-area:x;margin:6px 0 6px 10px;padding:5px 12px}
+  body.showMap #mapSec{display:block;grid-area:sec;margin:6px 0 6px 8px;padding:5px 8px}
+  body.showMap .mapHead,body.showMap .key{display:none}
+  body.showMap .scrub{grid-area:scrub;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"c t n";border:0;padding:6px 10px;gap:10px;align-items:center}
+  body.showMap .scrub>b{grid-area:c;font-size:1.35em} body.showMap #nowBtn{grid-area:n;padding:5px 12px} body.showMap .trk{grid-area:t;padding-top:0}
   body.showMap .trk span{display:none}
-  body.showMap #plan{border-left:var(--bw) solid var(--line);padding:4px;background:var(--floor)}
+  body.showMap #plan{grid-area:plan;align-self:stretch;width:100%;height:100%;border-top:var(--bw) solid var(--line);padding:4px;background:var(--floor)}
   @keyframes mapIn{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
 }
 /* phone upright: the header in two short rows, the actions in a bar under the thumb */
@@ -416,7 +414,7 @@ const App=(function(){
   const SOON=SPH;                                     // "arriving within the hour"
   const OPEN_MS=1400;                                 // how long the rise-in class stays on after opening
   const ZOOM_MS=750, ZOOM_PAD=40, ZOOM_MIN=240;       // map camera: duration, margin and smallest view (plan units)
-  const ZOOM_PAD_FULL=8, ZOOM_MIN_FULL=160;            // the same on the full-screen map of a phone held sideways: tight, so numbers read
+  const ZOOM_PAD_FULL=14, ZOOM_MIN_FULL=160;            // the same on the full-screen map of a phone held sideways: tight, so numbers read
   const PHONE="(max-width: 760px), (max-height: 500px)";   // same query as the phone layouts in the CSS
   const embedded=()=>document.documentElement.classList.contains("embedded");   // app.html shows the plan in its own pane
   const MOTION=!matchMedia("(prefers-reduced-motion: reduce)").matches;
