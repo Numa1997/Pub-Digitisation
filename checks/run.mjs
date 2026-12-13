@@ -22,6 +22,8 @@ const LAW_MIX = { cancel: .1, undo: .12, move: .3, combo: .4, every: 50, prefixS
 const LAW_STAY = 8;                    // slots a test party stays (fewer when the venue has fewer)
 const OVERFLOW_TOLERANCE_PX = 1;
 const OVERLAP_TOLERANCE = 0.05;        // plan units two drawn shapes may share (rounding of the drawn numbers)
+const READABLE_PX = 17;                // smallest table number on the opening view of a phone held sideways: Apple's default
+                                       // body text size (17 pt, about 17 CSS px), developer.apple.com/design/human-interface-guidelines/typography
 const BENCH_TOLERANCE = 0.5;           // plan units a bench cushion may press into a wall face
 const LOCAL = /^(file|data|blob|about):/;
 const CONTROLS = "button, select, input, nav a, .sec";   // what must be wholly in view on every page
@@ -178,6 +180,26 @@ async function open(name, [w, h]) {
     return out; });
   record("floor-options", "chairs, extra chairs, seat counts, section and totals toggle classes only; the plan keeps every element", opt.map(m => ({ key: m, msg: m })));
   await ctx.close();
+}
+
+/* ---- 8b. table numbers readable on a phone held sideways: the view floor.html and app.html open on ----
+   The size on screen of every table number not dimmed: its font size in plan units times the plan's scale. */
+{
+  const f = [], seen = [];
+  const measure = fr => fr.evaluate(() => { const svg = document.getElementById("plan"), k = svg.getScreenCTM().a;
+    const n = [...svg.querySelectorAll(".t:not(.off) .num")].map(t => ({ id: t.closest(".t").dataset.id, px: +t.getAttribute("font-size") * k }));
+    return { view: document.querySelector("#nav [data-s][aria-pressed=true]")?.textContent ?? "?", n }; });
+  for (const name of ["floor.html", "app.html"]) {
+    const { ctx, page } = await open(name, WIDTHS[1]);
+    let fr = page;
+    if (name === "app.html") { await page.waitForFunction(() => window.APP); await page.click('#tabs [data-p="floor"]'); await page.waitForTimeout(SETTLE_MS);
+      fr = await (await page.$("#floor")).contentFrame(); }
+    const { view, n } = await measure(fr), small = n.filter(x => x.px < READABLE_PX), min = Math.min(...n.map(x => x.px));
+    seen.push(`${name} opens on ${view}, smallest number ${min.toFixed(1)} px`);
+    if (small.length) f.push({ key: `${name} small numbers`, msg: `${name} @${WIDTHS[1].join("x")} opens on ${view}: ${small.length} of ${n.length} table numbers under ${READABLE_PX} px (smallest ${min.toFixed(1)} px, table ${small.sort((a, b) => a.px - b.px)[0].id})` });
+    await ctx.close();
+  }
+  record("floor-numbers", `table numbers at ${WIDTHS[1].join(" x ")} px (phone sideways) on the opening view are at least ${READABLE_PX} px: ${seen.join("; ")}`, f);
 }
 
 /* ---- 8-9. the law, driven through the reservation page ----

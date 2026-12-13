@@ -280,7 +280,8 @@ const SESSION = await (async () => { const { ctx, page } = await open(WIDTHS[3])
       if (r.used !== r.usedWant) f.push({ key: `app ${at} ${s} chairs`, msg: `app ${at} slot ${s}: ${r.used} chairs marked used, ${r.usedWant} expected` });
     }
     /* a busy table on the plan opens its reservation; a section box filters both panes */
-    const click = await page.evaluate(S => { const busyAt = s => { APP.res.RES.setTime(s); return Object.keys(APP.state().busy).find(id => APP.floor.FLOOR.drawn.some(x => x.id === id)); };
+    const click = await page.evaluate(S => { APP.res.RES.setSection(null);   // a phone held sideways opens on a section; start from the whole floor
+      const busyAt = s => { APP.res.RES.setTime(s); return Object.keys(APP.state().busy).find(id => APP.floor.FLOOR.drawn.some(x => x.id === id)); };
       let id = null; for (let s = 0; s < S && !id; s++) id = busyAt(s);
       if (!id) return "no booking on a drawn table at any time of the day";
       APP.floor.document.querySelector(`#plan .t[data-id="${id}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true }));

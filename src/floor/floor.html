@@ -116,6 +116,9 @@ const V = {
   framePad: 2,         // margin round a section when it is zoomed, in chair pitches
   flyMs: 750,          // camera move between frames
 };
+/* a phone held sideways: the same query as the compact layout in the CSS above. There the whole floor would make
+   table numbers too small to read, so the page opens on one section; "Whole floor" stays one tap away. */
+const SIDEWAYS = "(orientation: landscape) and (max-height: 500px)";
 const OPTIONS = [      // the three show/hide options: class set on #app while the option is off
   { id: "chairs", label: "Chairs", off: "no-chairs" },
   { id: "extra", label: "Extra chairs", off: "no-extra" },
@@ -188,6 +191,9 @@ nav.innerHTML = [`<button data-s="all">Whole floor</button>`, ...SECTIONS.filter
   `<span class="rule" aria-hidden="true"></span>`, ...OPTIONS.map(o => `<button class="opt" data-o="${o.id}" aria-pressed="true">${o.label}</button>`),
   `<button data-t="totals" aria-pressed="false" aria-controls="sheet">Totals</button>`].join("");
 let current = "all", picked = null;
+/* the frame the page opens on: the whole floor, or on a phone held sideways the first section of venue.json
+   that has tables on the plan */
+const startFrame = () => matchMedia(SIDEWAYS).matches ? (SECTIONS.find(s => FRAME[s.id])?.id ?? "all") : "all";
 function show(id) {
   current = id; fly(FRAME[id]);
   nav.querySelectorAll("button[data-s]").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === id));
@@ -226,10 +232,10 @@ tg.addEventListener("click", e => { const gg = e.target.closest(".t"); if (gg) p
 tg.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { const gg = e.target.closest(".t"); if (gg) { e.preventDefault(); pick(byG.get(gg)); } } });
 document.getElementById("cardX").onclick = () => pick(null);
 addEventListener("keydown", e => { if (e.key === "Escape") { pick(null); show("all"); } });
-show("all");
+{ const s0 = startFrame(); cur = FRAME[s0].slice(); svg.setAttribute("viewBox", cur.join(" ")); show(s0); }
 
 /* what the page drew and counted, for the checks and for other pages */
-window.FLOOR = { venue: VENUE, layout: LAY, drawn: DRAWN, totals: TOTALS, sectionOf, show, setOption, setTotals, pick };
+window.FLOOR = { venue: VENUE, layout: LAY, drawn: DRAWN, totals: TOTALS, sectionOf, show, startFrame, setOption, setTotals, pick };
 </script>
 </body>
 </html>

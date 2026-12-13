@@ -293,6 +293,11 @@ redrawn.
 - **`DRAWN`**: every table on the plan, drawn, with its section.
 - **`bbox`**: the frame round a set of tables and their chairs, with a margin; each section's zoom uses it.
 - **`FRAME`**: the frames: the whole floor, and one per section with tables on the plan.
+- **`SIDEWAYS`**: what counts as a phone held sideways: a landscape screen at most 500 px tall, the same test as
+  the compact layout of the page's style.
+- **`startFrame`**: the view the page opens on: the whole floor, or on a phone held sideways the first section of
+  the venue file with tables on the plan, because there the whole floor would make the table numbers too small to
+  read (about 5 px for the pub). The joined page opens its list on the same section.
 - **`TOTALS`**: the seat totals per section and for the venue, from the floor engine; every number on the page
   comes from here.
 - **`line`**: the one-line summary in the header, for the pub today "90 places, 168 chairs + 20 extra: up to 188 guests; 39 without a seat count; 215 not on the plan" (a place is a table or a bar stool).
@@ -440,7 +445,8 @@ Week, History), the map, the totals panel and the controls. All numbers come fro
   total, which tables are taken and by whom.
 - **`emit`**: sends `state` to the page that holds this one, after every change.
 - **`openTable`**: opens the booking running at a table now, when the table is tapped on the joined page's plan.
-- **`setSection`**, **`setTime`**: choose a section, choose a time.
+- **`setSection`**, **`setTime`**: choose a section, choose a time. A section is remembered for the next visit,
+  except the one the joined page chooses by itself on a phone held sideways.
 - **`applyShow`**: applies the three show-or-hide options (chairs, extra chairs, seat counts) as classes.
 - **`act`**: what each button on a row does: guests up or down (the law decides whether the change is made or
   waits for a bigger table), move, keep, arrival, stay, choose table, cancel, save, discard.
@@ -504,8 +510,9 @@ stays so that the origin of every value can be traced. Running it again overwrit
 
 ### `checks/run.mjs`
 
-Builds the pages and runs ten checks: schema, import, totals in the data, page loads, chair overlaps, drawn
-chairs, totals on the page, options, the law on random bookings, the law with extra chairs. Give it another
+Builds the pages and runs eleven checks: schema, import, totals in the data, page loads, chair overlaps, drawn
+chairs, totals on the page, options, table numbers on a phone held sideways, the law on random bookings, the law
+with extra chairs. Give it another
 venue file to check that venue: `node checks/run.mjs path/to/venue.json`. The pub's pages go to `dist/`;
 another venue's go to `dist/check/<its id>/`, and the import check, which is about the pub's source files, is
 skipped for it.
@@ -527,6 +534,10 @@ skipped for it.
   measuring is in `checks/geometry.mjs`.
 - **`rect`**, **`tag`**, **`wallGap`**: a fixed body (bar, pier) as a rectangle, a chair's name in messages, and
   how far a shape is from the nearest wall face (negative when it crosses it).
+- **`READABLE_PX`**: the smallest table number allowed on the opening view of a phone held sideways, 17 px:
+  Apple's default size for body text. The `floor-numbers` check measures every number not dimmed on
+  `floor.html` and on the plan of `app.html` at 844 × 390 px; inside it, **`measure`** reads each number's size
+  on screen (its size in plan units times the plan's scale).
 - **`LAW_MIX`**, **`LAW_STAY`**: the shares of books, moves, cancellations, undos and combinations in the random
   law check, and how long a test party stays.
 - **`singleStool`**: true for a one-seat bar stool, which has no chairs to count.

@@ -633,7 +633,7 @@ const App=(function(){
   /* a table chosen elsewhere (the floor plan in app.html): open the reservation running there now, if any */
   function openTable(id){ if(!(id in EM.index)) return false; const L=live(), p=[...L.values()].find(p=>p.date===V.date&&p.tables.includes(id)&&V.s0>=p.start&&V.s0<p.start+p.len);
     if(!p) return false; if(sel!==p.rid) select(p.rid); return true; }
-  function setSection(id){ const k=id===null?null:SECS.findIndex(s=>s.id===id); if(k===-1) return; if(k===secK) return; secK=k; Store.set("section",secK); render(); }
+  function setSection(id,keep=true){ const k=id===null?null:SECS.findIndex(s=>s.id===id); if(k===-1) return; if(k===secK) return; secK=k; if(keep) Store.set("section",secK); render(); }   // keep=false: not remembered for the next visit
   /* time and section change what is counted, so they redraw; show/hide options only change classes */
   function setTime(s){V.s0=clampS(s);render();}
   function applyShow(){Object.entries(show).forEach(([k,on])=>{document.body.classList.toggle("hide-"+k,!on); document.body.classList.toggle("no-"+k,!on);
