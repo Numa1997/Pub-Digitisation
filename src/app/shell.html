@@ -6,27 +6,41 @@
 <title>__TITLE__</title>
 <!--FONTS-->
 <style>
-/* The joined page: the floor plan and the reservation app on one screen. Each page is the whole
-   self-contained document, written into a frame; this page only joins them. The reservation page sends
-   its state after every change (time, section, bookings); this page paints the floor plan with it and
-   counts the guests present per section, at the bar and in total. Clicking a table on the plan opens the
-   reservation running there. On a narrow screen the two panes become two tabs. */
+/* The joined page: the floor plan and the reservation app. Each page is the whole self-contained document,
+   written into a frame; this page only joins them. The reservation page sends its state after every change
+   (time, section, bookings, a table being chosen); this page paints the floor plan with it and counts the
+   guests present per section, at the bar and in total. A table tapped on the plan acts as a tap on the
+   reservation page's own map: it opens the reservation running there, starts one at a free table, or takes
+   the table being chosen.
+   Wide screen: plan and bookings side by side. Narrower: the bookings fill the page and "Floor plan" opens the
+   plan over them; on a phone held upright it asks to be turned first, as the plan would be too small to read. */
 :root{
   --bg:#efe8dc; --paper:#fbf7f0; --ink:#2a1f16; --mut:#76675a; --line:#8f7c63;
   --wood:#8a5a36; --woodDark:#5a3a22; --green:#1f5a3d; --red:#a3262a;
-  --ease:cubic-bezier(.65,0,.35,1); --dur:.75s; --hover:.45s;
+  --ease:cubic-bezier(.65,0,.35,1); --dur:.75s; --hover:.45s; --rise:.7s; --step:45ms; --lead:120ms;
   --bw:1.5px; --r:8px;
-  --split:1000px;                     /* wider than this, both panes side by side (kept in step with the media query) */
-  --res-w:minmax(460px,46%);          /* width of the reservation pane when side by side */
+  --res-w:54%;                        /* width of the bookings pane when side by side: wide enough for its desk layout */
 }
 *{box-sizing:border-box} html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--ink);font:400 15px/1.4 "IBM Plex Sans",system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
-header{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 14px;background:var(--paper);border-bottom:2px solid var(--woodDark);min-width:0}
-h1{font:400 24px/1 "Instrument Serif",Georgia,serif;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
-#now{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin-left:auto;min-width:0;flex:0 1 auto}
-#now .lab{align-self:center;color:var(--mut);white-space:nowrap;font-size:13px}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.4 "IBM Plex Sans",system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer} button:active{opacity:.72}
+button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+header{flex:none;display:flex;align-items:center;gap:8px 14px;padding:10px 16px;background:var(--paper);border-bottom:2px solid var(--woodDark);min-width:0;flex-wrap:wrap}
+h1{font:400 26px/1 "Instrument Serif",Georgia,serif;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.btn{background:var(--paper);border:var(--bw) solid var(--line);border-radius:var(--r);padding:7px 13px;font-weight:500;white-space:nowrap;transition:border-color var(--hover) var(--ease)}
+.btn:hover{border-color:var(--ink)}
+#mapBtn{display:none;background:var(--woodDark);border-color:var(--woodDark);color:#fff;font-weight:600}
+#presBtn{display:none;align-items:baseline;gap:8px}
+#presBtn b{font:400 22px/1 "Instrument Serif",Georgia,serif}
+.chev{display:inline-block;width:9px;height:9px;border-right:2px solid var(--wood);border-bottom:2px solid var(--wood);transform:rotate(45deg) translate(-2px,-2px);transition:transform var(--dur) var(--ease)}
+[aria-expanded=true]>.chev{transform:rotate(-135deg) translate(-2px,-2px)}
+/* the guests present: one box per section, at the bar, in total */
+.noww{display:grid;grid-template-rows:1fr;margin-left:auto;min-width:0}
+.nowi{min-height:0;min-width:0}
+#now{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;min-width:0}
+#now .lab{align-self:center;color:var(--mut);white-space:nowrap;font-size:13px;margin-right:2px}
 #now .lab b{font:400 20px/1 "Instrument Serif",Georgia,serif;color:var(--ink)}
-.sec{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:52px;padding:3px 8px;background:var(--paper);
+.sec{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:54px;padding:3px 9px;background:var(--paper);
   border:var(--bw) solid var(--line);border-radius:var(--r);white-space:nowrap;cursor:pointer;font:inherit;color:inherit;
   transition:border-color var(--hover) var(--ease),background var(--hover) var(--ease)}
 .sec:hover{border-color:var(--woodDark)}
@@ -36,34 +50,44 @@ h1{font:400 24px/1 "Instrument Serif",Georgia,serif;margin:0;white-space:nowrap;
 .sec.all{background:#f3e9da;border-color:var(--woodDark)}
 .sec[aria-pressed="true"]{border-color:var(--red);box-shadow:inset 0 -3px 0 var(--red)}
 .sec[aria-pressed="true"] span{color:var(--red)}
-nav#tabs{display:none;gap:6px;flex:none}
-nav#tabs button{font:500 14px/1 "IBM Plex Sans",system-ui,sans-serif;color:var(--ink);background:var(--paper);border:var(--bw) solid var(--woodDark);border-radius:var(--r);padding:9px 12px;cursor:pointer;
-  transition:background var(--hover) var(--ease),color var(--hover) var(--ease),border-color var(--hover) var(--ease)}
-nav#tabs button[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
 main{flex:1;min-height:0;display:grid;grid-template-columns:1fr var(--res-w)}
 iframe{width:100%;height:100%;border:0;background:var(--bg);display:block}
 #res{border-left:2px solid var(--woodDark)}
-/* narrow: one pane at a time, chosen by a tab; a tab changes classes only */
+#turn{display:none}
+/* narrower: the bookings fill the page; the plan opens over them, the counts fold */
 @media (max-width:1000px){
-  nav#tabs{display:flex}
   main{display:block;position:relative}
-  iframe{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity var(--dur) var(--ease),visibility 0s linear var(--dur)}
-  iframe.on{opacity:1;visibility:visible;transition:opacity var(--dur) var(--ease),visibility 0s}
-  #res{border-left:0}
-}
-@media (max-width:1000px){
+  #res{position:absolute;inset:0;border-left:0}
+  #floor{position:fixed;inset:0;z-index:40;opacity:0;visibility:hidden;transition:opacity var(--dur) var(--ease),visibility 0s linear var(--dur)}
+  body.map #floor{opacity:1;visibility:visible;transition:opacity var(--dur) var(--ease),visibility 0s}
+  #mapBtn{display:inline-block}
   h1{flex:1 1 auto}
-  #now{order:3;flex:1 1 100%;margin-left:0}
 }
-@media (max-width:640px){ h1{font-size:20px} .sec{min-width:44px;padding:2px 6px} .sec b{font-size:19px} }
-@media (max-height:500px){ header{padding:4px 10px} h1{font-size:18px} .sec{padding:1px 6px} .sec b{font-size:18px} }
-/* a phone held sideways: one header row, so the plan below gets the height its table numbers need
-   (the title is in the browser tab and in each pane's own header) */
-@media (max-height:500px) and (orientation:landscape){
-  h1{display:none} header{flex-wrap:nowrap;gap:8px} #now{order:0;flex:1 1 auto;margin-left:0;flex-wrap:nowrap;gap:4px}
-  #now .lab{font-size:11px} #now .lab b{font-size:16px}
-  .sec{flex-direction:row;align-items:baseline;gap:4px;min-width:0;padding:1px 6px} .sec span{font-size:10.5px} .sec b{font-size:16px}
-  nav#tabs button{padding:5px 9px;font-size:13px}
+@media (max-width:760px),(max-height:500px){
+  header{padding:8px 12px;gap:8px}
+  h1{display:none}   /* the title is in the browser tab; the row keeps the count and the plan */
+  #presBtn{flex:1;justify-content:space-between}
+  #presBtn{display:inline-flex}
+  .noww{flex-basis:100%;margin-left:0;grid-template-rows:0fr;transition:grid-template-rows var(--dur) var(--ease)}
+  .noww.open{grid-template-rows:1fr}
+  .nowi{overflow:hidden}
+  #now{padding:4px 0 2px} #now .lab{display:none}
+  .noww.open .sec{animation:rise var(--rise) var(--ease) both;animation-delay:calc(var(--i)*var(--step) + var(--lead))}
+  .sec{min-width:0;flex:1 1 60px;padding:2px 6px} .sec b{font-size:19px}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+}
+/* a phone held sideways: one header row; the plan, when opened, fills the screen */
+@media (max-height:500px){ header{padding:5px 12px} h1{font-size:19px} .btn{padding:4px 11px} #presBtn b{font-size:18px} }
+/* a phone held upright: the plan is not drawn, it asks to be turned and appears once turned */
+@media (max-width:760px) and (min-height:501px){
+  body.map #floor{opacity:0;visibility:hidden}
+  #turn{display:grid;position:fixed;inset:0;z-index:50;place-content:center;justify-items:center;gap:18px;padding:32px;text-align:center;background:var(--bg);
+    opacity:0;visibility:hidden;transition:opacity var(--dur) var(--ease),visibility 0s linear var(--dur)}
+  body.map #turn{opacity:1;visibility:visible;transition:opacity var(--dur) var(--ease),visibility 0s}
+  #turn svg{width:96px;height:96px} #turn .ph{transform-origin:48px 48px;transition:transform var(--dur) var(--ease) .3s}
+  body.map #turn .ph{transform:rotate(-90deg)}
+  #turn h2{margin:0;font:400 2em/1.1 "Instrument Serif",Georgia,serif;max-width:14em}
+  #turn p{margin:0;color:var(--mut);max-width:22em}
 }
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -71,14 +95,20 @@ iframe{width:100%;height:100%;border:0;background:var(--bg);display:block}
 <body>
 <header>
   <h1>__TITLE__</h1>
-  <div id="now" aria-live="polite"></div>
-  <nav id="tabs"><button data-p="floor" aria-pressed="false">Floor</button><button data-p="res" aria-pressed="true">Reservations</button></nav>
+  <button class="btn" id="presBtn" aria-expanded="false" aria-controls="noww">Present <b id="presN"></b><span class="chev" aria-hidden="true"></span></button>
+  <button class="btn" id="mapBtn">Floor plan</button>
+  <div class="noww" id="noww"><div class="nowi"><div id="now" aria-live="polite"></div></div></div>
 </header>
-<main><iframe id="floor" title="Floor plan"></iframe><iframe id="res" class="on" title="Reservations"></iframe></main>
+<main><iframe id="floor" title="Floor plan"></iframe><iframe id="res" title="Reservations"></iframe></main>
+<div id="turn" role="dialog" aria-label="Turn your phone">
+  <svg viewBox="0 0 96 96" aria-hidden="true"><g class="ph"><rect x="30" y="12" width="36" height="72" rx="7" fill="#fbf7f0" stroke="#5a3a22" stroke-width="3"/><rect x="36" y="22" width="24" height="48" rx="2" fill="#d7e6dc"/><circle cx="48" cy="77" r="2.6" fill="#5a3a22"/></g></svg>
+  <h2>Turn your phone sideways to see the floor plan</h2>
+  <p>Upright, the plan is too small to read. Sideways it fills the screen, one section at a time.</p>
+  <button class="btn" id="turnX">Back to the bookings</button>
+</div>
 <script>
 /* ---- tunable constants ---- */
-/* the section shown as "at the bar": the one marked "bar": true in venue.json (none: no bar box) */
-const SPLIT_PX = 1000;                 // same as --split and the media query
+const SIDE_BY_SIDE = "(min-width: 1001px)";   // same as the media query above: plan and bookings side by side
 /* how the plan shows the bookings: added once into the floor page, as classes on its tables */
 const FLOOR_CSS = `.t.busy .top{fill:#3d2716;stroke:#2a1a0e}
 .t.busy .num{fill:#fff8ec}
@@ -93,31 +123,42 @@ let floor = null, res = null, last = null, shownSec = undefined, barSection = nu
 function ready(frame, key) { return new Promise(ok => { const look = () => { const w = frame.contentWindow; if (w && w[key]) ok(w); else setTimeout(look, 30); };
   frame.addEventListener("load", look, { once: true }); }); }
 const fw = ready(F, "FLOOR"), rw = ready(R, "RES");
-F.srcdoc = PAGES.floor; R.srcdoc = PAGES.res;
+/* the classes go in before the pages load, so their first frame is already the right layout */
+const withClass = (html, cls) => html.replace(/<html lang="en">/, `<html lang="en" class="${cls}">`);
+F.srcdoc = withClass(PAGES.floor, "inapp"); R.srcdoc = withClass(PAGES.res, "embedded");
+
+/* the plan over the bookings (narrower screens): a class on the body, nothing redrawn */
+function showMap(on) { document.body.classList.toggle("map", on); $("mapBtn").textContent = on ? "Bookings" : "Floor plan"; }
+const sideBySide = () => matchMedia(SIDE_BY_SIDE).matches;
 
 Promise.all([fw, rw]).then(([f, r]) => {
   floor = f; res = r; barSection = floor.FLOOR.venue.sections.find(s => s.bar)?.id ?? null;
+  /* "embedded": the bookings page leaves the plan to this page; "inapp": the plan shows a "Bookings" button when it fills a phone */
   const st = floor.document.createElement("style"); st.textContent = FLOOR_CSS; floor.document.head.appendChild(st);
   res.addEventListener("res:state", e => paint(e.detail));
-  /* a table on the plan opens its reservation; a section on the plan picks the same section in the list */
+  res.addEventListener("res:map", () => { if (!sideBySide()) showMap(true); });   // a table is being chosen: show the plan
+  floor.addEventListener("floor:back", () => showMap(false));
+  /* a table on the plan: as a tap on the bookings page's own map. The plan closes unless a table is still being chosen */
   floor.document.getElementById("plan").addEventListener("click", e => { const g = e.target.closest(".t"); if (!g) return;
-    if (res.RES.openTable(g.dataset.id) && innerWidth <= SPLIT_PX) tab("res"); });
+    if (res.RES.tap(g.dataset.id) && !sideBySide() && !res.RES.state().picking) showMap(false); });
   floor.document.getElementById("nav").addEventListener("click", e => { const b = e.target.closest("button[data-s]"); if (!b) return;
     shownSec = b.dataset.s === "all" ? null : b.dataset.s; res.RES.setSection(shownSec); });
   /* a phone held sideways opens on the floor page's start section, in the list and on the plan alike */
   const s0 = floor.FLOOR.startFrame(); if (s0 !== "all") res.RES.setSection(s0, false);   // not remembered: a wider screen next time opens as it did
   paint(res.RES.state());
-  window.APP = { floor, res, state: () => last };   // for the checks
+  window.APP = { floor, res, state: () => last, showMap };   // for the checks
 });
 
 /* the reservation page's state, drawn on the plan and in the header */
 function paint(s) {
   last = s;
-  const used = new Set();
+  const fit = new Set(s.fit || []);
   floor.FLOOR.drawn.forEach(x => {
     const b = s.busy[x.id];
     x.g.classList.toggle("busy", !!b);
     x.g.classList.toggle("sel", s.selected.includes(x.id));
+    x.g.classList.toggle("fit", s.picking && fit.has(x.id));
+    x.g.classList.toggle("dim", s.picking && !fit.has(x.id));
     x.g.setAttribute("aria-label", b ? `Table ${x.id}: ${b.name}, ${b.n} guests` : `Table ${x.id}: free at ${s.time}`);
     /* the chairs the party sits on: regular chairs first, then extra ones, as the engine spreads them */
     const chairs = [...x.g.querySelectorAll(".chair")], regular = chairs.filter(c => !c.classList.contains("ex")), extra = chairs.filter(c => c.classList.contains("ex"));
@@ -125,18 +166,17 @@ function paint(s) {
   });
   if (s.section !== shownSec) { shownSec = s.section;       // a section with no table on the plan shows the whole floor
     floor.FLOOR.show(s.section && floor.document.querySelector(`#nav [data-s="${s.section}"]`) ? s.section : "all"); }
-  const box = (cls, id, name, n) => `<button class="sec ${cls}" data-sec="${id}" aria-pressed="${(s.section ?? "*") === id}"><span>${esc(name)}</span><b>${n}</b></button>`;
+  const box = (cls, id, name, n, i) => `<button class="sec ${cls}" data-sec="${id}" style="--i:${i}" aria-pressed="${(s.section ?? "*") === id}"><span>${esc(name)}</span><b>${n}</b></button>`;
   $("now").innerHTML = `<span class="lab">Present at <b>${esc(s.time)}</b></span>` +
-    s.perSection.map(x => box(x.id === barSection ? "bar" : "", x.id, x.id === barSection ? "At the bar" : x.name, x.guests)).join("") +
-    box("all", "*", "In total", s.total);
+    s.perSection.map((x, i) => box(x.id === barSection ? "bar" : "", x.id, x.id === barSection ? "At the bar" : x.name, x.guests, i)).join("") +
+    box("all", "*", "In total", s.total, s.perSection.length);
+  $("presN").textContent = s.total; $("presBtn").firstChild.textContent = `Present at ${s.time} `;
 }
 $("now").addEventListener("click", e => { const b = e.target.closest("[data-sec]"); if (!b || !res) return;
   const id = b.dataset.sec === "*" ? null : b.dataset.sec; res.RES.setSection(id === (last && last.section) ? null : id); });
-
-/* tabs on a narrow screen: classes only */
-function tab(p) { document.querySelectorAll("#tabs button").forEach(x => x.setAttribute("aria-pressed", x.dataset.p === p));
-  document.querySelectorAll("main iframe").forEach(f => f.classList.toggle("on", f.id === p)); }
-$("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) tab(b.dataset.p); });
+$("presBtn").onclick = () => { const o = !$("noww").classList.contains("open"); $("noww").classList.toggle("open", o); $("presBtn").setAttribute("aria-expanded", o); };
+$("mapBtn").onclick = () => showMap(!document.body.classList.contains("map"));
+$("turnX").onclick = () => showMap(false);
 </script>
 </body>
 </html>

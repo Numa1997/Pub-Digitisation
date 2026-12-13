@@ -109,6 +109,24 @@ venues/pub/venue.json ──► tools/build.mjs ──► dist/floor.html       
   on thousands of random bookings. `make check` runs all of them.
 - Booking data lives only in the browser that made it (its local storage), until a server is chosen.
 
+### Each screen has its own layout
+
+The pages are not one layout squeezed smaller. Each kind of screen gets its own arrangement:
+
+- **A desk or tablet** (wider than 760 px and taller than 500 px): the page scrolls with the browser's own
+  scroll, like a document. The header (date, views, options) stays at the top, and the map stays in view beside
+  the list while the list scrolls past it. The list is in three groups, here now, coming, finished, and each
+  group's heading stays under the header while its rows pass.
+- **A phone held upright** (760 px wide or less): no map. A map that small cannot be read, so the page leaves it
+  out. The views are a list to choose from, the options fold away under "Options", and the buttons used most
+  (Map, Undo, New booking) sit in a bar at the bottom, under the thumb. "Map" asks to turn the phone.
+- **A phone held sideways** (500 px tall or less): the map, when asked for, fills the screen, one section at a
+  time, with its controls in a rail on the left, where a sideways phone has room to spare. Height is what is
+  short, so the plan gets all of it.
+
+`app.html` follows the same rule: plan and bookings side by side when there is room (wider than 1000 px), the
+bookings alone with a "Floor plan" button below that; upright, that button asks to turn the phone first.
+
 ---
 
 ## Part 3. The dictionary
@@ -276,7 +294,8 @@ is optional; a part the file does not have is simply not drawn.
 
 The floor page. It holds no venue data: the build puts the venue file in as `VENUE` and the floor engine as
 `FloorEngine`. It draws, and it wires the options. Every option changes a class on the page; nothing is
-redrawn.
+redrawn. On a phone held upright the plan is not shown: the page shows its counts per section and asks to be
+turned; a section tapped in the counts is the one the plan opens on once the phone is turned.
 
 - **`VENUE`**: the venue file, put in by the build.
 - **`V`**: the page's tunable sizes: the height of a table number and of the seat count under it, the margin
@@ -387,6 +406,8 @@ floor engine and plan drawing (`FloorEngine`, `FloorDraw`), so this page draws t
 The second half of the reservation page: the screens. Seven views (List, Floor, Timeline, Board, Tables,
 Week, History), the map, the totals panel and the controls. All numbers come from the engine.
 
+- **`ZOOM_PAD_FULL`**, **`ZOOM_MIN_FULL`**, **`PHONE`**: the margin round a section and the smallest frame on a
+  phone's full-screen map (tight, so the numbers are large), and the test for a phone, the same as the CSS.
 - **`SPH`**, **`STAY_STEP`**, **`DEFAULT_STAY`**, **`SOON`**, **`OPEN_MS`**, **`ZOOM_MS`**, **`MOTION`**: the
   page's tunable numbers: slots per hour; the step of the stay buttons (half an hour); the stay of a new
   booking (two hours); what counts as "arriving soon" (within the hour); how long the rise-in motion of an
@@ -450,7 +471,16 @@ Week, History), the map, the totals panel and the controls. All numbers come fro
 - **`state`**: what the page shows now, for `app.html`: date, time, section, guests present per section and in
   total, which tables are taken and by whom.
 - **`emit`**: sends `state` to the page that holds this one, after every change.
-- **`openTable`**: opens the booking running at a table now, when the table is tapped on the joined page's plan.
+- **`openTable`**: opens the booking running at a table now.
+- **`tap`**: a table tapped on the joined page's plan, treated as a tap on this page's own map: opens the booking
+  there, starts one at a free table, or takes the table being chosen.
+- **`embedded`**: true when the page sits inside `app.html`, which draws the plan in its own pane; the page then
+  shows no map and asks `app.html` to show its plan when a table is to be chosen.
+- **`GROUPS`**, **`groupsHTML`**: the list in three groups, in the order a host needs them: seated now, coming,
+  finished, each under a heading with its count of bookings and guests.
+- **`setView`**: switches the view, from the tabs on a desk or the list of views on a phone.
+- **`measure`**: measures the height of the header and of the phone's bottom bar, so that what sticks below the
+  header (group headings, the map) and a row scrolled into view land just under it.
 - **`setSection`**, **`setTime`**: choose a section, choose a time. A section is remembered for the next visit,
   except the one the joined page chooses by itself on a phone held sideways.
 - **`applyShow`**: applies the three show-or-hide options (chairs, extra chairs, seat counts) as classes.
@@ -464,11 +494,14 @@ Week, History), the map, the totals panel and the controls. All numbers come fro
 
 ### `src/app/shell.html`
 
-The joined page `app.html`: the floor page and the reservation page side by side (two tabs on a narrow
-screen), and a header with the guests present per section, at the bar and in total.
+The joined page `app.html`: the floor page and the reservation page side by side, and a header with the guests
+present per section, at the bar and in total. 1000 px wide or less, the bookings fill the page and the plan opens
+over them; on a phone the counts fold under "Present", and upright the plan asks to be turned first.
 
 - **`barSection`**: which section counts as "at the bar": the one marked `"bar": true` in the venue file, or none.
-- **`SPLIT_PX`**: the screen width below which the two pages become two tabs (1000 px).
+- **`SIDE_BY_SIDE`**: the screen width above which plan and bookings stand side by side (wider than 1000 px).
+- **`withClass`**: marks each page, before it loads, as sitting inside `app.html`: the bookings page leaves the
+  plan to this page, and the plan shows a "List" button when it fills a phone.
 - **`FLOOR_CSS`**: how a taken table and its taken chairs look on the plan.
 - **`PAGES`**: the two pages, put in by the build.
 - **`$`**: finds an element by its id.
@@ -478,7 +511,8 @@ screen), and a header with the guests present per section, at the bar and in tot
 - **`paint`**: after every change in the reservation page: marks the taken tables on the plan and fills as
   many of their chairs as there are guests (regular chairs first, then extra), then writes the header counts.
   Inside it, **`box`** writes one count in the header.
-- **`tab`**: switches between the two tabs on a narrow screen.
+- **`showMap`**: opens or closes the plan over the bookings (narrower screens); a class on the page, nothing redrawn.
+- **`sideBySide`**: true when plan and bookings stand side by side.
 
 ### `tools/build.mjs`
 
@@ -581,6 +615,8 @@ notebook that breaks the law is kept and named in a warning; after midnight the 
 
 - **`record`**: notes one check's summary and failures.
 - **`open`**: opens a page at one size, with motion switched off.
+- **`view`**: chooses a view as a person would: the tab on a desk, the list of views on a phone (whose options
+  are first opened with "Options").
 - **`overflow`**: how far the page sticks out sideways, if at all.
 - **`read`**: reads the numbers of the totals panel.
 - **`fail`**: notes one failure.
