@@ -1,6 +1,5 @@
 /* ======================================================================
-   SHARED CORE  (identical in all three templates)
-   Geometry, the event log, the occupancy tensor, the law, suggestions,
+   CORE of the reservation page: the engine and the venue, storage, the event log,
    the demo log and a minimal plan renderer.
    ====================================================================== */
 const LAYOUT = __LAYOUT__;
@@ -26,11 +25,17 @@ const $=id=>document.getElementById(id);
 const longDate=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
 const shortDate=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
 
-/* ---- the event log: the only stored thing (shared by all templates) ---- */
-const KEY="reservations.toy.log.v1";
+/* ---- storage: the one place that knows where data is kept. Today the browser's localStorage, one key
+   per venue; a backend (Cloudflare Workers with D1, or Firebase) replaces these three functions. ---- */
+const Store={
+  key:k=>`reservations.${VENUE.id}.${k}`,
+  get(k,def){try{const v=localStorage.getItem(Store.key(k));return v===null?def:JSON.parse(v);}catch(e){return def;}},
+  set(k,v){try{localStorage.setItem(Store.key(k),JSON.stringify(v));}catch(e){}},
+};
+/* ---- the event log: the only stored booking data ---- */
 let LOG=[];
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(LOG));}catch(e){}};
-const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){return null;}};
+const save=()=>Store.set("log.v1",LOG);
+const load=()=>Store.get("log.v1",null);
 const ridOf=e=>e.type==="move"?e.to.rid:e.p.rid;
 function append(e){LOG.push({...e,at:new Date().toISOString()});save();}
 
@@ -45,7 +50,7 @@ function occupancy(live,date){
 /* ---- suggestions from the engine: {ids, waste, extraChairs}, best first ---- */
 const fits=(live,date,start,len,n,ignore)=>Engine.suggest(EM,live,{date,start,len,n,ignore}).filter(x=>x.ids.every(id=>idx[id]!==undefined));
 /* undo appends the inverse event, if the law allows the state it brings back */
-function undoLast(){const e=LOG[LOG.length-1]; if(!e) return false; const inv=Engine.inverse(e), p=Engine.added(inv);
+function undoLast(){const k=Engine.undoTarget(LOG); if(k<0) return false; const inv={...Engine.inverse(LOG[k]),undo:k}, p=Engine.added(inv);
   if(p&&!Engine.law(EM,fold(LOG.length),p).ok) return false;
   append(inv); return true;}
 
@@ -57,7 +62,7 @@ function demo(){
   return [
     ev("book",{p:P("d1","Murphy",4,d0,["210"],28,8)}), ev("book",{p:P("d2","Schneider",2,d0,["320"],30,6)}),
     ev("book",{p:P("d3","O'Brien",8,d0,["540"],32,10)}), ev("book",{p:P("d4","Weber",3,d0,["470"],26,8)}),
-    ev("book",{p:P("d5","Kelly",2,d0,["150","140"],34,6)}),
+    ev("book",{p:P("d5","Kelly",2,d0,["420"],34,6)}),
     ev("move",{from:P("d2","Schneider",2,d0,["320"],30,6),to:P("d2","Schneider",2,d0,["330"],32,6)}),
     ev("book",{p:P("d6","Fischer",4,d0,["610"],24,8)}), ev("cancel",{p:P("d4","Weber",3,d0,["470"],26,8)}),
     ev("book",{p:P("d7","Byrne",6,d1,["280","290"],30,8)}), ev("book",{p:P("d8","Hoffmann",4,d0,["300"],36,8)}),
@@ -130,13 +135,9 @@ function peakOf(rho){let m=0,at=0;rho.forEach((v,s)=>{if(v>m){m=v;at=s;}});retur
 function evLine(e){const p=e.type==="move"?e.to:e.p;return {sign:{book:"+",cancel:"−",move:"→"}[e.type],label:{book:"Booked",cancel:"Cancelled",move:"Moved"}[e.type],p,from:e.from};}
 const clampS=s=>Math.max(0,Math.min(S-1,s));
 
-/* ---- shell state shared by the three templates ---- */
-let V={date:today(), s0:(()=>{const n=nowSlot();return n>=0&&n<S-8?n:34;})(), asOf:null};
+/* ---- page state ---- */
+let V={date:today(), s0:(()=>{const n=nowSlot();return n>=0&&n<S-8?n:Math.min(34,S-1);})(), asOf:null};
 const live=()=>fold(V.asOf===null?LOG.length:V.asOf);
 const frozen=()=>V.asOf!==null;
-const SKINS={}, SKIN_NAMES=["Command","Ledger","Host"];
-let skin=1; try{skin=+(localStorage.getItem("reservations.skin")||1);}catch(e){}
-function render(){SKINS[skin].render();}
-function setSkin(n){skin=n;document.body.dataset.skin=n;try{localStorage.setItem("reservations.skin",n);}catch(e){}
-  document.querySelectorAll("[data-skin-btn]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.skinBtn===n));render();}
+function render(){App.render();}
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2400);}

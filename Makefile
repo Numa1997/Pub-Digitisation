@@ -4,6 +4,7 @@ build:
 	node tools/build.mjs
 check: test
 	node checks/run.mjs
+	node checks/reservations.mjs
 # Unit tests of the reservation engine (node --test).
 test:
 	node --test "test/*.test.mjs"

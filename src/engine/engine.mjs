@@ -72,6 +72,13 @@ function fold(log, k = log.length) {
 const inverse = ev => ev.type === "book" ? { type: "cancel", p: ev.p }
   : ev.type === "cancel" ? { type: "book", p: ev.p }
   : { type: "move", from: ev.to, to: ev.from };
+/* the event Undo reverses: the latest one that is not itself an undo and has not been undone yet.
+   An undo event carries undo: k, the index of the event it reverses. Returns -1 when nothing is left. */
+function undoTarget(log) {
+  const done = new Set(log.filter(ev => Number.isInteger(ev.undo)).map(ev => ev.undo));
+  for (let k = log.length - 1; k >= 0; k--) if (!Number.isInteger(log[k].undo) && !done.has(k)) return k;
+  return -1;
+}
 /* the booking an event would add (null for a cancel) */
 const added = ev => ev.type === "book" ? ev.p : ev.type === "move" ? ev.to : null;
 
@@ -180,5 +187,5 @@ function capacity(M) {
   return { sections: M.sections.map(x => ({ id: x.id, name: x.name, ...sum(x.tables) })), venue: sum(M.ids.map((_, t) => t)) };
 }
 
-export { model, slotClock, clockSlot, fold, inverse, added, occupancy, maxOccupancy, limits, law, suggest,
+export { model, slotClock, clockSlot, fold, inverse, undoTarget, added, occupancy, maxOccupancy, limits, law, suggest,
   spread, guestMatrix, present, capacity, SUGGEST_ORDER, DEFAULT_MIN_GUESTS };

@@ -156,6 +156,14 @@ test("event log: fold, and undo by the inverse event", () => {
   assert.deepEqual(E.fold(back).get("a").tables, ["220"]);
   assert.deepEqual(E.inverse(E.inverse(log[1])), log[1]);
   assert.equal(E.added(E.inverse(log[0])), null);
+  // Undo twice walks back two events, not back and forth over one
+  const u = [{ type: "book", p: a }, { type: "move", from: a, to: a2 }];
+  assert.equal(E.undoTarget(u), 1);
+  u.push({ ...E.inverse(u[1]), undo: 1 });
+  assert.equal(E.undoTarget(u), 0);
+  u.push({ ...E.inverse(u[0]), undo: 0 });
+  assert.equal(E.undoTarget(u), -1);
+  assert.equal(E.fold(u).size, 0);
 });
 
 test("the build's inlined engine is the same engine", () => {
