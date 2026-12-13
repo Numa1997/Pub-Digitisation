@@ -26,10 +26,21 @@ export function fontsStyle() {
   return `<style>/* fonts: SIL Open Font License, see src/shared/fonts */\n${FONT_FACES.map(face).join("\n")}\n</style>`;
 }
 
+/* An engine module as a script: its exports become the members of one constant, e.g. `const Engine = {...}`.
+   The module has no imports, so stripping its single export list is all it takes. */
+export function inlineModule(path, name) {
+  const text = readFileSync(join(ROOT, path), "utf8"), list = /^export \{([^}]*)\};?\s*$/m;
+  if (!list.test(text) || /^\s*(import|export (?!\{))/m.test(text)) throw new Error(`${path}: expected no imports and one export list`);
+  return `const ${name} = (() => {\n${text.replace(list, "return {$1};")}\n})();`;
+}
+/* The part of venue.json the reservation engine reads: no drawing. */
+export const engineVenue = v => ({ id: v.id, hours: v.hours, sections: v.sections, combinations: v.combinations ?? [],
+  tables: v.tables.map(({ id, chairs, extraChairs, minGuests, maxGuests }) => ({ id, chairs, extraChairs, minGuests, maxGuests })) });
+
 export function buildPages(venue) {
   const fonts = fontsStyle(), layout = js(legacyLayout(venue)), seats = js(legacySeats(venue));
   const floor = fill(src("floor/floor.html"), { "<!--FONTS-->": fonts, "__LAYOUT__": layout, "__SEATS__": seats, "__END_TO_WALL__": js(legacyEndToWall(venue)) });
-  const core = fill(src("reservations/core.js"), { "__LAYOUT__": layout, "__SEATS__": seats });
+  const core = fill(src("reservations/core.js"), { "__LAYOUT__": layout, "__VENUE__": js(engineVenue(venue)), "__ENGINE__": inlineModule("src/engine/engine.mjs", "Engine") });
   const reservations = `<!DOCTYPE html>
 <html lang="en">
 <head>

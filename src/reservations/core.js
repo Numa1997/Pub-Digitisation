@@ -4,15 +4,17 @@
    the demo log and a minimal plan renderer.
    ====================================================================== */
 const LAYOUT = __LAYOUT__;
-const DELTA=15, OPEN=11*60, S=56;                 // 15-min slots, 11:00 → 01:00 (tunable)
-const CAP={table:4, round:4, stool:1};            // TOY seat counts, not confirmed
-/* Real seat counts given by the user (Nov 2026): table → [seats, extra chairs that can be added].
-   Tables not listed here (bar stools 100–190, outside 11–84) keep the toy count above. */
-const SEATS=__SEATS__;   /* [chairs, extra chairs] per table, from venue.json (build: tools/legacy.mjs) */
+/* the reservation engine (src/engine/engine.mjs) and the part of venue.json it reads */
+__ENGINE__
+const VENUE = __VENUE__;
+const EM = Engine.model(VENUE);
+const DELTA=EM.slotMinutes, OPEN=EM.open, S=EM.S;  // slots from venue.json hours
+/* T: the tables drawn on the plan (index i). The engine indexes every table of the venue (index t). */
 const T=LAYOUT.tables, N=T.length, idx=Object.fromEntries(T.map((t,i)=>[t.id,i]));
-const cap=T.map(t=>SEATS[t.id]?SEATS[t.id][0]:CAP[t.kind]);          // c: regular seats
-const ext=T.map(t=>SEATS[t.id]?SEATS[t.id][1]:0);                    // e: extra chairs
-const capX=cap.map((c,i)=>c+ext[i]);                                  // c + e: most a table can hold
+const tOf=T.map(t=>EM.index[t.id]);
+const cap=tOf.map(t=>EM.c[t]);                    // c: regular seats (0 while not given)
+const ext=tOf.map(t=>EM.e[t]);                    // e: extra chairs
+const capX=tOf.map(t=>EM.maxGuests[t]);           // most guests a table takes alone: c + e unless the venue sets less
 const ZONES=LAYOUT.zones, zoneName=Object.fromEntries(ZONES.map(z=>[z.id,z.name]));
 const hm=s=>{const m=(OPEN+s*DELTA)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");};
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -33,47 +35,19 @@ const ridOf=e=>e.type==="move"?e.to.rid:e.p.rid;
 function append(e){LOG.push({...e,at:new Date().toISOString()});save();}
 
 /* ---- state = partial sum of the log ---- */
-function fold(k){const live=new Map();
-  for(const e of LOG.slice(0,k)){ if(e.type==="book") live.set(e.p.rid,e.p); if(e.type==="cancel") live.delete(e.p.rid); if(e.type==="move") live.set(e.to.rid,e.to); }
-  return live;}
-/* ---- occupancy tensor O[t][s] = Σ_r u_r[t] v_r[s] for one date ---- */
+const fold=k=>Engine.fold(LOG,k);
+/* ---- occupancy O[t][s] for one date, as rows of the drawn tables, with who holds each cell ---- */
 function occupancy(live,date){
-  const O=Array.from({length:N},()=>new Int16Array(S)), who=Array.from({length:N},()=>new Array(S).fill(null));
+  const F=Engine.occupancy(EM,live,date), O=tOf.map(t=>F.subarray(t*S,(t+1)*S)), who=Array.from({length:N},()=>new Array(S).fill(null));
   for(const p of live.values()){ if(p.date!==date) continue;
-    for(const id of p.tables){const t=idx[id]; for(let s=p.start;s<p.start+p.len&&s<S;s++){O[t][s]++;who[t][s]=p;}}}
+    for(const id of p.tables){const i=idx[id]; if(i===undefined) continue; for(let s=Math.max(0,p.start);s<p.start+p.len&&s<S;s++) who[i][s]=p;}}
   return {O,who};}
-/* ---- the law: uᵀ O v = 0 ---- */
-function overlap(live,p,ignore){const out=[];
-  for(const q of live.values()){ if(q.rid===ignore||q.date!==p.date) continue;
-    const common=q.tables.filter(id=>p.tables.includes(id)); if(!common.length) continue;
-    const a=Math.max(p.start,q.start), b=Math.min(p.start+p.len,q.start+q.len); if(a<b) out.push({q,common,from:a,to:b}); }
-  return out;}
-/* ---- contractions of O ---- */
-function covers(live,date){const r=new Array(S).fill(0);for(const p of live.values()) if(p.date===date) for(let s=p.start;s<p.start+p.len&&s<S;s++) r[s]+=p.n;return r;}
-function zoneLoad(live,date){            // Z×S matrix: share of a zone's tables occupied in each slot
-  const {O}=occupancy(live,date), M={};
-  for(const z of ZONES){const ids=T.map((t,i)=>t.zone===z.id?i:-1).filter(i=>i>=0);
-    M[z.id]=Array.from({length:S},(_,s)=>ids.reduce((a,i)=>a+(O[i][s]>0),0)/ids.length);}
-  return M;}
-/* ---- suggestion: min waste c·u − n  s.t. uᵀOw = 0, c·u ≥ n ---- */
-function fits(live,date,start,len,n,ignore){
-  const {O,who}=occupancy(live,date);
-  const free=t=>{for(let s=start;s<start+len&&s<S;s++) if(O[t][s]&&who[t][s].rid!==ignore) return false;return true;};
-  const out=[];
-  // an extra chair costs half a wasted seat, so a table that fits without one is preferred
-  for(let t=0;t<N;t++) if(capX[t]>=n&&free(t)) out.push({ids:[T[t].id],waste:cap[t]>=n?cap[t]-n:.5*(n-cap[t])});
-  if(!out.length) for(let a=0;a<N;a++) for(let b=a+1;b<N;b++){
-    if(T[a].zone!==T[b].zone||T[a].kind==="stool"||T[b].kind==="stool") continue;
-    if(Math.hypot(T[a].cx-T[b].cx,T[a].cy-T[b].cy)>62) continue;
-    const cc=cap[a]+cap[b]; if(capX[a]+capX[b]>=n&&free(a)&&free(b)) out.push({ids:[T[a].id,T[b].id],waste:cc>=n?cc-n:.5*(n-cc)}); }
-  const outside=x=>T[idx[x.ids[0]]].zone==="outside"?1:0;
-  out.sort((x,y)=>x.waste-y.waste||outside(x)-outside(y)||(+x.ids[0])-(+y.ids[0]));
-  return out;}
-function undoLast(){const e=LOG[LOG.length-1]; if(!e) return false; const L=fold(LOG.length); let inv=null;
-  if(e.type==="book") inv={type:"cancel",p:e.p};
-  if(e.type==="cancel"&&!overlap(L,e.p,null).length) inv={type:"book",p:e.p};
-  if(e.type==="move"&&!overlap(L,e.from,e.to.rid).length) inv={type:"move",from:e.to,to:e.from};
-  if(inv){append(inv);return true;} return false;}
+/* ---- suggestions from the engine: {ids, waste, extraChairs}, best first ---- */
+const fits=(live,date,start,len,n,ignore)=>Engine.suggest(EM,live,{date,start,len,n,ignore}).filter(x=>x.ids.every(id=>idx[id]!==undefined));
+/* undo appends the inverse event, if the law allows the state it brings back */
+function undoLast(){const e=LOG[LOG.length-1]; if(!e) return false; const inv=Engine.inverse(e), p=Engine.added(inv);
+  if(p&&!Engine.law(EM,fold(LOG.length),p).ok) return false;
+  append(inv); return true;}
 
 /* ---- demo log ---- */
 function demo(){
@@ -85,7 +59,7 @@ function demo(){
     ev("book",{p:P("d3","O'Brien",8,d0,["540"],32,10)}), ev("book",{p:P("d4","Weber",3,d0,["470"],26,8)}),
     ev("book",{p:P("d5","Kelly",2,d0,["150","140"],34,6)}),
     ev("move",{from:P("d2","Schneider",2,d0,["320"],30,6),to:P("d2","Schneider",2,d0,["330"],32,6)}),
-    ev("book",{p:P("d6","Fischer",4,d0,["13"],24,8)}), ev("cancel",{p:P("d4","Weber",3,d0,["470"],26,8)}),
+    ev("book",{p:P("d6","Fischer",4,d0,["610"],24,8)}), ev("cancel",{p:P("d4","Weber",3,d0,["470"],26,8)}),
     ev("book",{p:P("d7","Byrne",6,d1,["280","290"],30,8)}), ev("book",{p:P("d8","Hoffmann",4,d0,["300"],36,8)}),
     ev("book",{p:P("d9","Walsh",2,d0,["220"],34,6)}), ev("book",{p:P("d10","Becker",4,d0,["680"],30,8)}),
     ev("book",{p:P("d11","Doyle",5,d1,["630","640"],34,10)}), ev("book",{p:P("d12","Klein",2,d2,["440"],32,6)}),
@@ -121,13 +95,24 @@ function drawPlan(svg,opts={}){
 }
 
 /* ---- shared actions used by every template ---- */
+/* the law from the engine, in words; the first reason is the one shown */
+const REASON={
+  "no-table":()=>"Choose a table.",
+  "unknown-table":r=>`There is no table ${r.table}.`,
+  "table-twice":()=>"A table is chosen twice.",
+  "seats-unknown":r=>`Table ${r.table} has no seat count yet.`,
+  "not-combinable":r=>`Tables ${r.tables.join(" + ")} are not a combination listed for this venue.`,
+  "no-guests":()=>"Add the number of guests.",
+  "too-few":r=>`These tables take ${r.min} guests at least; this party is ${r.n}.`,
+  "too-many":r=>`${r.chairs} ${r.chairs===1?"seat":"seats"}${r.extra?` and ${r.extra} extra`:""} for ${r.n} guests. Add a table.`,
+  "outside-hours":()=>"The time is outside opening hours.",
+  "taken":r=>{const c=r.clashes[0];return `Table ${c.tables.join("+")} is taken by ${c.by.name}, ${hm(c.from)}–${hm(c.to)}.`;},
+};
 function validate(L,D){
-  const seats=D.tables.reduce((a,id)=>a+cap[idx[id]],0), clash=D.tables.length?overlap(L,D,D.rid):[];
-  if(!D.tables.length) return {ok:false,msg:"Choose a table."};
-  if(clash.length) return {ok:false,bad:true,msg:`Table ${clash[0].common.join("+")} is taken by ${clash[0].q.name}, ${hm(clash[0].from)}–${hm(clash[0].to)}.`};
-  if(seats<D.n) return {ok:false,bad:true,msg:`${seats} ${seats===1?"seat":"seats"} for ${D.n} guests. Add a table.`};
+  const v=Engine.law(EM,L,D);
+  if(!v.ok){const r=v.reasons[0];return {ok:false,bad:r.code!=="no-table"&&r.code!=="no-guests",msg:REASON[r.code](r),reasons:v.reasons};}
   if(!String(D.name||"").trim()) return {ok:false,msg:"Add a name."};
-  return {ok:true,msg:""};
+  return {ok:true,msg:"",extraChairs:v.extraChairs};
 }
 function commit(D){                       // book (new) or move (existing); returns the stored reservation or null
   const L=fold(LOG.length);

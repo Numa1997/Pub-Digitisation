@@ -30,8 +30,19 @@ const OPEN_QUESTIONS = [
   { id: "small-rounds", question: "Are 520, 410, 260 and 670 small round two-seaters?", affects: ["520", "410", "260", "670"] },
   { id: "table-215", question: "Where does table 215 stand?", affects: ["215"] },
   { id: "retention", question: "How long are past bookings kept: deleted at the end of the visit, at the end of the day, or kept without names for counts?" },
+  { id: "combinations", question: "Which tables may be pushed together for one party, and how many guests does each such combination take at least and at most? Until answered, venue.json lists the pairs the old code allowed (same drawn room, neither drawn as a stool, centres at most 62 units apart).", affects: [] },
   { id: "sections", question: "Are the sections the hundreds (500s, 400s, 200s, 300s, 600s, Bar, Outside) rather than the drawn rooms, and do 270-290, 360-370 and 400 belong to their hundreds?", affects: ["270", "280", "290", "360", "370", "400"] },
 ];
+
+/* The combinations the old reservation code allowed by a fixed rule (core.js: same drawing zone, neither drawn
+   as a stool, centres at most 62 units apart). Written out as data, flagged as unconfirmed, so the engine
+   needs no distance rule and the user can edit the list. Tables without seat counts are left out. */
+const OLD_PAIR_MAX_DISTANCE = 62;
+function oldRuleCombinations(tables) {
+  const ok = tables.filter(t => t.pos && t.kind !== "stool" && t.chairs !== null);
+  return ok.flatMap((a, i) => ok.slice(i + 1).filter(b => a.zone === b.zone &&
+    Math.hypot(a.pos.x - b.pos.x, a.pos.y - b.pos.y) <= OLD_PAIR_MAX_DISTANCE).map(b => ({ tables: [a.id, b.id] })));
+}
 
 export function makeVenue(layout, seatText) {
   const { sections: seatSections, endChairWall } = parseSeatCounts(seatText);
@@ -59,12 +70,13 @@ export function makeVenue(layout, seatText) {
     hours: { open: "11:00", close: "01:00", slotMinutes: 15 },
     units: { length: "1 unit = 1 pixel of the photographed sketch", metresPerUnit: null, frame: m.frame },
     drawing: { viewBoxExpanded: m.viewBoxExpanded, viewBoxCollapsed: m.viewBoxCollapsed, sizes: m.sizes, notes: m.notes, ...d },
-    sections, tables,
+    sections, tables, combinations: oldRuleCombinations(tables),
     unconfirmed: [
       { path: "/name", note: "Placeholder; the pub's name was not given." },
       { path: "/hours", note: "11:00 to 01:00 in 15-minute slots, from the project instructions and core.js:7; not confirmed by the user." },
       { path: "/sections", note: "Hundreds grouping as written in the seat-count list of the project instructions; Bar and Outside are the drawn zones. See open question 'sections'." },
       { path: "/units/metresPerUnit", note: "The sketch is not to scale." },
+      { path: "/combinations", note: "Pairs the old code allowed by a distance rule, not given by the user. See open question 'combinations'." },
     ],
     openQuestions: OPEN_QUESTIONS,
   };

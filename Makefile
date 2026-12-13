@@ -1,9 +1,12 @@
-# make build: the three pages into dist/.  make check: every check (builds first).  make shots: screenshots into shots/.
-.PHONY: build check shots venue
+# make build: the three pages into dist/.  make check: unit tests, then every check (builds first).  make shots: screenshots into shots/.
+.PHONY: build check test shots venue
 build:
 	node tools/build.mjs
-check:
+check: test
 	node checks/run.mjs
+# Unit tests of the reservation engine (node --test).
+test:
+	node --test "test/*.test.mjs"
 shots: build
 	node checks/shots.mjs
 # Remake venues/pub/venue.json from source/ (overwrites edits made to it since).
