@@ -114,7 +114,9 @@ venues/pub/venue.json ──► tools/build.mjs ──► dist/floor.html       
 The pages are not one layout squeezed smaller. Each kind of screen gets its own arrangement:
 
 - **A desk or tablet** (wider than 760 px and taller than 500 px): the page scrolls with the browser's own
-  scroll, like a document. The header (date, views, options) stays at the top, and the map stays in view beside
+  scroll, like a document, wherever the pointer is. The floor plan is drawn at the full width in the shape of
+  the whole drawing, so no table is cut at its edge; what does not fit is below the fold, and the section
+  buttons stay at the top while the page scrolls. The header (date, views, options) stays at the top, and the map stays in view beside
   the list while the list scrolls past it. The list is in three groups, here now, coming, finished, and each
   group's heading stays under the header while its rows pass.
 - **A phone held upright** (760 px wide or less): no map. A map that small cannot be read, so the page leaves it
@@ -127,6 +129,7 @@ The pages are not one layout squeezed smaller. Each kind of screen gets its own 
 
 `app.html` follows the same rule: plan and bookings side by side when there is room (wider than 1000 px), the
 bookings alone with a "Floor plan" button below that; upright, that button asks to turn the phone first.
+The wheel anywhere on `app.html` moves the bookings, the part that runs long.
 
 ---
 
@@ -313,7 +316,7 @@ turned; a section tapped in the counts is the one the plan opens on once the pho
   counts and chairs.
 - **`DRAWN`**: every table on the plan, drawn, with its section.
 - **`bbox`**: the frame round a set of tables and their chairs, with a margin; each section's zoom uses it.
-- **`FRAME`**: the frames: the whole floor, and one per section with tables on the plan.
+- **`FRAME`**: the frames: the whole floor (the whole drawing, outside included, so no table is cut at the edge), and one per section with tables on the plan. A desk draws the plan in the shape of the whole floor's frame.
 - **`SIDEWAYS`**: what counts as a phone held sideways: a landscape screen at most 500 px tall, the same test as
   the compact layout of the page's style.
 - **`TIGHT`**: the section frames for a phone held sideways, with a margin just clear of the chairs
@@ -514,6 +517,10 @@ over them; on a phone the counts fold under "Present", and upright the plan asks
   Inside it, **`box`** writes one count in the header.
 - **`showMap`**: opens or closes the plan over the bookings (narrower screens); a class on the page, nothing redrawn.
 - **`sideBySide`**: true when plan and bookings stand side by side.
+- **`forward`**, **`WHEEL_LINE_PX`**: one scroll for the whole app, as on any page. The bookings are what runs
+  long, so the mouse wheel over the plan or the header moves them too. Ctrl (the browser's zoom), the plan opened
+  full screen and the plan's own totals list are left alone. A wheel that counts in lines (Firefox) is turned
+  into pixels at 16 px a line.
 
 ### `tools/build.mjs`
 
@@ -551,8 +558,8 @@ stays so that the origin of every value can be traced. Running it again overwrit
 
 ### `checks/run.mjs`
 
-Builds the pages and runs eleven checks: schema, import, totals in the data, page loads, chair overlaps, drawn
-chairs, totals on the page, options, table numbers on a phone held sideways, the law on random bookings, the law
+Builds the pages and runs twelve checks: schema, import, totals in the data, page loads, chair overlaps, drawn
+chairs, totals on the page, options, the mouse wheel on a desk, table numbers on a phone held sideways, the law on random bookings, the law
 with extra chairs. Give it another
 venue file to check that venue: `node checks/run.mjs path/to/venue.json`. The pub's pages go to `dist/`;
 another venue's go to `dist/check/<its id>/`, and the import check, which is about the pub's source files, is
@@ -575,6 +582,11 @@ skipped for it.
   measuring is in `checks/geometry.mjs`.
 - **`rect`**, **`tag`**, **`wallGap`**: a fixed body (bar, pier) as a rectangle, a chair's name in messages, and
   how far a shape is from the nearest wall face (negative when it crosses it).
+- **`WHEEL_STEPS`**, **`WHEEL_PX`**, **`WHEEL_GAP_MS`**, **`WHEEL_AT`**: the `scroll-wheel` check turns the
+  mouse wheel 25 notches of 300 px, over the left and over the right of each page at 1100 and 1440 px. The page
+  must move when there is more below, and its last item must come into view whole. Inside it, **`last`** finds
+  that item (on the plan the lowest table, inside the plan's frame; on the bookings the last booking row) and
+  **`inView`** tells whether a box lies wholly inside another.
 - **`READABLE_PX`**: the smallest table number allowed on the opening view of a phone held sideways, 17 px:
   Apple's default size for body text. The `floor-numbers` check measures every number not dimmed on
   `floor.html` and on the plan of `app.html` at 844 × 390 px, in the section each opens on and in every other

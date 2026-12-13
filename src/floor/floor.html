@@ -109,6 +109,19 @@ nav .back{display:none}
 }
 /* a narrow pane on a desk (app.html beside the bookings): smaller buttons, so the controls take two rows, not three */
 @media (max-width:700px) and (min-height:501px){ html.inapp nav button{padding:5px 11px;font-size:.92em} html.inapp nav{gap:5px 6px} html.inapp nav .rule{display:none} }
+/* a desk: the page is an ordinary document. The plan takes the full width at the shape of the whole drawing, so nothing
+   is cut at its edge; what does not fit under the header is below the fold, and the wheel scrolls the page there.
+   The section buttons stay at the top while the page scrolls; the table card and the totals stay in view. */
+@media (min-width:761px) and (min-height:501px){
+  html:not(.inapp),html:not(.inapp) body{height:auto}
+  html:not(.inapp) body{overflow:visible}
+  html:not(.inapp) #app{height:auto;display:block;padding-bottom:12px}
+  html:not(.inapp) nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1.5px solid transparent}
+  html:not(.inapp) main{aspect-ratio:var(--plan-ar)}
+  html:not(.inapp) #card{position:fixed;top:auto;bottom:24px;left:24px} html:not(.inapp) #card.right{left:auto;right:24px}
+  html:not(.inapp) #sheet{position:fixed;left:24px;bottom:24px}
+  html:not(.inapp) #sheet .box{max-height:calc(100dvh - 140px)}
+}
 @media (prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -185,7 +198,8 @@ function bbox(list, pad) {
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad;
   return [x0, y0, Math.max(...xs) + pad - x0, Math.max(...ys) + pad - y0];
 }
-const FRAME = { all: (VENUE.drawing.viewBoxCollapsed ?? VENUE.drawing.viewBoxExpanded).slice() };
+const FRAME = { all: VENUE.drawing.viewBoxExpanded.slice() };   // the whole drawing, so no table is cut at the edge of the plan
+document.documentElement.style.setProperty("--plan-ar", `${FRAME.all[2]} / ${FRAME.all[3]}`);   // a desk draws the plan at this shape
 const TIGHT = {};      // the section frames for a phone held sideways
 SECTIONS.forEach(s => { const list = DRAWN.filter(x => x.section === s); if (!list.length) return;
   const b = bbox(list, V.framePad * F.chair.pitch); FRAME[s.id] = b; TIGHT[s.id] = bbox(list, V.framePadSideways * F.chair.pitch);

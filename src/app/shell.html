@@ -130,6 +130,7 @@ F.srcdoc = withClass(PAGES.floor, "inapp"); R.srcdoc = withClass(PAGES.res, "emb
 /* the plan over the bookings (narrower screens): a class on the body, nothing redrawn */
 function showMap(on) { document.body.classList.toggle("map", on); $("mapBtn").textContent = on ? "Bookings" : "Floor plan"; }
 const sideBySide = () => matchMedia(SIDE_BY_SIDE).matches;
+const WHEEL_LINE_PX = 16;   // one wheel "line" (deltaMode 1, Firefox) in pixels
 
 Promise.all([fw, rw]).then(([f, r]) => {
   floor = f; res = r; barSection = floor.FLOOR.venue.sections.find(s => s.bar)?.id ?? null;
@@ -138,6 +139,11 @@ Promise.all([fw, rw]).then(([f, r]) => {
   res.addEventListener("res:state", e => paint(e.detail));
   res.addEventListener("res:map", () => { if (!sideBySide()) showMap(true); });   // a table is being chosen: show the plan
   floor.addEventListener("floor:back", () => showMap(false));
+  /* one scroll for the whole app, as on any page: the bookings are what runs long, so the wheel over the plan or the
+     header moves them too. Ctrl (browser zoom), the full-screen plan and the plan's own totals list are left alone. */
+  const forward = e => { if (e.ctrlKey || document.body.classList.contains("map") || e.target.closest?.("#sheet .box")) return;
+    res.scrollBy(0, e.deltaY * (e.deltaMode === 1 ? WHEEL_LINE_PX : e.deltaMode === 2 ? res.innerHeight : 1)); };
+  addEventListener("wheel", forward, { passive: true }); floor.addEventListener("wheel", forward, { passive: true });
   /* a table on the plan: as a tap on the bookings page's own map. The plan closes unless a table is still being chosen */
   floor.document.getElementById("plan").addEventListener("click", e => { const g = e.target.closest(".t"); if (!g) return;
     if (res.RES.tap(g.dataset.id) && !sideBySide() && !res.RES.state().picking) showMap(false); });
