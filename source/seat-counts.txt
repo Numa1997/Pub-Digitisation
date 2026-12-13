@@ -1,0 +1,13 @@
+# Seat counts as written in the project instructions (chairs + possible extra chairs).
+# Input of tools/make-venue.mjs. One section per line: "<section>: <table> <chairs>[+<extra>], ...".
+500s: 500 2+1, 510 4+1, 520 2+1, 530 2+1, 540 9+2, 550 6+2.
+400s: 400 2, 410 2+1, 420 2, 430 4+1, 440 2+1, 450 5, 470 5, 480 2+1, 490 4+1.
+200s: 200 2, 210 6, 215 4, 220 4, 230 4, 240 7+2, 250 4, 260 2, 270 2, 280 4, 290 4.
+300s: 300 4+1, 310 4+1, 320 3+1, 330 3+1, 340 5+1, 360 4, 370 4.
+600s: 600 2, 610 4, 620 4, 630 5, 640 6, 650 4, 660 4, 670 2, 680 4, 690 2.
+# Notes from the same place, kept here so the importer's flags can be traced:
+# On 450 and 470 the single chair on a short end goes on the end facing the wall, not the end facing
+# the bar. Table 215 is not yet on the plan. Bar stools 100-190 seat one each. Outside tables 11-84 and
+# the two tables 180 and 190 have no seat counts yet.
+# Machine-readable form of the first note:
+endChair wall: 450, 470.

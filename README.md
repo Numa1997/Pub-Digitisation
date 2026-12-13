@@ -1,0 +1,62 @@
+# Floor plan and reservations
+
+A floor plan and a table-reservation app for a pub or restaurant. Everything about one venue lives in one
+data file, `venues/<venue>/venue.json`; the build turns that file and the sources into three pages that
+each are one self-contained HTML file (CSS, JavaScript, data and fonts inside, so they open offline):
+
+- `floor.html`: the floor plan with every table, its chairs and its extra chairs.
+- `reservations.html`: the reservation app.
+- `app.html`: both together (for now as two tabs; a later step joins them into one screen).
+
+The first venue is the pub in `venues/pub/venue.json`.
+
+## Commands
+
+You need Node.js 22. Once: `npm ci` (and `npx playwright install chromium` if no Chromium is installed).
+
+| Command | What it does |
+|---|---|
+| `make build` | Builds `dist/floor.html`, `dist/reservations.html`, `dist/app.html` and `dist/index.html`. |
+| `make check` | Builds, then runs every check and prints one line per check. Exit code 1 on a new failure. |
+| `make shots` | Screenshots of every page at every check width, in `shots/`. |
+
+Another venue: `node tools/build.mjs path/to/venue.json out-dir`.
+
+## Where things are
+
+| Path | Contents |
+|---|---|
+| `venues/pub/venue.json` | The pub: drawing, tables, seats, sections, opening hours, flagged values and open questions. |
+| `schema/venue.schema.json` | The JSON Schema every venue file must satisfy. |
+| `src/floor/` | Source of the floor page. |
+| `src/reservations/` | Source of the reservation app: `core.js` (the engine) and `app.html` (the screens). |
+| `src/app/shell.html` | Source of the joined page. |
+| `src/shared/fonts/` | Instrument Serif and IBM Plex Sans (SIL Open Font License), embedded by the build. |
+| `tools/build.mjs` | The build. |
+| `tools/venue.mjs` | Reads and checks a venue file; totals per section and venue. |
+| `tools/legacy.mjs` | Temporary bridge that feeds venue.json to the older page code in the shapes it still expects. |
+| `tools/make-venue.mjs` | One-off importer that made the pub's venue.json from `source/`. |
+| `source/` | The original plan geometry (`floor-layout.json`) and seat-count list the pub's file was made from. |
+| `checks/run.mjs` | All checks. `checks/known-failures.json` lists the failures that exist today and which step fixes them. |
+| `.github/workflows/` | `check.yml` runs the checks on every pull request; `pages.yml` publishes `dist/` from `main`. |
+
+## The checks
+
+1. `schema`: venue.json satisfies the schema; every table is in exactly one section.
+2. `import`: the importer gives back the source plan unchanged.
+3. `totals-data`: totals per section add up to the venue total.
+4. `pages`: every page at 390, 844, 1100 and 1440 px wide: no console error, no sideways overflow, no network request.
+5. `floor-overlaps`: no chair on a wall, a table, the bar or another chair (benches against a wall excepted).
+6. `floor-chairs`: every drawn table shows exactly its chairs and extra chairs.
+7. `floor-totals`: the totals on the floor page equal the venue file, per section and in total.
+8. `law-random`: thousands of random bookings, moves and cancellations: no table double-booked (max of O is 1), every party fits its chairs plus extra chairs.
+9. `law-extra-chairs`: a party that needs the extra chairs of a free table is accepted.
+
+A failure listed in `checks/known-failures.json` shows as KNOWN and does not fail the run. Once it is
+fixed, the run fails until its entry is removed, so the list cannot go stale.
+
+## Values not yet confirmed
+
+`venue.json` keeps every value the user has not confirmed visibly flagged: `unconfirmed` lists them,
+`openQuestions` holds the questions, and tables carry `flags` (`seatsUnknown`, `notOnPlan`,
+`numberInferred`, `shapeUnconfirmed`). Booking data lives only in the browser (localStorage).

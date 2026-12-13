@@ -1,0 +1,28 @@
+{
+  "about": "Failures that exist today and belong to a later step. The checks report them as KNOWN. When one is fixed the checks fail until its entry is removed here.",
+  "failures": [
+    {"check":"floor-overlaps","key":"280 wall","owner":"floor engine","note":"Chairs too close to a wall or to each other; found by the step 0 audit (check_seat.py)."},
+    {"check":"floor-overlaps","key":"290 wall","owner":"floor engine","note":"Chairs too close to a wall or to each other; found by the step 0 audit (check_seat.py)."},
+    {"check":"floor-overlaps","key":"540x~550x","owner":"floor engine","note":"Chairs too close to a wall or to each other; found by the step 0 audit (check_seat.py)."},
+    {"check":"floor-totals","key":"200s sum","owner":"floor engine","note":"Table 215 has seats (4) but no place on the plan, so the page leaves it out of the 200s."},
+    {"check":"floor-totals","key":"header tables","owner":"floor engine","note":"The page header counts only drawn tables, so 215 is missing from the venue total."},
+    {"check":"floor-totals","key":"header chairs","owner":"floor engine","note":"The page header counts only drawn tables, so 215 is missing from the venue total."},
+    {"check":"law-extra-chairs","key":"refused 240","owner":"reservation engine","note":"validate() (src/reservations/core.js) counts c only; the law is c.u + e.u >= n."},
+    {"check":"law-extra-chairs","key":"refused 320","owner":"reservation engine","note":"validate() (src/reservations/core.js) counts c only; the law is c.u + e.u >= n."},
+    {"check":"law-extra-chairs","key":"refused 330","owner":"reservation engine","note":"validate() (src/reservations/core.js) counts c only; the law is c.u + e.u >= n."},
+    {"check":"law-extra-chairs","key":"refused 300","owner":"reservation engine","note":"validate() (src/reservations/core.js) counts c only; the law is c.u + e.u >= n."},
+    {"check":"law-extra-chairs","key":"refused 310","owner":"reservation engine","note":"validate() (src/reservations/core.js) counts c only; the law is c.u + e.u >= n."},
+    {"check":"law-extra-chairs","key":"refused 340","owner":"reservation engine","note":"validate() (src/reservations/core.js) counts c only; the law is c.u + e.u >= n."},
+    {"check":"law-extra-chairs","key":"refused 410","owner":"reservation engine","note":"validate() (src/reservations/core.js) counts c only; the law is c.u + e.u >= n."},
+    {"check":"law-extra-chairs","key":"refused 440","owner":"reservation engine","note":"validate() (src/reservations/core.js) counts c only; the law is c.u + e.u >= n."},
+    {"check":"law-extra-chairs","key":"refused 430","owner":"reservation engine","note":"validate() (src/reservations/core.js) counts c only; the law is c.u + e.u >= n."},
+    {"check":"law-extra-chairs","key":"refused 480","owner":"reservation engine","note":"validate() (src/reservations/core.js) counts c only; the law is c.u + e.u >= n."},
+    {"check":"law-extra-chairs","key":"refused 490","owner":"reservation engine","note":"validate() (src/reservations/core.js) counts c only; the law is c.u + e.u >= n."},
+    {"check":"law-extra-chairs","key":"refused 540","owner":"reservation engine","note":"validate() (src/reservations/core.js) counts c only; the law is c.u + e.u >= n."},
+    {"check":"law-extra-chairs","key":"refused 550","owner":"reservation engine","note":"validate() (src/reservations/core.js) counts c only; the law is c.u + e.u >= n."},
+    {"check":"law-extra-chairs","key":"refused 530","owner":"reservation engine","note":"validate() (src/reservations/core.js) counts c only; the law is c.u + e.u >= n."},
+    {"check":"law-extra-chairs","key":"refused 520","owner":"reservation engine","note":"validate() (src/reservations/core.js) counts c only; the law is c.u + e.u >= n."},
+    {"check":"law-extra-chairs","key":"refused 510","owner":"reservation engine","note":"validate() (src/reservations/core.js) counts c only; the law is c.u + e.u >= n."},
+    {"check":"law-extra-chairs","key":"refused 500","owner":"reservation engine","note":"validate() (src/reservations/core.js) counts c only; the law is c.u + e.u >= n."}
+  ]
+}
