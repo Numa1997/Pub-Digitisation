@@ -1,5 +1,7 @@
-# On every push to main: build, run the checks, and publish dist/ to GitHub Pages.
-# Needs once, in the repository: Settings > Pages > Source: GitHub Actions.
+# On every push to main: build and run the checks, then publish dist/ to GitHub Pages.
+# Publishing happens only while Pages is switched on (Settings > Pages > Source: GitHub Actions).
+# While it is off, the run still builds and checks, skips the publishing steps and ends green,
+# so no failure e-mail is sent. Once it is switched on, the next push publishes with no change here.
 name: pages
 on:
   push:
@@ -15,6 +17,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.pages.outputs.enabled }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,12 +28,27 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: make check
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - name: Is GitHub Pages switched on?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${{ github.repository }}/pages" --jq '.build_type' > build_type.txt 2>/dev/null \
+             && [ "$(cat build_type.txt)" = "workflow" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub Pages is not set to GitHub Actions; built and checked, publishing skipped."
+          fi
+      - if: steps.pages.outputs.enabled == 'true'
+        uses: actions/configure-pages@v5
+      - if: steps.pages.outputs.enabled == 'true'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: dist
   deploy:
     needs: build
+    if: needs.build.outputs.enabled == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
