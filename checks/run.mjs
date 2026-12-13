@@ -192,7 +192,7 @@ async function open(name, [w, h]) {
   for (const name of ["floor.html", "app.html"]) {
     const { ctx, page } = await open(name, WIDTHS[1]);
     let fr = page, choose;
-    if (name === "app.html") { await page.waitForFunction(() => window.APP); await page.click('#tabs [data-p="floor"]');
+    if (name === "app.html") { await page.waitForFunction(() => window.APP); await page.click("#mapBtn");   // the plan, full screen
       fr = await (await page.$("#floor")).contentFrame(); choose = id => page.evaluate(id => APP.res.RES.setSection(id, false), id); }
     else choose = id => page.evaluate(id => FLOOR.show(id), id);
     const start = await fr.evaluate(() => FLOOR.startFrame()), ids = await fr.evaluate(() => [...document.querySelectorAll("#nav [data-s]")].map(b => b.dataset.s).filter(s => s !== "all"));

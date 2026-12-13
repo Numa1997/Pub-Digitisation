@@ -49,11 +49,15 @@ const overflow = page => page.evaluate(t => { const d = document.documentElement
   const f = []; let steps = 0;
   for (const wh of WIDTHS) {
     const { ctx, page, errs } = await open(wh), at = `@${wh[0]}`;
+    /* a phone shows the views as a list to choose from and folds the options under "Options": use them as a person would */
+    const phone = await page.isVisible("#viewSel");
+    const view = v => phone ? page.selectOption("#viewSel", v) : page.click(`#views [data-v="${v}"]`);
+    if (phone) await page.click("#optBtn");
     for (const v of VIEWS) {
-      await page.click(`#views [data-v="${v}"]`); await page.waitForTimeout(SETTLE_MS); steps++;
+      await view(v); await page.waitForTimeout(SETTLE_MS); steps++;
       const o = await overflow(page); if (o) f.push({ key: `${v} ${at} overflow`, msg: `${v} ${at}: page ${o} px wide` });
     }
-    await page.click('#views [data-v="tables"]');
+    await view("tables");
     for (const k of ["chairs", "extra", "counts"]) { await page.click(`#show [data-show="${k}"]`); await page.click(`#show [data-show="${k}"]`); steps += 2; }
     const secs = await page.$$eval("#secSel option", os => os.map(o => o.value));
     for (const s of secs) { await page.selectOption("#secSel", s); await page.waitForTimeout(SETTLE_MS); steps++;

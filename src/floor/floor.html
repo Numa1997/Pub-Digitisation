@@ -68,8 +68,27 @@ svg{width:100%;height:100%;display:block;touch-action:manipulation}
   transition:opacity var(--rise) var(--ease) calc(var(--i) * var(--step) + var(--lead)),transform var(--rise) var(--ease) calc(var(--i) * var(--step) + var(--lead)),background var(--hover) var(--ease)}
 .key{position:absolute;bottom:10px;right:12px;display:flex;gap:12px;align-items:center;background:rgba(251,247,240,.92);border:1.5px solid var(--line);border-radius:10px;padding:5px 10px;font-size:.82em;color:var(--mut)}
 .key svg{width:16px;height:14px;display:inline;vertical-align:-2px;margin-right:4px}
-#turn{display:none;position:absolute;left:0;right:0;top:10px;text-align:center;color:var(--mut);font-size:.85em;pointer-events:none;transition:opacity var(--dur) var(--ease)}
-@media (orientation:portrait) and (max-width:600px){#turn{display:block} body.z #turn{opacity:0}}
+/* "turn your phone": upright, the plan would be too small to read, so the page shows the counts and asks to be turned */
+#turn{display:none}
+nav .back{display:none}
+@media (max-width:760px) and (min-height:501px){
+  html:not(.inapp) body{overflow:auto;-webkit-tap-highlight-color:transparent}
+  html:not(.inapp) #app{height:auto;min-height:100dvh;display:block;padding-bottom:24px}
+  html:not(.inapp) header{padding:18px 16px 4px;display:block} html:not(.inapp) header h1{font-size:2.2em} html:not(.inapp) #tot{display:block;margin-top:6px}
+  html:not(.inapp) nav{display:none}
+  html:not(.inapp) main{display:contents}
+  html:not(.inapp) main>svg,html:not(.inapp) .key,html:not(.inapp) #card{display:none}
+  html:not(.inapp) #turn{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:center;margin:16px 16px 0;padding:16px;background:var(--paper);border:1.5px solid var(--line);border-left:7px solid var(--green);border-radius:12px}
+  html:not(.inapp) #turn svg{grid-row:span 2;width:56px;height:56px}
+  html:not(.inapp) #turn .ph{transform-origin:28px 28px;animation:turnIn var(--dur) var(--ease) .4s both}
+  html:not(.inapp) #turn b{font:400 1.45em/1.15 "Instrument Serif",Georgia,serif}
+  html:not(.inapp) #turn span{color:var(--mut);font-size:.92em}
+  @keyframes turnIn{from{transform:rotate(0)}to{transform:rotate(-90deg)}}
+  html:not(.inapp) #sheet{position:static;width:auto;margin:16px 16px 0;grid-template-rows:1fr!important}
+  html:not(.inapp) #sheet .box{box-shadow:none;max-height:none;padding:6px 12px 12px}
+  html:not(.inapp) #sheet .row,html:not(.inapp) #sheet .all,html:not(.inapp) #sheet p{opacity:1;transform:none}
+  html:not(.inapp) #sheet td{padding:9px 6px} html:not(.inapp) #sheet td:first-child{font-size:1.4em}
+}
 @media (max-height:500px) and (orientation:landscape){
   #app{grid-template-rows:auto minmax(0,1fr);grid-template-columns:auto minmax(0,1fr);grid-template-areas:"h n" "m m"}
   header{grid-area:h;padding:6px 12px 4px;gap:10px;align-items:center;flex-wrap:nowrap;overflow:hidden}
@@ -84,6 +103,12 @@ svg{width:100%;height:100%;display:block;touch-action:manipulation}
 }
 @media (max-width:600px){header{padding:10px 12px 4px} header h1{font-size:1.7em} nav{padding:4px 12px 10px} main{margin:0 6px 6px}
   .key{bottom:6px;right:6px;font-size:.75em} #sheet{left:6px;bottom:6px;width:calc(100% - 12px);font-size:.9em}}
+@media (max-height:500px) and (orientation:landscape){
+  html.inapp nav .back{display:inline-block;background:var(--wood);border-color:var(--wood);color:#fff}
+  html.inapp nav .rule{display:none} html.inapp nav{gap:3px} html.inapp nav button{padding:2px 7px}
+}
+/* a narrow pane on a desk (app.html beside the bookings): smaller buttons, so the controls take two rows, not three */
+@media (max-width:700px) and (min-height:501px){ html.inapp nav button{padding:5px 11px;font-size:.92em} html.inapp nav{gap:5px 6px} html.inapp nav .rule{display:none} }
 @media (prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -91,7 +116,8 @@ svg{width:100%;height:100%;display:block;touch-action:manipulation}
 <div id="app">
   <header><h1 id="title">Floor plan</h1><span id="tot"></span></header>
   <nav id="nav" aria-label="Sections and options"></nav>
-  <main><div id="turn">Turn your phone sideways to see the whole floor larger.</div>
+  <main><div id="turn"><svg viewBox="0 0 56 56" aria-hidden="true"><g class="ph"><rect x="17" y="5" width="22" height="46" rx="5" fill="#fbf7f0" stroke="#5a3a22" stroke-width="2.4"/><rect x="21" y="11" width="14" height="31" rx="1.5" fill="#d7e6dc"/><circle cx="28" cy="46.5" r="1.8" fill="#5a3a22"/></g></svg>
+    <b>Turn your phone sideways to see the plan</b><span>It opens on one section, large enough to read every table number. Tap a section below to choose which.</span></div>
     <svg id="plan" class="fp" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Floor plan">
     </svg>
     <div class="key"><span><svg viewBox="0 0 16 14"><rect x="2" y="3" width="12" height="9" rx="2.5" fill="#1f5a3d"/><line x1="3" y1="2.5" x2="13" y2="2.5" stroke="#143f2a" stroke-width="2.4" stroke-linecap="round"/></svg>Chair</span>
@@ -193,7 +219,7 @@ svg.setAttribute("viewBox", cur.join(" "));
 const nav = document.getElementById("nav"), card = document.getElementById("card"), cardT = document.getElementById("cardT"), sheet = document.getElementById("sheet");
 document.getElementById("title").textContent = "Floor plan";
 document.title = `${VENUE.name}: floor plan`;
-nav.innerHTML = [`<button data-s="all">Whole floor</button>`, ...SECTIONS.filter(s => FRAME[s.id]).map(s => `<button data-s="${s.id}">${s.name}</button>`),
+nav.innerHTML = [`<button class="back" data-back aria-label="Back to the bookings">List</button>`, `<button data-s="all">Whole floor</button>`, ...SECTIONS.filter(s => FRAME[s.id]).map(s => `<button data-s="${s.id}">${s.name}</button>`),
   `<span class="rule" aria-hidden="true"></span>`, ...OPTIONS.map(o => `<button class="opt" data-o="${o.id}" aria-pressed="true">${o.label}</button>`),
   `<button data-t="totals" aria-pressed="false" aria-controls="sheet">Totals</button>`].join("");
 let current = "all", picked = null;
@@ -232,14 +258,16 @@ function pick(x) {
 nav.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.s) { pick(null); show(b.dataset.s); }
   else if (b.dataset.o) setOption(b.dataset.o, b.getAttribute("aria-pressed") !== "true");
-  else if (b.dataset.t) setTotals(!sheet.classList.contains("open")); });
+  else if (b.dataset.t) setTotals(!sheet.classList.contains("open"));
+  else if ("back" in b.dataset) dispatchEvent(new CustomEvent("floor:back")); });   // app.html closes the full-screen plan
 rowsEl.addEventListener("click", e => { const r = e.target.closest("tr.row"); if (r && FRAME[r.dataset.sec]) { pick(null); show(r.dataset.sec); } });
 hits.addEventListener("click", e => { const h = e.target.closest(".hit"); if (h) show(h.dataset.s); });
 tg.addEventListener("click", e => { const gg = e.target.closest(".t"); if (gg) pick(byG.get(gg)); });
 tg.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { const gg = e.target.closest(".t"); if (gg) { e.preventDefault(); pick(byG.get(gg)); } } });
 document.getElementById("cardX").onclick = () => pick(null);
 addEventListener("keydown", e => { if (e.key === "Escape") { pick(null); show("all"); } });
-matchMedia(SIDEWAYS).addEventListener("change", () => fly(frameOf(current)));   // turning the phone keeps the view, reframed
+matchMedia(SIDEWAYS).addEventListener("change", e => {   // turning the phone keeps the view, reframed;
+  if (e.matches && current === "all") show(startFrame()); else fly(frameOf(current)); });   // turned from upright with no section chosen: the first one
 { const s0 = startFrame(); cur = frameOf(s0).slice(); svg.setAttribute("viewBox", cur.join(" ")); show(s0); }
 
 /* what the page drew and counted, for the checks and for other pages */
