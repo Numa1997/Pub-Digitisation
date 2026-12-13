@@ -57,6 +57,14 @@ iframe{width:100%;height:100%;border:0;background:var(--bg);display:block}
 }
 @media (max-width:640px){ h1{font-size:20px} .sec{min-width:44px;padding:2px 6px} .sec b{font-size:19px} }
 @media (max-height:500px){ header{padding:4px 10px} h1{font-size:18px} .sec{padding:1px 6px} .sec b{font-size:18px} }
+/* a phone held sideways: one header row, so the plan below gets the height its table numbers need
+   (the title is in the browser tab and in each pane's own header) */
+@media (max-height:500px) and (orientation:landscape){
+  h1{display:none} header{flex-wrap:nowrap;gap:8px} #now{order:0;flex:1 1 auto;margin-left:0;flex-wrap:nowrap;gap:4px}
+  #now .lab{font-size:11px} #now .lab b{font-size:16px}
+  .sec{flex-direction:row;align-items:baseline;gap:4px;min-width:0;padding:1px 6px} .sec span{font-size:10.5px} .sec b{font-size:16px}
+  nav#tabs button{padding:5px 9px;font-size:13px}
+}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -96,6 +104,8 @@ Promise.all([fw, rw]).then(([f, r]) => {
     if (res.RES.openTable(g.dataset.id) && innerWidth <= SPLIT_PX) tab("res"); });
   floor.document.getElementById("nav").addEventListener("click", e => { const b = e.target.closest("button[data-s]"); if (!b) return;
     shownSec = b.dataset.s === "all" ? null : b.dataset.s; res.RES.setSection(shownSec); });
+  /* a phone held sideways opens on the floor page's start section, in the list and on the plan alike */
+  const s0 = floor.FLOOR.startFrame(); if (s0 !== "all") res.RES.setSection(s0, false);   // not remembered: a wider screen next time opens as it did
   paint(res.RES.state());
   window.APP = { floor, res, state: () => last };   // for the checks
 });

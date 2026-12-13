@@ -22,6 +22,8 @@ const LAW_MIX = { cancel: .1, undo: .12, move: .3, combo: .4, every: 50, prefixS
 const LAW_STAY = 8;                    // slots a test party stays (fewer when the venue has fewer)
 const OVERFLOW_TOLERANCE_PX = 1;
 const OVERLAP_TOLERANCE = 0.05;        // plan units two drawn shapes may share (rounding of the drawn numbers)
+const READABLE_PX = 17;                // smallest table number on the opening view of a phone held sideways: Apple's default
+                                       // body text size (17 pt, about 17 CSS px), developer.apple.com/design/human-interface-guidelines/typography
 const BENCH_TOLERANCE = 0.5;           // plan units a bench cushion may press into a wall face
 const LOCAL = /^(file|data|blob|about):/;
 const CONTROLS = "button, select, input, nav a, .sec";   // what must be wholly in view on every page
@@ -180,6 +182,34 @@ async function open(name, [w, h]) {
   await ctx.close();
 }
 
+/* ---- 8b. table numbers readable on a phone held sideways, in every section ----
+   floor.html and app.html open on a section there; each section the user can choose is measured as shown:
+   the size on screen of every table number not dimmed, its font size in plan units times the plan's scale. */
+{
+  const f = [], seen = [];
+  const measure = fr => fr.evaluate(() => { const svg = document.getElementById("plan"), k = svg.getScreenCTM().a;
+    return [...svg.querySelectorAll(".t:not(.off) .num")].map(t => ({ id: t.closest(".t").dataset.id, px: +t.getAttribute("font-size") * k })); });
+  for (const name of ["floor.html", "app.html"]) {
+    const { ctx, page } = await open(name, WIDTHS[1]);
+    let fr = page, choose;
+    if (name === "app.html") { await page.waitForFunction(() => window.APP); await page.click('#tabs [data-p="floor"]');
+      fr = await (await page.$("#floor")).contentFrame(); choose = id => page.evaluate(id => APP.res.RES.setSection(id, false), id); }
+    else choose = id => page.evaluate(id => FLOOR.show(id), id);
+    const start = await fr.evaluate(() => FLOOR.startFrame()), ids = await fr.evaluate(() => [...document.querySelectorAll("#nav [data-s]")].map(b => b.dataset.s).filter(s => s !== "all"));
+    if (start === "all" && ids.length) f.push({ key: `${name} opens on the whole floor`, msg: `${name} @${WIDTHS[1].join("x")} opens on the whole floor, not a section` });
+    const worst = [];
+    for (const id of [start, ...ids.filter(s => s !== start)]) {
+      if (id !== start) { await choose(id); } await page.waitForTimeout(SETTLE_MS);
+      const n = await measure(fr), small = n.filter(x => x.px < READABLE_PX), min = Math.min(...n.map(x => x.px));
+      worst.push(`${id} ${min.toFixed(1)}`);
+      if (small.length) f.push({ key: `${name} ${id} small numbers`, msg: `${name} @${WIDTHS[1].join("x")} section ${id}: ${small.length} of ${n.length} table numbers under ${READABLE_PX} px (smallest ${min.toFixed(1)} px, table ${small.sort((a, b) => a.px - b.px)[0].id})` });
+    }
+    seen.push(`${name} opens on ${start}; smallest per section ${worst.join(", ")} px`);
+    await ctx.close();
+  }
+  record("floor-numbers", `table numbers at ${WIDTHS[1].join(" x ")} px (phone sideways), every section, at least ${READABLE_PX} px: ${seen.join("; ")}`, f);
+}
+
 /* ---- 8-9. the law, driven through the reservation page ----
    Random bookings, moves, cancels and undos, with listed combinations and parties at and just past c + e, go
    through the page's own commit, cancelRes and undoLast. What is measured is computed here, apart from the engine:
@@ -250,7 +280,7 @@ await browser.close();
 report();
 
 function report() {
-  let known = []; try { known = readJSON(join(ROOT, "checks/known-failures.json")).failures; } catch { }
+  let known = []; try { known = readJSON(join(ROOT, "checks/known-failures.json")).failures.filter(k => !k.venue || k.venue === venue.id); } catch { }
   let bad = 0; const lines = [];
   for (const r of results) {
     const isKnown = x => known.find(k => k.check === r.check && k.key === x.key);

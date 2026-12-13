@@ -16,7 +16,9 @@ const DRAW = {
 /* sizes of the text on a table, shared by every page that draws the plan */
 const SIZES = {
   number: 0.65,        // table number height, in table widths
-  stoolNumber: 0.55,   // bar stool number height, in stool diameters
+  stoolNumber: 0.65,   // number height on a bar stool or small round table, in stool diameters: the largest that keeps
+                       // the widest three-digit number inside the circle (its ink is 1.22 x 0.74 of the height in
+                       // Instrument Serif, so 0.93 d / hypot(1.22, 0.74) = 0.65 d)
   count: 0.25,         // seat count height under the number, in table widths
   countGap: 0.28,      // distance from the table centre to the seat count line, in table widths
 };

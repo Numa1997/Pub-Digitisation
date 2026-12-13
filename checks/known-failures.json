@@ -1,5 +1,12 @@
 {
-  "about": "Failures that exist today and belong to a later step. The checks report them as KNOWN. When one is fixed the checks fail until its entry is removed here.",
+  "about": "Failures that exist today and belong to a later step or wait on a decision. The checks report them as KNOWN. When one is fixed the checks fail until its entry is removed here. An entry with a venue applies to that venue's run only.",
   "failures": [
+    {
+      "check": "floor-numbers",
+      "key": "app.html 200s small numbers",
+      "venue": "pub",
+      "owner": "decision for the user",
+      "note": "On app.html at 844 x 390 the guests-present header and the floor's own controls take two rows, so the 200s frame (371 x 201 units, set by its height) scales to 1.58 px per unit; table 260, a 15-unit small round table whose number already fills its circle (9.8 units), shows 15.5 px. floor.html alone shows it at 17.2 px. Reaching 17 px here needs one of those rows gone or 260 drawn larger."
+    }
   ]
 }
