@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "check": "node checks/run.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
     "shots": "node checks/shots.mjs"
   },
   "devDependencies": {

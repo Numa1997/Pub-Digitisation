@@ -105,6 +105,17 @@
       "minItems": 1,
       "items": { "$ref": "#/$defs/table" }
     },
+    "combinations": {
+      "type": "array",
+      "description": "Sets of tables that may be pushed together for one party. A party on two or more tables is allowed only on a set listed here.",
+      "items": { "type": "object", "required": ["tables"], "additionalProperties": false,
+        "properties": {
+          "tables": { "type": "array", "items": { "$ref": "#/$defs/tableId" }, "minItems": 2, "uniqueItems": true },
+          "minGuests": { "type": "integer", "minimum": 1, "description": "Smallest party for this combination; default 1." },
+          "maxGuests": { "type": "integer", "minimum": 1, "description": "Largest party; default the sum of chairs and extra chairs of its tables." },
+          "priority": { "type": "integer", "minimum": 0, "description": "Lower is offered first among otherwise equal suggestions." }
+        } }
+    },
     "unconfirmed": {
       "type": "array",
       "description": "Values that were taken from a source the user has not confirmed. path is a JSON Pointer into this file.",
@@ -147,6 +158,8 @@
         },
         "chairs": { "type": ["integer", "null"], "minimum": 0, "description": "c: regular seats; null while not given." },
         "extraChairs": { "type": ["integer", "null"], "minimum": 0, "description": "e: chairs that can be added; null while not given." },
+        "minGuests": { "type": "integer", "minimum": 1, "description": "Smallest party this table takes alone; default 1." },
+        "maxGuests": { "type": "integer", "minimum": 1, "description": "Largest party this table takes alone; default and upper bound c + e." },
         "endChair": { "enum": ["wall", "open"], "description": "Where a single chair on a short end goes: the end facing the wall, or the end with more room (default)." },
         "marked": { "type": "boolean", "description": "Shaded on the paper sketch; meaning not yet defined." },
         "flags": {

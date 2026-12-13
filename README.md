@@ -17,7 +17,8 @@ You need Node.js 22. Once: `npm ci` (and `npx playwright install chromium` if no
 | Command | What it does |
 |---|---|
 | `make build` | Builds `dist/floor.html`, `dist/reservations.html`, `dist/app.html` and `dist/index.html`. |
-| `make check` | Builds, then runs every check and prints one line per check. Exit code 1 on a new failure. |
+| `make check` | Runs the engine's unit tests, builds, then runs every check and prints one line per check. Exit code 1 on a new failure. |
+| `make test` | The reservation engine's unit tests alone (`node --test`). |
 | `make shots` | Screenshots of every page at every check width, in `shots/`. |
 
 Another venue: `node tools/build.mjs path/to/venue.json out-dir`.
@@ -29,7 +30,9 @@ Another venue: `node tools/build.mjs path/to/venue.json out-dir`.
 | `venues/pub/venue.json` | The pub: drawing, tables, seats, sections, opening hours, flagged values and open questions. |
 | `schema/venue.schema.json` | The JSON Schema every venue file must satisfy. |
 | `src/floor/` | Source of the floor page. |
-| `src/reservations/` | Source of the reservation app: `core.js` (the engine) and `app.html` (the screens). |
+| `src/engine/engine.mjs` | The reservation engine: occupancy O, the law, combinations, party-size limits, suggestions, guests present per section. Pure functions; the build inlines it as `Engine`. |
+| `test/` | Unit tests of the engine. |
+| `src/reservations/` | Source of the reservation app: `core.js` (page glue over the engine: storage, demo, plan drawing) and `app.html` (the screens). |
 | `src/app/shell.html` | Source of the joined page. |
 | `src/shared/fonts/` | Instrument Serif and IBM Plex Sans (SIL Open Font License), embedded by the build. |
 | `tools/build.mjs` | The build. |

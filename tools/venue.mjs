@@ -28,6 +28,11 @@ export function ruleErrors(venue) {
   const zones = new Set(venue.drawing.zones.map(z => z.id));
   venue.tables.filter(t => t.zone !== null && !zones.has(t.zone)).forEach(t => out.push(`table ${t.id}: zone ${t.zone} is not in drawing.zones`));
   venue.tables.filter(t => (t.pos === null) !== (t.zone === null)).forEach(t => out.push(`table ${t.id}: pos and zone must both be set or both be null`));
+  const combos = venue.combinations ?? [], key = x => [...x.tables].sort().join("+");
+  combos.forEach(x => x.tables.filter(id => !ids.includes(id)).forEach(id => out.push(`combination ${x.tables.join("+")} names table ${id}, which does not exist`)));
+  combos.map(key).filter((k, i, a) => a.indexOf(k) !== i).forEach(k => out.push(`combination ${k} is listed twice`));
+  combos.filter(x => x.minGuests && x.maxGuests && x.minGuests > x.maxGuests).forEach(x => out.push(`combination ${x.tables.join("+")}: minGuests > maxGuests`));
+  venue.tables.filter(t => t.minGuests && t.maxGuests && t.minGuests > t.maxGuests).forEach(t => out.push(`table ${t.id}: minGuests > maxGuests`));
   return out;
 }
 

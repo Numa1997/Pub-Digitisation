@@ -460,6 +460,32 @@
     },
     {"id":"215","kind":"table","zone":null,"pos":null,"chairs":4,"extraChairs":0,"marked":false,"flags":["notOnPlan","shapeUnconfirmed"]}
   ],
+  "combinations": [
+    {"tables":["210","200"]},
+    {"tables":["240","250"]},
+    {"tables":["270","280"]},
+    {"tables":["280","290"]},
+    {"tables":["290","320"]},
+    {"tables":["400","300"]},
+    {"tables":["320","330"]},
+    {"tables":["300","310"]},
+    {"tables":["310","340"]},
+    {"tables":["600","610"]},
+    {"tables":["610","620"]},
+    {"tables":["610","690"]},
+    {"tables":["620","630"]},
+    {"tables":["630","640"]},
+    {"tables":["640","650"]},
+    {"tables":["690","660"]},
+    {"tables":["420","440"]},
+    {"tables":["420","430"]},
+    {"tables":["440","430"]},
+    {"tables":["480","490"]},
+    {"tables":["540","530"]},
+    {"tables":["550","500"]},
+    {"tables":["530","510"]},
+    {"tables":["510","500"]}
+  ],
   "unconfirmed": [
     {"path":"/name","note":"Placeholder; the pub's name was not given."},
     {"path":"/hours","note":"11:00 to 01:00 in 15-minute slots, from the project instructions and core.js:7; not confirmed by the user."},
@@ -467,7 +493,8 @@
       "path": "/sections",
       "note": "Hundreds grouping as written in the seat-count list of the project instructions; Bar and Outside are the drawn zones. See open question 'sections'."
     },
-    {"path":"/units/metresPerUnit","note":"The sketch is not to scale."}
+    {"path":"/units/metresPerUnit","note":"The sketch is not to scale."},
+    {"path":"/combinations","note":"Pairs the old code allowed by a distance rule, not given by the user. See open question 'combinations'."}
   ],
   "openQuestions": [
     {
@@ -482,6 +509,11 @@
     {"id":"small-rounds","question":"Are 520, 410, 260 and 670 small round two-seaters?","affects":["520","410","260","670"]},
     {"id":"table-215","question":"Where does table 215 stand?","affects":["215"]},
     {"id":"retention","question":"How long are past bookings kept: deleted at the end of the visit, at the end of the day, or kept without names for counts?"},
+    {
+      "id": "combinations",
+      "question": "Which tables may be pushed together for one party, and how many guests does each such combination take at least and at most? Until answered, venue.json lists the pairs the old code allowed (same drawn room, neither drawn as a stool, centres at most 62 units apart).",
+      "affects": []
+    },
     {
       "id": "sections",
       "question": "Are the sections the hundreds (500s, 400s, 200s, 300s, 600s, Bar, Outside) rather than the drawn rooms, and do 270-290, 360-370 and 400 belong to their hundreds?",
