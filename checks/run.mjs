@@ -15,7 +15,9 @@ import { shapesOverlap, shapeSeg } from "./geometry.mjs";
 /* ---- tunable constants ---- */
 const WIDTHS = [[390, 844], [844, 390], [1100, 800], [1440, 900]];   // phone upright, phone sideways, tablet, desktop (px)
 const PAGES = ["floor.html", "reservations.html", "app.html"];
-const SETTLE_MS = 900;                 // time for a page to draw and finish its opening motion
+const SETTLE_MS = 900;
+const WHEEL_STEPS = 25, WHEEL_PX = 300, WHEEL_GAP_MS = 40;   // 25 notches of a mouse wheel, 300 px each: more than any page here is long
+const WHEEL_AT = [0.25, 0.75];          // where the pointer is, as a fraction of the width: over the plan and over the list in app.html                 // time for a page to draw and finish its opening motion
 const RANDOM_BOOKINGS = 3000;          // size of the random booking set for the law
 const RANDOM_SEED = 20261213;
 const LAW_MIX = { cancel: .1, undo: .12, move: .3, combo: .4, every: 50, prefixStep: 7 };   // shares of each step kind; how often a state is kept
@@ -180,6 +182,41 @@ async function open(name, [w, h]) {
     return out; });
   record("floor-options", "chairs, extra chairs, seat counts, section and totals toggle classes only; the plan keeps every element", opt.map(m => ({ key: m, msg: m })));
   await ctx.close();
+}
+
+/* ---- 8a. the wheel scrolls every page, like any web page, on a desk (1100 and 1440 px) ----
+   The mouse wheel is turned over the left and over the right of the page, from the top each time. Whatever the
+   pointer is over, the page (in app.html: the bookings, the part that runs long) must move when there is more below,
+   and the last thing on the page must come into view whole: on the floor plan the lowest table, inside the plan's
+   frame; on the bookings the last booking row. */
+{
+  const f = [], seen = [];
+  const last = () => {   // the last thing on the page, and whether it is wholly in view
+    const inView = (r, R) => r.top >= R.top - 1 && r.bottom <= R.bottom + 1 && r.left >= R.left - 1 && r.right <= R.right + 1;
+    const win = { top: 0, left: 0, bottom: innerHeight, right: innerWidth };
+    const svg = document.querySelector("#app > main > svg, main svg#plan");
+    if (window.FLOOR && svg) { const nums = [...svg.querySelectorAll(".t .num")].map(n => [n, n.getBoundingClientRect()]).sort((a, b) => b[1].bottom - a[1].bottom);
+      const [n, r] = nums[0], R = svg.getBoundingClientRect();
+      return { what: `table ${n.closest(".t").dataset.id}`, ok: inView(r, win) && inView(r, R), y: scrollY, more: document.documentElement.scrollHeight > innerHeight + 1 }; }
+    const rows = [...document.querySelectorAll("article.row")].filter(e => e.getClientRects().length), e = rows[rows.length - 1];
+    return { what: "the last booking row", ok: !!e && inView(e.getBoundingClientRect(), win), y: scrollY, more: document.documentElement.scrollHeight > innerHeight + 1 };
+  };
+  for (const name of PAGES) for (const wh of WIDTHS.slice(2)) {
+    const { ctx, page } = await open(name, wh), [w, h] = wh;
+    const target = name === "app.html" ? await (await page.$("#res")).contentFrame() : page;
+    for (const [side, x] of [["left", w * WHEEL_AT[0]], ["right", w * WHEEL_AT[1]]]) {
+      await target.evaluate(() => scrollTo(0, 0)); await page.mouse.move(x, h * 0.6);
+      const before = await target.evaluate(last);
+      for (let i = 0; i < WHEEL_STEPS; i++) { await page.mouse.wheel(0, WHEEL_PX); await page.waitForTimeout(WHEEL_GAP_MS); }
+      await page.waitForTimeout(SETTLE_MS);
+      const after = await target.evaluate(last), at = `${name} @${w}, wheel over the ${side}`;
+      if (before.more && after.y <= before.y) f.push({ key: `${name} ${w} ${side} still`, msg: `${at}: the page does not move (scroll ${before.y} -> ${after.y}) though there is more below` });
+      if (!after.ok) f.push({ key: `${name} ${w} ${side} last`, msg: `${at}: ${after.what} is not wholly in view after scrolling to the end` });
+      if (side === "right") seen.push(`${name} @${w} scrolls ${after.y} px`);
+    }
+    await ctx.close();
+  }
+  record("scroll-wheel", `the mouse wheel over the left and the right of each page at 1100 and 1440 px moves the page and brings its last item (lowest table, last booking) into view: ${seen.join(", ")}`, f);
 }
 
 /* ---- 8b. table numbers readable on a phone held sideways, in every section ----
