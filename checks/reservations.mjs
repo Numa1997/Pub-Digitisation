@@ -59,6 +59,7 @@ const overflow = page => page.evaluate(t => { const d = document.documentElement
     for (const s of secs) { await page.selectOption("#secSel", s); await page.waitForTimeout(SETTLE_MS); steps++;
       const o = await overflow(page); if (o) f.push({ key: `section ${s} ${at} overflow`, msg: `section ${s} ${at}: page ${o} px wide` }); }
     await page.selectOption("#secSel", "");
+    await page.evaluate(() => RES.setTime(Math.floor(S / 2)));   // a time with a slot before and after it, whatever the clock says
     await page.click("#totBtn"); await page.click("#tNext"); await page.click("#tPrev"); steps += 3;
     const o = await overflow(page); if (o) f.push({ key: `totals ${at} overflow`, msg: `totals open ${at}: page ${o} px wide` });
     errs.forEach(e => f.push({ key: `${at} error`, msg: `${at}: ${e}` }));
