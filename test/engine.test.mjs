@@ -32,6 +32,18 @@ test("time slots come from the venue's hours", () => {
   assert.equal(E.clockSlot(M, "19:30"), 34);
   assert.equal(E.clockSlot(M, "00:30"), 54);
   assert.equal(TM.S, 10);
+  assert.equal(E.clockSlot(M, "10:00"), -1);                   // closed: before opening
+  assert.equal(E.clockSlot(M, "02:00"), -1);                   // closed: after closing
+  assert.equal(E.clockSlot(TM, "23:30"), -1);
+});
+
+test("the working day: after midnight the evening keeps its date until closing", () => {
+  assert.deepEqual(E.businessDay(M, "2026-12-14", 30), { date: "2026-12-13", slot: 54 });        // 00:30 belongs to the 13th
+  assert.deepEqual(E.businessDay(M, "2026-12-14", 65), { date: "2026-12-14", slot: -1 });        // 01:05: closed, the new day
+  assert.deepEqual(E.businessDay(M, "2026-12-14", 11 * 60), { date: "2026-12-14", slot: 0 });
+  assert.deepEqual(E.businessDay(M, "2027-01-01", 10), { date: "2026-12-31", slot: 52 });       // 00:10, across a year
+  assert.deepEqual(E.businessDay(TM, "2026-12-14", 30), { date: "2026-12-14", slot: -1 });       // a venue that closes before midnight
+  assert.equal(E.shiftDate("2026-03-01", -1), "2026-02-28");
 });
 
 test("limits: c + e for one table, listed combinations only, unknown seats closed", () => {
@@ -75,6 +87,24 @@ test("the law refuses with a reason code", () => {
   assert.deepEqual(codes(P("x", 2, ["210"], 31, 8)), [], "a booking does not clash with itself when moved");
   assert.deepEqual(E.law(TM, new Map(), P("a", 3, ["4"], 0, 2)).reasons.map(r => r.code), ["too-few"]);
   assert.deepEqual(E.law(TM, new Map(), P("a", 8, ["4"], 0, 2)).reasons.map(r => r.code), ["too-many"]);
+});
+
+test("the law refuses a booking without a valid date", () => {
+  for (const date of [undefined, "", "13.12.2026", 20261213])
+    assert.ok(E.law(M, live(), { ...P("x", 2, ["500"]), date }).reasons.some(r => r.code === "no-date"), String(date));
+});
+
+test("audit names every stored booking that breaks the law, and nothing else", () => {
+  const ok = P("a", 2, ["500"]), big = P("b", 12, ["510"]), c1 = P("c", 4, ["210"], 30, 8), c2 = P("d", 4, ["210"], 34, 8);
+  assert.deepEqual(E.audit(M, live(ok)), []);
+  const bad = E.audit(M, live(ok, big, c1, c2)).map(x => x.p.rid).sort();
+  assert.deepEqual(bad, ["b", "c", "d"]);
+});
+
+test("a second book of a live rid changes nothing", () => {
+  const a = P("a", 2, ["500"]), b = { ...P("a", 4, ["510"]) };
+  const L = E.fold([{ type: "book", p: a }, { type: "book", p: b }]);
+  assert.equal(L.size, 1); assert.deepEqual(L.get("a"), a);
 });
 
 test("clashes name who holds the table and when", () => {

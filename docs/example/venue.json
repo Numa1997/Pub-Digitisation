@@ -28,7 +28,7 @@
   "sections": [
     {"id":"window","name":"Window","tables":["1","2","3"]},
     {"id":"back","name":"Back","tables":["4","5","6"]},
-    {"id":"bar","name":"Bar","tables":["21","22","23","24"]},
+    {"id":"bar","name":"Bar","bar":true,"tables":["21","22","23","24"]},
     {"id":"terrace","name":"Terrace","tables":["31","32"]}
   ],
   "tables": [

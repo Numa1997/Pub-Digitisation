@@ -14,9 +14,9 @@ const GUIDE = "docs/guide.md";
 const HOWTO = "docs/new-venue.md";
 const EXAMPLE = "docs/example/venue.json";
 /* the code the guide walks through; each needs its own section */
-const CODE_FILES = ["tools/venue.mjs", "src/engine/engine.mjs", "src/floor/engine.mjs", "src/floor/floor.html", "src/reservations/core.js",
+const CODE_FILES = ["tools/venue.mjs", "src/engine/engine.mjs", "src/floor/engine.mjs", "src/floor/draw.mjs", "src/floor/floor.html", "src/reservations/core.js",
   "src/reservations/app.html", "src/app/shell.html", "tools/build.mjs", "tools/legacy.mjs", "tools/make-venue.mjs",
-  "checks/run.mjs", "checks/reservations.mjs", "checks/shots.mjs", "checks/docs.mjs"];
+  "checks/run.mjs", "checks/geometry.mjs", "checks/reservations.mjs", "checks/shots.mjs", "checks/docs.mjs"];
 /* A function in the code: a function statement, or an arrow function assigned to a name that has no dot before it
    (so `el.onclick = () =>` is not a function of the file). */
 const DEFINITION = /(?<![.\w$])(?:function\s+([A-Za-z_$][\w$]*)\s*\(|([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*=>)/g;

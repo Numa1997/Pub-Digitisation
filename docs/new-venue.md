@@ -67,9 +67,8 @@ millimetres on paper, x to the right and y downwards.
 Advice (Inference): draw at about the pub's scale, where a chair is about 9 units wide, that is about 1 unit
 for 5 cm. The floor engine measures everything in chairs and works at any scale, but a few sizes on the pages
 are fixed in drawing units: the margin and the smallest zoom of the reservation map (`ZOOM_PAD` 40 and
-`ZOOM_MIN` 240 in `src/reservations/app.html`), the trim round the reservation map (30 units in `drawPlan`,
-`src/reservations/core.js`), and the thinnest wall line on the floor page (`src/floor/floor.html`). At a very
-different scale those would look wrong.
+`ZOOM_MIN` 240 in `src/reservations/app.html`) and the corner radii and thinnest wall line of the plan drawing
+(`DRAW` in `src/floor/draw.mjs`). At a very different scale those would look wrong.
 
 ## Step 4. The furniture sizes
 
@@ -131,10 +130,9 @@ corner.
 - `outsideArea`: a terrace or garden, drawn as a dashed area.
 - `steps`, `edges`, `grid`, `notes`: optional extras the pub's file carries; they can be left out.
 
-**Today the reservation page needs `outsideArea`, `piers` and `doors` to be present** (Fact: without them
-`reservations.html` and `app.html` stop with an error, `node checks/run.mjs` on a café without them reports
-"undefined is not iterable"; cause: `drawPlan` in `src/reservations/core.js`). The schema does not demand
-them. Until that is fixed, write `"piers": []` and `"doors": []`, and give an `outsideArea`.
+Only `rooms` and `walls` are needed. `bar`, `piers`, `doors`, `outsideArea` and a room's `name` and `label`
+may be left out; a part that is missing is not drawn (Fact: `make check` runs every page on
+`test/fixtures/minimal/venue.json`, which has none of them).
 
 ## Step 6. Tables
 
@@ -179,14 +177,15 @@ A table that is counted but not yet on the sketch gets `"zone": null, "pos": nul
 [
   { "id": "window", "name": "Window", "tables": ["1", "2", "3"] },
   { "id": "back", "name": "Back", "tables": ["4", "5", "6"] },
-  { "id": "bar", "name": "Bar", "tables": ["21", "22", "23", "24"] },
+  { "id": "bar", "name": "Bar", "bar": true, "tables": ["21", "22", "23", "24"] },
   { "id": "terrace", "name": "Terrace", "tables": ["31", "32"] }
 ]
 ```
 
 Every table must be in exactly one section; the check refuses a file where a table is in none or in two. That
-is what makes the totals add up: the seats of the sections always sum to the seats of the venue. The section
-with the id `bar` is counted as "at the bar" in the header of `app.html`.
+is what makes the totals add up: the seats of the sections always sum to the seats of the venue. A section
+marked `"bar": true` is counted as "at the bar" in the header of `app.html`; at most one section may carry it,
+and a venue with no bar leaves it out.
 
 ## Step 8. Combinations
 
@@ -226,8 +225,9 @@ The first line says whether the file is valid; when it is not, each problem is n
 file, for example `/tables/3 must have required property 'chairs'` or
 `table 22 is in 0 sections, must be in exactly 1`. The other lines open the pages at four screen widths, look
 for chairs that overlap a wall, a table or each other, compare the totals, and try the law on 3000 random
-bookings. Note that this command writes the built pages into `dist/`; run `make build` afterwards to put the
-pub's pages back.
+bookings. It writes the pages it tries into `dist/check/<venue id>/`, so the pub's pages in `dist/` stay as
+they are. `node checks/reservations.mjs venues/my-cafe/venue.json` then drives the reservation page and the
+joined page on the same venue like a person would.
 
 To build the three pages for the venue into a folder of their own:
 
@@ -238,18 +238,12 @@ node tools/build.mjs venues/my-cafe/venue.json out/my-cafe
 Each of `floor.html`, `reservations.html` and `app.html` in that folder is one file that opens in a browser
 with no network.
 
-The worked example is checked the same way by `make check` (`node checks/run.mjs docs/example/venue.json`), and
+The worked example is checked the same way by `make check` (both commands on `docs/example/venue.json`), and
 `node checks/docs.mjs` confirms that it passes the schema and that every JSON block on this page is valid JSON.
 
 ## Known gaps on another venue today
 
-These come from code written for the pub first; they are reported for fixing. Facts, each with its handle:
-
-- The reservation page needs `outsideArea`, `piers` and `doors` in the drawing (step 5; `drawPlan` in
-  `src/reservations/core.js`).
-- A fresh browser starts with invented demo bookings written for the pub's tables (`demo` in
-  `src/reservations/core.js`). On another venue they show in the list at tables that do not exist, and they
-  are not counted as present. Cancel them, or clear the site's stored data in the browser, before use.
-- The check `law-extra-chairs` books from slot 30 for 8 slots (`checks/run.mjs`), so it refuses every table of
-  a venue with fewer than 38 slots, such as 08:00 to 18:00 in 30-minute slots. The example uses 15-minute
-  slots (40 slots) and passes.
+None known. The three listed here before (the reservation plan needing `outsideArea`, `piers` and `doors`;
+demo bookings written for the pub's tables; the extra-chair check assuming at least 38 slots) are fixed, and
+`make check` runs every check on the worked example and on a three-table café with no optional drawing parts
+(`test/fixtures/minimal/venue.json`).

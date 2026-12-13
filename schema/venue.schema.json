@@ -116,7 +116,8 @@
       "description": "Sections the staff talk about. Every table belongs to exactly one section; totals per section add up to the venue total.",
       "items": { "type": "object", "required": ["id", "name", "tables"], "additionalProperties": false,
         "properties": { "id": { "$ref": "#/$defs/slug" }, "name": { "type": "string" },
-          "tables": { "type": "array", "items": { "$ref": "#/$defs/tableId" }, "uniqueItems": true } } }
+          "tables": { "type": "array", "items": { "$ref": "#/$defs/tableId" }, "uniqueItems": true },
+          "bar": { "type": "boolean", "description": "true for the section that is the bar counter: app.html counts its guests as 'at the bar'. At most one section has it." } } }
     },
     "tables": {
       "type": "array",

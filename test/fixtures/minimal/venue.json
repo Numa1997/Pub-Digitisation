@@ -1,0 +1,180 @@
+{
+ "$schema": "../../../schema/venue.schema.json",
+ "schemaVersion": 1,
+ "id": "cafe",
+ "name": "Minimal test café",
+ "hours": {
+  "open": "17:00",
+  "close": "23:00",
+  "slotMinutes": 30
+ },
+ "units": {
+  "length": "1 unit = 1 pixel of the photographed sketch",
+  "metresPerUnit": null,
+  "frame": "1 unit = 1 pixel of the photographed sketch; x right, y down; not to scale"
+ },
+ "drawing": {
+  "viewBoxExpanded": [
+   0,
+   0,
+   400,
+   300
+  ],
+  "viewBoxCollapsed": [
+   0,
+   0,
+   400,
+   300
+  ],
+  "sizes": {
+   "table": {
+    "long": 36,
+    "short": 24
+   },
+   "round": {
+    "d": 26
+   },
+   "stool": {
+    "d": 16
+   }
+  },
+  "furniture": {
+   "table": {
+    "long": 30,
+    "short": 20
+   },
+   "round": {
+    "d": 22
+   },
+   "stool": {
+    "d": 15
+   },
+   "chair": {
+    "w": 9,
+    "d": 7.5,
+    "gap": 1.8,
+    "pitch": 12.5
+   },
+   "bench": {
+    "d": 6.5,
+    "gap": 1.2
+   },
+   "wallSide": "bench"
+  },
+  "zones": [
+   {
+    "id": "room",
+    "name": "Room"
+   }
+  ],
+  "rooms": [
+   {
+    "id": "room",
+    "name": "Room",
+    "service": false,
+    "points": [
+     [
+      20,
+      20
+     ],
+     [
+      380,
+      20
+     ],
+     [
+      380,
+      280
+     ],
+     [
+      20,
+      280
+     ]
+    ]
+   }
+  ],
+  "walls": [
+   {
+    "t": 6,
+    "pts": [
+     [
+      20,
+      20
+     ],
+     [
+      380,
+      20
+     ],
+     [
+      380,
+      280
+     ],
+     [
+      20,
+      280
+     ],
+     [
+      20,
+      20
+     ]
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "id": "main",
+   "name": "Main",
+   "tables": [
+    "A",
+    "B",
+    "C"
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "id": "A",
+   "kind": "table",
+   "zone": "room",
+   "pos": {
+    "x": 120,
+    "y": 100,
+    "rot": 0
+   },
+   "chairs": 4,
+   "extraChairs": 1
+  },
+  {
+   "id": "B",
+   "kind": "round",
+   "zone": "room",
+   "pos": {
+    "x": 260,
+    "y": 100,
+    "rot": 0
+   },
+   "chairs": 2,
+   "extraChairs": 0
+  },
+  {
+   "id": "C",
+   "kind": "table",
+   "zone": "room",
+   "pos": {
+    "x": 190,
+    "y": 210,
+    "rot": 90
+   },
+   "chairs": 6,
+   "extraChairs": 2
+  }
+ ],
+ "combinations": [
+  {
+   "tables": [
+    "A",
+    "B"
+   ]
+  }
+ ]
+}

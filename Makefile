@@ -2,12 +2,16 @@
 .PHONY: build check test shots venue
 build:
 	node tools/build.mjs
-# The docs and the worked example of docs/new-venue.md come first: the last run leaves the pub's pages in dist/.
+# The pub's pages go to dist/; every other venue builds into dist/check/<id>/, so the order does not matter.
+# The worked example of docs/new-venue.md and test/fixtures/minimal (no optional drawing parts) prove nothing is the pub's.
 check: test
 	node checks/docs.mjs
-	node checks/run.mjs docs/example/venue.json
 	node checks/run.mjs
 	node checks/reservations.mjs
+	node checks/run.mjs docs/example/venue.json
+	node checks/reservations.mjs docs/example/venue.json
+	node checks/run.mjs test/fixtures/minimal/venue.json
+	node checks/reservations.mjs test/fixtures/minimal/venue.json
 # Unit tests of the reservation engine (node --test).
 test:
 	node --test "test/*.test.mjs"

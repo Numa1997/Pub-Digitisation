@@ -65,7 +65,7 @@ export function makeVenue(layout, seatText) {
   const tables = [...layout.tables.map(table), ...unplaced];
   const zoneIds = z => layout.tables.filter(t => t.zone === z).map(t => t.id);
   const sections = [...seatSections.map(s => ({ id: s.section, name: s.section, tables: s.seats.map(x => x[0]) })),
-    { id: "bar", name: "Bar", tables: zoneIds("bar") }, { id: "outside", name: "Outside", tables: zoneIds("outside") }];
+    { id: "bar", name: "Bar", bar: true, tables: zoneIds("bar") }, { id: "outside", name: "Outside", tables: zoneIds("outside") }];
   const m = layout.meta, d = {};
   for (const k of ["zones", "rooms", "outsideArea", "walls", "piers", "doors", "steps", "edges", "bar", "grid"]) if (k in layout) d[k] = layout[k];
   return {

@@ -21,9 +21,9 @@
 }
 *{box-sizing:border-box} html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:400 15px/1.4 "IBM Plex Sans",system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
-header{flex:none;display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--paper);border-bottom:2px solid var(--woodDark);min-width:0}
+header{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 14px;background:var(--paper);border-bottom:2px solid var(--woodDark);min-width:0}
 h1{font:400 24px/1 "Instrument Serif",Georgia,serif;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
-#now{display:flex;align-items:stretch;gap:6px;margin-left:auto;min-width:0;overflow-x:auto;scrollbar-width:thin;flex:0 1 auto}
+#now{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin-left:auto;min-width:0;flex:0 1 auto}
 #now .lab{align-self:center;color:var(--mut);white-space:nowrap;font-size:13px}
 #now .lab b{font:400 20px/1 "Instrument Serif",Georgia,serif;color:var(--ink)}
 .sec{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:52px;padding:3px 8px;background:var(--paper);
@@ -51,11 +51,11 @@ iframe{width:100%;height:100%;border:0;background:var(--bg);display:block}
   iframe.on{opacity:1;visibility:visible;transition:opacity var(--dur) var(--ease),visibility 0s}
   #res{border-left:0}
 }
-@media (max-width:640px){
-  header{flex-wrap:wrap;row-gap:6px}
-  h1{font-size:20px;flex:1 1 auto}
+@media (max-width:1000px){
+  h1{flex:1 1 auto}
   #now{order:3;flex:1 1 100%;margin-left:0}
 }
+@media (max-width:640px){ h1{font-size:20px} .sec{min-width:44px;padding:2px 6px} .sec b{font-size:19px} }
 @media (max-height:500px){ header{padding:4px 10px} h1{font-size:18px} .sec{padding:1px 6px} .sec b{font-size:18px} }
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -69,7 +69,7 @@ iframe{width:100%;height:100%;border:0;background:var(--bg);display:block}
 <main><iframe id="floor" title="Floor plan"></iframe><iframe id="res" class="on" title="Reservations"></iframe></main>
 <script>
 /* ---- tunable constants ---- */
-const BAR_SECTION = "bar";             // the section counted as "at the bar"; a venue without it shows no bar box
+/* the section shown as "at the bar": the one marked "bar": true in venue.json (none: no bar box) */
 const SPLIT_PX = 1000;                 // same as --split and the media query
 /* how the plan shows the bookings: added once into the floor page, as classes on its tables */
 const FLOOR_CSS = `.t.busy .top{fill:#3d2716;stroke:#2a1a0e}
@@ -79,7 +79,7 @@ const FLOOR_CSS = `.t.busy .top{fill:#3d2716;stroke:#2a1a0e}
 const PAGES = __PAGES__;
 const $ = id => document.getElementById(id), F = $("floor"), R = $("res");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-let floor = null, res = null, last = null, shownSec = undefined;
+let floor = null, res = null, last = null, shownSec = undefined, barSection = null;
 
 /* each page tells when it is ready by defining its hook; wait for both, then join them */
 function ready(frame, key) { return new Promise(ok => { const look = () => { const w = frame.contentWindow; if (w && w[key]) ok(w); else setTimeout(look, 30); };
@@ -88,7 +88,7 @@ const fw = ready(F, "FLOOR"), rw = ready(R, "RES");
 F.srcdoc = PAGES.floor; R.srcdoc = PAGES.res;
 
 Promise.all([fw, rw]).then(([f, r]) => {
-  floor = f; res = r;
+  floor = f; res = r; barSection = floor.FLOOR.venue.sections.find(s => s.bar)?.id ?? null;
   const st = floor.document.createElement("style"); st.textContent = FLOOR_CSS; floor.document.head.appendChild(st);
   res.addEventListener("res:state", e => paint(e.detail));
   /* a table on the plan opens its reservation; a section on the plan picks the same section in the list */
@@ -117,7 +117,7 @@ function paint(s) {
     floor.FLOOR.show(s.section && floor.document.querySelector(`#nav [data-s="${s.section}"]`) ? s.section : "all"); }
   const box = (cls, id, name, n) => `<button class="sec ${cls}" data-sec="${id}" aria-pressed="${(s.section ?? "*") === id}"><span>${esc(name)}</span><b>${n}</b></button>`;
   $("now").innerHTML = `<span class="lab">Present at <b>${esc(s.time)}</b></span>` +
-    s.perSection.map(x => box(x.id === BAR_SECTION ? "bar" : "", x.id, x.id === BAR_SECTION ? "At the bar" : x.name, x.guests)).join("") +
+    s.perSection.map(x => box(x.id === barSection ? "bar" : "", x.id, x.id === barSection ? "At the bar" : x.name, x.guests)).join("") +
     box("all", "*", "In total", s.total);
 }
 $("now").addEventListener("click", e => { const b = e.target.closest("[data-sec]"); if (!b || !res) return;

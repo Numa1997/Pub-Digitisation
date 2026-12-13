@@ -40,7 +40,7 @@ button{cursor:pointer}
 #mapBtn{display:none}
 /* views and options */
 nav.bar{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;padding:0 16px;border-bottom:var(--bw) solid var(--line);min-width:0}
-#views{display:flex;gap:20px;overflow-x:auto;min-width:0;max-width:100%}
+#views{display:flex;flex-wrap:wrap;gap:0 20px;min-width:0;max-width:100%}
 #views button{border:0;background:transparent;padding:9px 1px 10px;color:var(--mut);font-weight:500;border-bottom:2.5px solid transparent;white-space:nowrap;transition:color var(--dur-h) var(--ease),border-color var(--dur-h) var(--ease)}
 #views button:hover{color:var(--ink)}
 #views button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--red)}
@@ -79,6 +79,8 @@ main{display:grid;grid-template-columns:var(--listw) minmax(0,1fr);grid-template
 .lhead{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:var(--bw) solid var(--line);color:var(--mut)}
 .banner{display:none;margin:10px 12px 0;padding:9px 12px;border-radius:var(--r);background:var(--soft);border-left:5px solid var(--wood);align-items:center;justify-content:space-between;gap:10px}
 .banner.on{display:flex}
+.banner.warn{border-left-color:var(--red);display:none;flex-direction:column;align-items:flex-start;gap:4px} .banner.warn.on{display:flex}
+.banner.warn ul{margin:0;padding-left:18px}
 #rows{flex:1;overflow:auto;padding:12px}
 #focus{padding:12px 12px 0} #focus:empty{display:none} #focus .row{margin:0}
 .empty{padding:36px 12px;text-align:center;color:var(--mut)}
@@ -207,23 +209,7 @@ body.hide-counts .seatline,body.hide-counts .cnts,body.hide-counts .tb .cnt{disp
 .mapHead b{font-weight:600}
 .mapHead.pick{background:var(--redSoft)}
 #plan{flex:1;min-height:0;width:100%;padding:4px}
-.p-room{fill:var(--floor)} .p-service{fill:var(--woodSoft);fill-opacity:.35} .p-outside{fill:none;stroke:var(--woodMid);stroke-opacity:.6;stroke-dasharray:5 5;stroke-width:1}
-.p-wall{fill:none;stroke:var(--wood);stroke-linecap:square} .p-pier{fill:var(--wood)}
-.p-door{fill:none;stroke:var(--woodMid);stroke-width:.7;stroke-dasharray:2 2}
-.p-bar rect{fill:var(--woodSoft);stroke:var(--wood);stroke-width:1.4}
-.p-bar text,.p-labels text{font:500 7.5px var(--font),system-ui,sans-serif;letter-spacing:.4px;fill:var(--mut);text-anchor:middle;dominant-baseline:central}
-.tb{cursor:pointer;transition:opacity var(--dur) var(--ease)}
-.tb .sh{fill:var(--woodSoft);stroke:var(--wood);stroke-width:1.4;transition:fill var(--dur-h) var(--ease),stroke var(--dur-h) var(--ease)}
-.tb .id{font:400 17px var(--serif),Georgia,serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.tb.stool .id{font-size:10px}
-.tb .sub{font:600 5.4px var(--font),system-ui,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.tb:hover .sh{stroke-width:2.4}
-.tb.soon .sh{stroke-dasharray:3 2.2;stroke-width:2}
-.tb.busy .sh{fill:var(--wood)} .tb.busy .id,.tb.busy .sub{fill:#fff}
-.tb.unknown .sh{fill:var(--card);stroke-dasharray:2 2}
-.tb.dim{opacity:.25} .tb.out{opacity:.12}
-.tb.fit .sh{fill:var(--greenSoft);stroke:var(--green);stroke-width:3}
-.tb.sel .sh{fill:var(--red);stroke:var(--red)} .tb.sel .id,.tb.sel .sub{fill:#fff}
+/*PLAN_CSS*/
 .key{display:flex;gap:14px;padding:0 14px 6px;font-size:.8em;color:var(--mut);flex-wrap:wrap}
 .key i{display:inline-block;width:14px;height:11px;border-radius:3px;border:1.5px solid var(--wood);margin-right:6px;vertical-align:-1px;background:var(--woodSoft)}
 .key i.b{background:var(--wood)} .key i.s{background:var(--red);border-color:var(--red)} .key i.d{border-style:dashed} .key i.f{background:var(--greenSoft);border-color:var(--green);border-width:2.5px}
@@ -265,11 +251,11 @@ body[data-view=history] #rows{max-width:820px}
   #q{flex:1 1 120px;order:8;width:auto} #newBtn{order:9;flex:0 0 auto} .top .grow{display:none}
   nav.bar{padding:0 10px} .opts{margin-left:0} .totals{padding:0 8px}
 }
-/* phone held sideways: little height. Top bar and options on one line each (they scroll sideways),
+/* phone held sideways: little height. Top bar and options wrap onto short rows (nothing is hidden sideways),
    the list takes the screen and the map opens with the Map button, as on an upright phone. */
 @media (max-height:500px){
-  .top{padding:6px 12px;flex-wrap:nowrap;overflow-x:auto} .day h1{font-size:1.4em} .tot{display:none} #q{flex:0 1 150px;min-width:90px}
-  nav.bar{flex-wrap:nowrap;overflow-x:auto} #views{overflow:visible;flex:0 0 auto} .opts{flex-wrap:nowrap;flex:0 0 auto;padding:4px 0}
+  .top{padding:4px 12px;gap:4px 8px} .day h1{font-size:1.4em} .tot{display:none} #q{flex:0 1 150px;min-width:90px}
+  nav.bar{gap:2px 14px} #views{gap:0 14px} #views button{padding:5px 1px 6px} .opts{padding:3px 0;gap:6px;margin-left:0} .opts .btn,.seg button,#secSel{padding-top:3px;padding-bottom:3px}
   .day .btn,.top .btn{padding:5px 10px}
   main{grid-template-columns:minmax(0,1fr)!important;padding:6px 12px 8px!important;gap:8px!important}
   .pane.map{display:none!important} body.showMap .pane.map{display:flex!important;position:static!important;width:auto!important;height:auto!important;box-shadow:none!important} body.showMap .pane.list{display:none}
@@ -306,13 +292,14 @@ body[data-view=history] #rows{max-width:820px}
     <section class="pane list" id="lp">
       <div class="lhead" id="lhead"><span>Sort by</span>
         <div class="seg" id="sort"><button data-s="time">Time</button><button data-s="name">Name</button><button data-s="table">Table</button><button data-s="guests">Guests</button></div></div>
+      <div class="banner warn" id="lawWarn" role="alert"></div>
       <div class="banner" id="banner"><span id="bannerT"></span><button class="btn" id="bannerB">Back to now</button></div>
       <div id="focus"></div>
       <div id="rows"></div>
     </section>
     <section class="pane map">
       <div class="mapHead" id="mapHead"></div>
-      <svg id="plan" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
+      <svg id="plan" class="fp" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
       <div class="key"><span><i></i>Free</span><span><i class="b"></i>Taken</span><span><i class="d"></i>Arriving within the hour</span><span><i class="f"></i>Fits the party</span><span><i class="s"></i>Selected</span></div>
       <div class="scrub"><b id="clock"></b><div class="trk" id="trk"><input type="range" id="slot" min="0" step="1" aria-label="Time of day"></div><button class="btn" id="nowBtn">Now</button></div>
     </section>
@@ -348,8 +335,10 @@ const App=(function(){
   const closed=new Set(SECS.filter(s=>!s.ids.some(known)).map(s=>s.id)), folded=new Set(closed);
   const FOCUS=["floor","timeline","tables","week"];
   const pend={};                                   // guest counts waiting for a bigger table: rid → n
-  const svg=$("plan"), plan=drawPlan(svg,{wall:.3,rx:6,sub:true,onTable});
-  T.forEach((t,i)=>plan.tEl[i].classList.toggle("unknown",!known(t.id)));
+  /* the plan: the same drawing as floor.html (src/floor/draw.mjs), tables and chairs as the floor engine lays them out */
+  const svg=$("plan"), PLAN=FloorDraw.draw(svg,VENUE,LAY,FloorDraw.SIZES), tEl=T.map(t=>PLAN.byId[t.id].g);
+  const cntText=T.map(t=>PLAN.byId[t.id].cnt?PLAN.byId[t.id].cnt.textContent:"");
+  PLAN.tables.addEventListener("click",e=>{const g=e.target.closest(".t"); if(g&&idx[g.dataset.id]!==undefined) onTable(idx[g.dataset.id]);});
   const lenTxt=l=>{const m=l*DELTA,h=Math.floor(m/60),r=m%60;return (h?h+" h":"")+(r?(h?" ":"")+r+" min":"");};
   const stamp=at=>new Date(at).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
   const guests=n=>`${n} ${n===1?"guest":"guests"}`;
@@ -446,7 +435,7 @@ const App=(function(){
       <div class="ctl"><label>Arrival</label>${stp("t",hm(D.start),"",D.start<=0,D.start+D.len>=S)}</div>
       <div class="ctl"><label>Stay</label>${stp("l",lenTxt(D.len),"",D.len<=STAY_STEP,D.start+D.len+STAY_STEP>S)}</div>
       <div class="ctl"><label>Best tables for ${D.n}, or tap the map</label><div class="sugs">${F.length?F.map(x=>`<button class="btn" data-a="sug" data-ids="${x.ids.join(",")}" aria-pressed="${x.ids.join(",")===key}">${x.ids.join(" + ")}${x.extraChairs?`<small class="xtra">+${x.extraChairs} chair</small>`:""}</button>`).join(""):`<span class="msg bad">No free table fits ${guests(D.n)} at ${hm(D.start)}.</span>`}</div></div>
-      <div class="msg ${v.bad?"bad":""}">${v.ok?`Ready to save.${v.extraChairs?` <span class="xtra">Uses ${v.extraChairs} extra ${v.extraChairs===1?"chair":"chairs"}.</span>`:""}`:v.msg}</div>
+      <div class="msg ${v.bad?"bad":""}">${v.ok?`Ready to save.${v.extraChairs?` <span class="xtra">Uses ${v.extraChairs} extra ${v.extraChairs===1?"chair":"chairs"}.</span>`:""}`:esc(v.msg)}</div>
       <div class="acts"><button class="btn" data-a="discard">Discard</button><button class="btn primary" data-a="save" ${v.ok?"":"disabled"}>Save reservation</button></div>
       </div></div></div></article>`;
   }
@@ -560,6 +549,8 @@ const App=(function(){
     document.querySelectorAll("#views button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===view));
     document.querySelectorAll("#sort button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===sort));
     $("lhead").style.display=view==="list"?"":"none";
+    $("lawWarn").classList.toggle("on",BROKEN.length>0);
+    $("lawWarn").innerHTML=BROKEN.length?`<b>${BROKEN.length} stored ${BROKEN.length===1?"booking breaks":"bookings break"} the rules of this venue now. Move or cancel ${BROKEN.length===1?"it":"them"}:</b><ul>${BROKEN.map(x=>`<li>${esc(brokenText(x))}</li>`).join("")}</ul>`:"";
     $("banner").classList.toggle("on",frozen()); if(frozen()) $("bannerT").textContent=`You are looking at the book as it was after change ${V.asOf} of ${LOG.length}. Nothing can be edited here.`;
     const t=pick?target(L):null, fitSet=t?new Set(fitsFor(L,t).flatMap(x=>x.ids)):null;
     const rows=$("rows"), ae=document.activeElement, had=ae&&ae.id==="nName", pos=had?ae.selectionStart:0, top=rows.scrollTop, left=rows.scrollLeft;
@@ -580,7 +571,7 @@ const App=(function(){
   /* the map: the slice of O at the chosen time; the camera frames the chosen section */
   let vbNow=null, vbAnim=0;
   function sectionBox(k){
-    const full=LAYOUT.meta.viewBoxExpanded; if(k===null) return full;
+    const full=VENUE.drawing.viewBoxExpanded||VENUE.drawing.viewBoxCollapsed; if(k===null) return full;
     const ts=SECS[k].ids.map(id=>T[idx[id]]).filter(Boolean); if(!ts.length) return full;
     const xs=ts.map(t=>t.cx), ys=ts.map(t=>t.cy);
     let x0=Math.min(...xs)-ZOOM_PAD, y0=Math.min(...ys)-ZOOM_PAD, w=Math.max(...xs)-x0+ZOOM_PAD, h=Math.max(...ys)-y0+ZOOM_PAD;
@@ -599,20 +590,22 @@ const App=(function(){
     const {O,who}=occupancy(L,V.date), t=pick?target(L):null, fitSet=t?new Set(fitsFor(L,t).flatMap(x=>x.ids)):null;
     const selP=sel==="new"?D:(sel?L.get(sel):null), selIds=new Set(selP&&selP.date===V.date&&V.s0>=selP.start&&V.s0<selP.start+selP.len?selP.tables:[]);
     const target_=sectionBox(secK); if(!vbNow||target_.join()!==(renderMap.last||"")){renderMap.last=target_.join();camera(target_);}
-    let free=0, shown=0;
-    T.forEach((tb,i)=>{const g=plan.tEl[i], p=who[i][V.s0], isSel=selIds.has(tb.id), out=secK!==null&&secOf(tb.id)!==secK;
-      if(!out){shown++; if(!p&&known(tb.id)) free++;}
+    let free=0, shown=0; const pr=Engine.present(EM,L,V.date,V.s0);
+    T.forEach((tb,i)=>{const g=tEl[i], p=who[i][V.s0], isSel=selIds.has(tb.id), out=secK!==null&&secOf(tb.id)!==secK, d=PLAN.byId[tb.id];
+      if(!out&&known(tb.id)){shown++; if(!p) free++;}
       g.classList.toggle("sel",isSel);
       g.classList.toggle("busy",!!p&&!isSel);
       g.classList.toggle("fit",!!fitSet&&fitSet.has(tb.id)&&!isSel);
       g.classList.toggle("dim",!!fitSet&&!fitSet.has(tb.id)&&!isSel&&!out);
       g.classList.toggle("out",out);
       g.classList.toggle("soon",!p&&!isSel&&Array.from({length:SOON},(_,k)=>V.s0+k+1).some(s=>s<S&&O[i][s]));
-      if(plan.sub[i]){const s=plan.sub[i]; s.classList.toggle("cnt",!p);
-        s.textContent=p?(p.name.length>9?p.name.slice(0,8)+"…":p.name):known(tb.id)?`${EM.c[tIdx(tb.id)]}${EM.e[tIdx(tb.id)]?"+"+EM.e[tIdx(tb.id)]:""}`:"";}});
+      /* the chairs the party sits on: regular chairs first, then extra ones, as the engine spreads them */
+      const k=p?pr.perTable[tIdx(tb.id)]:0, order=[...d.chairEls.filter(c=>!c.classList.contains("ex")),...d.chairEls.filter(c=>c.classList.contains("ex"))];
+      order.forEach((c,j)=>c.classList.toggle("used",j<k));
+      if(d.cnt){d.cnt.classList.toggle("who",!!p); d.cnt.textContent=p?(p.name.length>9?p.name.slice(0,8)+"…":p.name):cntText[i];}});
     const mh=$("mapHead"); mh.classList.toggle("pick",!!t);
     mh.innerHTML=t?`<span><b>Tap a highlighted table</b> for ${esc(t.name||"the new reservation")}, ${guests(t.n)}, ${hm(t.start)} to ${hm(t.start+t.len)}</span><span class="grow"></span><button class="btn" id="pickX">Cancel</button>`
-               :`<span><b>Floor at ${hm(V.s0)}</b>${secK===null?"":`, ${esc(SECS[secK].name)}`}: ${free} of ${shown} tables free</span>`;
+               :`<span><b>Floor at ${hm(V.s0)}</b>${secK===null?"":`, ${esc(SECS[secK].name)}`}: ${free} of ${shown} bookable tables free</span>`;
     if(t) $("pickX").onclick=()=>{pick=null;render();};
     $("clock").textContent=hm(V.s0); $("slot").max=S-1; $("slot").value=V.s0;
     const mapOn=getComputedStyle(document.querySelector(".pane.map")).display!=="none";
@@ -643,7 +636,7 @@ const App=(function(){
   function setSection(id){ const k=id===null?null:SECS.findIndex(s=>s.id===id); if(k===-1) return; if(k===secK) return; secK=k; Store.set("section",secK); render(); }
   /* time and section change what is counted, so they redraw; show/hide options only change classes */
   function setTime(s){V.s0=clampS(s);render();}
-  function applyShow(){Object.entries(show).forEach(([k,on])=>{document.body.classList.toggle("hide-"+k,!on);
+  function applyShow(){Object.entries(show).forEach(([k,on])=>{document.body.classList.toggle("hide-"+k,!on); document.body.classList.toggle("no-"+k,!on);
     const b=document.querySelector(`#show [data-show="${k}"]`); b&&b.setAttribute("aria-pressed",on);});}
 
   /* ---------- actions on rows ---------- */
@@ -749,6 +742,10 @@ const App=(function(){
 
 /* ---------- boot ---------- */
 LOG=load()||demo(); save();
+V.s0=startSlot(fold(LOG.length));
+/* another tab wrote the log: take it and redraw */
+addEventListener("storage",e=>{ if(e.key===Store.key(LOG_KEY)&&sync()){ checkLaw(); render(); } });
+checkLaw();
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"){document.activeElement.blur();App.esc();} });
 render();
 </script>

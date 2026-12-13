@@ -17,7 +17,7 @@ export function schemaErrors(venue) {
   return ok ? [] : ajv.errors.map(e => `${e.instancePath || "/"} ${e.message}${e.params?.allowedValues ? " " + JSON.stringify(e.params.allowedValues) : ""}`);
 }
 
-/* Rules a JSON Schema cannot express: ids unique, every table in exactly one section, zones exist. */
+/* Rules a JSON Schema cannot express: ids unique, every table in exactly one section, at most one bar section, zones exist. */
 export function ruleErrors(venue) {
   const out = [], ids = venue.tables.map(t => t.id);
   const count = (list, x) => list.filter(y => y === x).length;
@@ -25,6 +25,7 @@ export function ruleErrors(venue) {
   const inSections = venue.sections.flatMap(s => s.tables);
   inSections.filter(id => !ids.includes(id)).forEach(id => out.push(`section lists table ${id}, which does not exist`));
   ids.forEach(id => { const k = count(inSections, id); if (k !== 1) out.push(`table ${id} is in ${k} sections, must be in exactly 1`); });
+  const bars = venue.sections.filter(s => s.bar).map(s => s.id); if (bars.length > 1) out.push(`sections ${bars.join(", ")} are all marked bar; at most one may be`);
   const zones = new Set(venue.drawing.zones.map(z => z.id));
   venue.tables.filter(t => t.zone !== null && !zones.has(t.zone)).forEach(t => out.push(`table ${t.id}: zone ${t.zone} is not in drawing.zones`));
   venue.tables.filter(t => (t.pos === null) !== (t.zone === null)).forEach(t => out.push(`table ${t.id}: pos and zone must both be set or both be null`));

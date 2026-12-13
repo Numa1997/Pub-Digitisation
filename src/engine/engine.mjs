@@ -54,15 +54,25 @@ function model(venue) {
 /* ---- time: slot s <-> clock ---- */
 const slotClock = (M, s) => { const m = (M.open + s * M.slotMinutes) % DAY_MINUTES;
   return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
-/* slot holding a clock time, or -1 before opening / S after closing */
+/* slot holding a clock time, or -1 while the venue is closed */
 const clockSlot = (M, hhmm) => { const d = (clockMinutes(hhmm) - M.open + DAY_MINUTES) % DAY_MINUTES;
-  return Math.min(M.S, Math.floor(d / M.slotMinutes)); };
+  return d < M.S * M.slotMinutes ? Math.floor(d / M.slotMinutes) : -1; };
+/* the working day of a moment: a venue open past midnight keeps the evening's date until it closes.
+   date: the calendar date (YYYY-MM-DD), minutes: minutes since midnight. Returns {date, slot}; slot is -1 while closed. */
+function businessDay(M, date, minutes) {
+  const span = M.S * M.slotMinutes, after = M.open + span - DAY_MINUTES;   // minutes past midnight still open (<= 0: closes before midnight)
+  if (after > 0 && minutes < after) return { date: shiftDate(date, -1), slot: Math.floor((minutes + DAY_MINUTES - M.open) / M.slotMinutes) };
+  const d = minutes - M.open;
+  return { date, slot: d >= 0 && d < span ? Math.floor(d / M.slotMinutes) : -1 };
+}
+const shiftDate = (date, k) => { const t = new Date(date + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); };
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /* ---- the event log: state is the fold of its first k events ---- */
 function fold(log, k = log.length) {
   const live = new Map();
   for (const ev of log.slice(0, k)) {
-    if (ev.type === "book") live.set(ev.p.rid, ev.p);
+    if (ev.type === "book") { if (!live.has(ev.p.rid)) live.set(ev.p.rid, ev.p); }   // a second book of a live rid changes nothing
     else if (ev.type === "cancel") live.delete(ev.p.rid);
     else if (ev.type === "move") { live.delete(ev.from.rid); live.set(ev.to.rid, ev.to); }
   }
@@ -126,6 +136,7 @@ function law(M, live, p, O = occupancy(M, live, p.date, p.rid)) {
     if (p.n < lim.min) reasons.push({ code: "too-few", n: p.n, min: lim.min });
     if (p.n > lim.max) reasons.push({ code: "too-many", n: p.n, max: lim.max, chairs: lim.chairs, extra: lim.extra });
   }
+  if (typeof p.date !== "string" || !ISO_DATE.test(p.date)) reasons.push({ code: "no-date" });
   const inHours = Number.isInteger(p.start) && Number.isInteger(p.len) && p.start >= 0 && p.len >= 1 && p.start + p.len <= M.S;
   if (!inHours) reasons.push({ code: "outside-hours" });
   /* part 1 of the law on O itself: u^T O v = 0 */
@@ -134,6 +145,8 @@ function law(M, live, p, O = occupancy(M, live, p.date, p.rid)) {
   if (busy.length) reasons.push({ code: "taken", clashes });
   return { ok: !reasons.length, reasons, clashes, extraChairs: Math.max(0, p.n - lim.chairs), limits: lim };
 }
+/* every live booking that breaks the law against the others, e.g. after the venue file changed a seat count */
+const audit = (M, live) => [...live.values()].flatMap(p => { const v = law(M, live, p); return v.ok ? [] : [{ p, reasons: v.reasons }]; });
 /* who holds the tables of p in its time: the explanation of a nonzero u^T O v */
 const clashesOf = (M, live, p) => bookingsOn(live, p.date, p.rid).flatMap(q => {
   const common = q.tables.filter(id => p.tables.includes(id)), from = Math.max(p.start, q.start), to = Math.min(p.start + p.len, q.start + q.len);
@@ -187,5 +200,5 @@ function capacity(M) {
   return { sections: M.sections.map(x => ({ id: x.id, name: x.name, ...sum(x.tables) })), venue: sum(M.ids.map((_, t) => t)) };
 }
 
-export { model, slotClock, clockSlot, fold, inverse, undoTarget, added, occupancy, maxOccupancy, limits, law, suggest,
+export { model, slotClock, clockSlot, businessDay, shiftDate, fold, audit, inverse, undoTarget, added, occupancy, maxOccupancy, limits, law, suggest,
   spread, guestMatrix, present, capacity, SUGGEST_ORDER, DEFAULT_MIN_GUESTS };
