@@ -157,8 +157,13 @@ It reads only the venue file and the event log; it draws nothing and stores noth
   combinations. Inside it, **`key`** writes a set of tables as sorted text, so a combination is found whatever
   order its tables are named in.
 - **`slotClock`**: slot number to clock time (slot 0 is the opening time).
-- **`clockSlot`**: clock time to slot number.
-- **`fold`**: reads the notebook from the top down to line k and returns the bookings alive at that point.
+- **`clockSlot`**: clock time to slot number, or −1 when the venue is closed at that time.
+- **`businessDay`**: the working day a clock reading belongs to. After midnight, while a venue open past midnight
+  is still open, it is still the evening before: at 00:30 the pub's guests of the 13th are still the 13th's, at
+  slot 54. It returns the date and the slot (−1 while closed).
+- **`shiftDate`**: a date some days later or earlier, counted on the calendar alone (no clock, no summer time).
+- **`fold`**: reads the notebook from the top down to line k and returns the bookings alive at that point. A
+  second booking line with a booking number already alive changes nothing.
 - **`inverse`**: the line that undoes a line: a booking is undone by a cancellation, a cancellation by a
   booking, a move by the move back.
 - **`undoTarget`**: which line Undo should reverse: the latest one that is not itself an undo and has not been
@@ -171,7 +176,11 @@ It reads only the venue file and the event log; it draws nothing and stores noth
   largest party, the chairs and the extra chairs. The guest buttons on each row read this.
 - **`law`**: the law itself. Given a proposed booking, it lists every reason it would break the law (no table,
   unknown table, a table named twice, no seat count, not a listed combination, too few or too many guests,
-  outside opening hours, a square already shaded) and, when there is none, says how many extra chairs it uses.
+  outside opening hours, no valid date, a square already shaded) and, when there is none, says how many extra
+  chairs it uses.
+- **`audit`**: asks the law about every stored booking, each against all the others, and lists those that break
+  it with their reasons. A notebook written by an older version, or edited by hand, is checked this way when
+  the page opens.
 - **`clashesOf`**: when a table is taken, which booking holds it and from when to when; this is what the
   message "taken by Murphy, 19:00–21:00" comes from.
 - **`suggest`**: every single table and every listed combination that the law allows for a party at a time,
@@ -208,6 +217,8 @@ Its lengths are multiples of the venue's own chair, so a venue drawn at another 
 - **`isSingleStool`**: true for a bar stool that seats exactly one: it is drawn as a stool, without chairs.
 - **`slackAt`**: how much room a chair at a given point would have: the smallest of its distance to the walls,
   to other tables and to chairs already placed, each less the clearance it needs. Zero or more means it fits.
+  Given the chair's turn, it measures the wall distance at the seat's four corners too, so a chair set at an
+  angle near a wall cannot poke a corner through it.
 - **`seatPlan`**: how many chairs go on each long side and on the short ends of a rectangular table. Regular
   chairs go on the long sides; a table of five or six with no extra chairs puts the ones beyond four on free
   ends; extra chairs take free ends first, then the long sides. Inside it, **`split`** halves a number, the
@@ -223,7 +234,11 @@ Its lengths are multiples of the venue's own chair, so a venue drawn at another 
 - **`layoutRound`**: lays out a round table: its chairs evenly round, the ring turned to the roomiest turn;
   each extra chair at the roomiest free direction that keeps a distance from the other chairs. Inside it:
   **`at`** (the point at a given direction round the table), **`score`** (the room a chair would have there) and
-  **`ring`** (the directions of the regular chairs for one turn of the ring).
+  **`ring`** (the directions of the regular chairs for one turn of the ring). When an extra chair would crowd its
+  neighbours (the gap between two chair centres, the chord **`chord`**, is less than a chair's width and the
+  gap between chairs), all chairs, regular and extra, are spread evenly round instead and the table drawn larger
+  if they need it: **`at2`** is the point round the larger ring, **`ringM`** the directions of all the chairs for
+  one turn, **`score2`** the room a chair has there. The roomiest places take the regular chairs.
 - **`widestGapMiddles`**: the middles of the widest gaps between chairs round a table, the fallback place for
   an extra chair when no direction keeps the full distance.
 - **`standardBody`**: the standard drawn size of a table before any chair is placed.
@@ -235,6 +250,26 @@ Its lengths are multiples of the venue's own chair, so a venue drawn at another 
 - **`totals`**: the same sums as `totals` in `tools/venue.mjs` (tables, chairs, extra chairs, most guests,
   tables without a count), plus which tables are not on the plan yet.
 - **`sectionTotals`**: `totals` for each section.
+
+### `src/floor/draw.mjs`
+
+The plan drawing, shared by the floor page and the reservation page, so both show the same plan. It draws what
+the floor engine laid out into a drawing on the page. Every part of the venue's drawing except rooms and walls
+is optional; a part the file does not have is simply not drawn.
+
+- **`DRAW`**: the drawing's tunable sizes: corner radii of the outside area, the bar, a table and a seat; how
+  thick a wall line is per unit of wall thickness; where a chair's back line starts.
+- **`SIZES`**: the text on a table: the number's height, a bar stool's number, the seat count under the number
+  and its distance from the centre, each as a share of a table's width.
+- **`NS`**: the name the browser needs for drawing elements.
+- **`el`**: makes one drawing element with its attributes.
+- **`pointList`**: writes a list of points in the form a drawing expects.
+- **`hatch`**: the diagonal shading of extra chairs, added once.
+- **`architecture`**: draws the outside area, rooms, walls, piers, doors, the bar and the room names, each only if
+  the venue has it. Inside it, **`g`** makes one named layer.
+- **`chair`**: draws one chair, extra chair or bench cushion at its place and turn.
+- **`draw`**: the whole plan: the architecture, then every placed table with its top, seams, chairs, number and
+  seat count. It returns what it drew, so each page can colour tables and chairs by class.
 
 ### `src/floor/floor.html`
 
@@ -253,10 +288,9 @@ redrawn.
 - **`P`**: writes a list of points in the form a drawing expects.
 - **`sum`**: a sum over a list.
 - **`plural`**: "1 chair" or "4 chairs".
-- **`g`**: makes one named drawing layer (rooms, walls, bar, tables and so on).
-- **`chair`**: draws one chair, extra chair or bench cushion at its place and turn.
-- **`DRAWN`**: every table on the plan, drawn: top, seams between pushed-together parts, number, seat count,
-  chairs.
+- **`PLAN`**: what `FloorDraw.draw` drew (see `src/floor/draw.mjs`): the tables with their tops, numbers,
+  counts and chairs.
+- **`DRAWN`**: every table on the plan, drawn, with its section.
 - **`bbox`**: the frame round a set of tables and their chairs, with a margin; each section's zoom uses it.
 - **`FRAME`**: the frames: the whole floor, and one per section with tables on the plan.
 - **`TOTALS`**: the seat totals per section and for the venue, from the floor engine; every number on the page
@@ -275,18 +309,22 @@ redrawn.
 
 ### `src/reservations/core.js`
 
-The first half of the reservation page: the venue, the event log and its storage, the demo bookings, a plain
-plan drawing and the actions every screen shares. The build puts in the venue (`VENUE`), the reservation
-engine (`Engine`) and the plan in its older form (`LAYOUT`, see `tools/legacy.mjs`).
+The first half of the reservation page: the venue, the event log and its storage, the demo bookings, and the
+actions every screen shares. The build puts in the venue (`VENUE`), the reservation engine (`Engine`), and the
+floor engine and plan drawing (`FloorEngine`, `FloorDraw`), so this page draws the same plan as `floor.html`.
 
-- **`LAYOUT`**: the drawing and the placed tables, in the older shape the plan drawing still reads.
-- **`VENUE`**: the part of the venue file the engine needs (no drawing).
+- **`VENUE`**: the venue file, put in by the build.
+- **`LAY`**: the floor engine's layout of the venue: every table's drawn size and its chairs.
+- **`T`**: the tables drawn on the plan, in the order of the venue file.
 - **`EM`**: the engine's working form of the venue (`model`).
 - **`hm`**: slot number to clock time, such as `19:30`.
 - **`iso`**: a date as `2026-12-13`.
-- **`today`**: today's date.
+- **`clockNow`**: the date and the minutes after midnight on the device's clock.
+- **`nowDay`**: the working day and slot of the present moment (the engine's `businessDay`): at 00:30 in a pub
+  open until 01:00 it is still yesterday evening.
+- **`today`**: the working day's date.
 - **`addDays`**: a date some days later or earlier.
-- **`nowSlot`**: the slot of the present moment (−1 before opening).
+- **`nowSlot`**: the slot of the present moment (−1 while the venue is closed).
 - **`esc`**: makes a guest's name safe to show in the page (so a name with `<` in it stays text).
 - **`$`**: finds an element of the page by its id.
 - **`longDate`**, **`shortDate`**: a date in words, long ("Sunday 13 December") and short ("Sun 13 Dec").
@@ -294,7 +332,11 @@ engine (`Engine`) and the plan in its older form (`LAYOUT`, see `tools/legacy.mj
   key per venue; **`Store.key`** makes the key, **`Store.get`** reads, **`Store.set`** writes. A server (for
   example Cloudflare Workers with D1, or Firebase) would replace these three.
 - **`LOG`**: the notebook, the list of every line written.
+- **`LOG_KEY`**: the name the notebook is stored under.
 - **`save`**, **`load`**: write the notebook to storage and read it back.
+- **`sync`**: before every change, reads the stored notebook and takes it if it is longer than this page's, so
+  that two open tabs see each other's bookings and the law is asked against all of them. A change in another
+  tab also redraws this one at once.
 - **`ridOf`**: which booking a line is about.
 - **`append`**: writes a new line in the notebook, with the time it was written, and saves.
 - **`fold`**: the bookings alive after the first k lines (the engine's `fold` on this page's notebook).
@@ -303,25 +345,27 @@ engine (`Engine`) and the plan in its older form (`LAYOUT`, see `tools/legacy.mj
 - **`fits`**: the engine's suggestions for a party, limited to tables drawn on the plan.
 - **`undoLast`**: Undo: writes the line that reverses the last change, if the law allows the book it brings
   back; otherwise does nothing and says so.
-- **`demo`**: the invented bookings a fresh browser starts with, so the screens are not empty. The names are
-  invented. Inside it, **`ev`** writes one demo line and **`P`** one demo booking.
-- **`NS`**: the name the browser needs for drawing elements.
-- **`el`**: makes one drawing element.
-- **`pts`**: writes a list of points for a drawing.
-- **`drawPlan`**: draws the plain plan of the reservation page: outside area, rooms, walls, piers, doors, bar,
-  room names and table tiles, and returns the tiles so that each screen can colour them. Inside it, **`g`**
-  makes a named layer.
+- **`DEMO`**: the invented names, party sizes and spread of arrivals of the demo bookings.
+- **`demo`**: the invented bookings a fresh browser starts with, so the screens are not empty. It names no table
+  and no time: each party takes the engine's first suggestion at a time spread over the opening hours, so it
+  works for any venue. Inside it, **`ev`** writes one demo line and **`drawnFits`** asks for suggestions on the
+  drawn tables.
 - **`REASON`**: the law's reasons in plain words, such as "Table 210 is taken by Murphy, 19:00–21:00."
 - **`validate`**: asks the law about a booking and returns the first reason in words; also requires a name.
+- **`newRid`**: a new booking number, from the clock and a random part, so two tabs never make the same one.
 - **`commit`**: saves a new booking or a change to one, as one line, if `validate` allows it.
 - **`cancelRes`**: cancels a booking (writes a "cancelled" line).
-- **`statusOf`**: upcoming, seated now, or finished.
+- **`statusOf`**: upcoming, seated now, or finished, by the working day.
 - **`dayList`**: the bookings of one date, by time, then by name.
 - **`peakOf`**: the highest value in a row of numbers and where it is.
 - **`evLine`**: one notebook line in words: sign, label, booking.
 - **`clampS`**: keeps a slot number within opening hours.
+- **`BROKEN`**: the stored bookings that break the law, with their reasons.
+- **`checkLaw`**: fills `BROKEN` with the engine's `audit`; the header shows a warning while it is not empty.
+- **`brokenText`**: one such booking and its first reason in words.
 - **`V`**: what the page shows: the date, the chosen time, and, in the History view, the line the book is shown
   at.
+- **`startSlot`**: the time the page opens at: now while the venue is open, otherwise the day's first arrival.
 - **`live`**: the bookings alive now, or at the chosen line of History.
 - **`frozen`**: true while History shows a past state, when nothing can be edited.
 - **`render`**: redraws the page.
@@ -411,7 +455,7 @@ Week, History), the map, the totals panel and the controls. All numbers come fro
 The joined page `app.html`: the floor page and the reservation page side by side (two tabs on a narrow
 screen), and a header with the guests present per section, at the bar and in total.
 
-- **`BAR_SECTION`**: which section counts as "at the bar".
+- **`barSection`**: which section counts as "at the bar": the one marked `"bar": true` in the venue file, or none.
 - **`SPLIT_PX`**: the screen width below which the two pages become two tabs (1000 px).
 - **`FLOOR_CSS`**: how a taken table and its taken chairs look on the plan.
 - **`PAGES`**: the two pages, put in by the build.
@@ -438,13 +482,12 @@ The build: venue file and sources in, three self-contained pages out (`dist/`).
   **`face`** writes one typeface.
 - **`inlineModule`**: puts an engine into a page as one constant (`Engine`, `FloorEngine`), and refuses an
   engine that imports anything.
-- **`engineVenue`**: the part of the venue file the reservation engine needs.
 - **`buildPages`**: makes `floor.html`, `reservations.html`, `app.html` and the `index.html` that links them.
 
 ### `tools/legacy.mjs`
 
-- **`legacyLayout`**: a temporary bridge: makes the older plan shape the reservation page's plan drawing still
-  reads, from the venue file, so the venue file stays the only source. The import check also uses it.
+- **`legacyLayout`**: makes the older plan shape (`source/floor-layout.json`) from the venue file. The import
+  check uses it to prove the pub's venue file holds everything the original plan held; no page uses it any more.
 
 ### `tools/make-venue.mjs`
 
@@ -463,7 +506,9 @@ stays so that the origin of every value can be traced. Running it again overwrit
 
 Builds the pages and runs ten checks: schema, import, totals in the data, page loads, chair overlaps, drawn
 chairs, totals on the page, options, the law on random bookings, the law with extra chairs. Give it another
-venue file to check that venue: `node checks/run.mjs path/to/venue.json`.
+venue file to check that venue: `node checks/run.mjs path/to/venue.json`. The pub's pages go to `dist/`;
+another venue's go to `dist/check/<its id>/`, and the import check, which is about the pub's source files, is
+skipped for it.
 
 - **`WIDTHS`**: the screen sizes every page is opened at: 390 px (phone upright), 844 px (phone sideways),
   1100 px and 1440 px.
@@ -472,25 +517,62 @@ venue file to check that venue: `node checks/run.mjs path/to/venue.json`.
 - **`canon`**: writes JSON with its keys sorted, so two files can be compared value by value.
 - **`url`**: the address of a built page.
 - **`open`**: opens a page in the browser at one size, noting errors and any attempt to reach the network.
-- **`dist`**, **`tag`**, **`reach`**, **`rim`**: measures of the overlap check: the distance to a body, a chair's
-  name in messages, how close a chair may come (a bench may touch a wall), and points round a table's edge.
+- **`OVERLAP_TOLERANCE`**, **`BENCH_TOLERANCE`**: how much two drawn shapes may share (rounding), and how far
+  a bench cushion may press into a wall face.
+- **`CONTROLS`**: the buttons and fields that must be wholly in view on every page; one cut off at the side by
+  the window or a scrolling strip fails the page check. Inside that check, **`seen`** tells whether an element
+  is shown at all.
+- **`shapes`**: the overlap check reads the plan back from the drawn page, not from the floor engine: every seat
+  rectangle with its turn and every table top. Inside it, **`num`** reads one number of a drawn shape. The
+  measuring is in `checks/geometry.mjs`.
+- **`rect`**, **`tag`**, **`wallGap`**: a fixed body (bar, pier) as a rectangle, a chair's name in messages, and
+  how far a shape is from the nearest wall face (negative when it crosses it).
+- **`LAW_MIX`**, **`LAW_STAY`**: the shares of books, moves, cancellations, undos and combinations in the random
+  law check, and how long a test party stays.
 - **`singleStool`**: true for a one-seat bar stool, which has no chairs to count.
 - **`nodes`**: how many elements the plan has, before and after the options are used (it must not change).
-- **`rnd`**, **`pick`**, **`ce`**: the random draws of the law check (repeatable from a fixed seed), and a
-  table's chairs plus extra chairs from the venue file.
+- **`rnd`**, **`pick`**: the random draws of the law check, repeatable from a fixed seed. The steps go through
+  the page's own `commit`, `cancelRes` and `undoLast`; the check then recounts O and the law itself, from the
+  venue file alone. Inside it, **`m`** turns a clock time into minutes, **`comboKey`** writes a set of tables as
+  sorted text, and **`most`** is the largest party a table or combination may take.
 - **`report`**: prints one line per check. A failure listed in `checks/known-failures.json` shows as KNOWN;
   inside it, **`isKnown`** looks one up.
+
+### `checks/geometry.mjs`
+
+The overlap check's own geometry, written apart from the floor engine so that the check does not grade its own
+homework. Rectangles may be turned; circles are table tops.
+
+- **`corners`**: the four corners of a turned rectangle.
+- **`overlapDepth`**: how deep two convex shapes given by their corners overlap (zero or less when apart): the
+  smallest overlap of their shadows on the directions across their edges, since two convex shapes that do not
+  overlap always leave a gap in some shadow. Inside it, **`proj`** casts the corners' shadow on one direction.
+- **`pointRect`**: the distance from a point to a turned rectangle, 0 inside.
+- **`pointSeg`**: the distance from a point to a straight piece of wall.
+- **`rectSeg`**: the distance from a turned rectangle to a piece of wall.
+- **`shapesOverlap`**: how deep any two shapes (rectangle or circle) overlap. Inside it, **`circ`** tells a circle.
+- **`shapeSeg`**: the distance from any shape to a piece of wall.
 
 ### `checks/reservations.mjs`
 
 Drives the reservation page and the joined page like a person: every view at every width, the totals panel at
-every time, a booking, a move, two undos, history, and the joined page's marks and counts.
+every time, a booking, a move, two undos, history, the safety checks, and the joined page's marks and counts.
+Like `checks/run.mjs` it takes another venue file: `node checks/reservations.mjs path/to/venue.json`. The safety
+checks: a hostile guest name stays text; two tabs cannot lose or double-book each other's bookings; a stored
+notebook that breaks the law is kept and named in a warning; after midnight the evening keeps its date.
 
 - **`record`**: notes one check's summary and failures.
 - **`open`**: opens a page at one size, with motion switched off.
 - **`overflow`**: how far the page sticks out sideways, if at all.
 - **`read`**: reads the numbers of the totals panel.
 - **`fail`**: notes one failure.
+- **`HOSTILE_NAME`**, **`MIDNIGHT_PAST`**: the guest name that would run as script if shown as HTML, and how
+  many minutes after midnight the working-day check is run.
+- **`SESSION`**: the table the booking session uses, chosen from the venue: the first drawn table with a seat
+  count, at least two chairs and an extra chair, where a party one too big for it still has another place to go.
+  Inside its choice, **`big`** is a table's largest party.
+- **`p`**: makes one test booking (in the safety checks and the demo check).
+- **`busyAt`**: the joined-page check sets a time and finds a drawn table that is taken then.
 
 ### `checks/shots.mjs`
 

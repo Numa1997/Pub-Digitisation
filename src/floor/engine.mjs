@@ -62,10 +62,13 @@ const isSingleStool = t => t.kind === "stool" && t.chairs === 1 && (t.extraChair
 /* ---- the free space around a seat ----
    slack(P) >= 0 means a chair centred at P keeps its distance from walls, from other tables and from
    chairs already placed. Larger is roomier. */
-function slackAt(env, x, y) {
+function slackAt(env, x, y, a) {
   const C = env.F.chair, hd = C.d / 2;
+  /* when the chair's turn a is known (round tables), its four corners must keep out of the walls too */
+  const corner = a === undefined ? Infinity : minOf([[-1, -1], [1, -1], [1, 1], [-1, 1]], ([u, v]) =>
+    env.wall(x + u * hd * Math.cos(a) - v * C.w / 2 * Math.sin(a), y + u * hd * Math.sin(a) + v * C.w / 2 * Math.cos(a)));
   return Math.min(
-    env.wall(x, y) - hd - K.wallClear * C.d,
+    Math.min(env.wall(x, y) - hd, corner) - K.wallClear * C.d,
     minOf(env.bodies, b => bodyDist(b, x, y)) - hd - K.bodyClear * C.d,
     minOf(env.chairs, c => Math.hypot(c.x - x, c.y - y)) - K.chairClear * C.w);
 }
@@ -137,7 +140,7 @@ function layoutRect(t, env) {
 function layoutRound(t, env, d) {
   const C = env.F.chair, n = t.chairs ?? 0, e = t.extraChairs ?? 0, R = d / 2 + C.gap + C.d / 2;
   const at = a => ({ x: t.pos.x + R * Math.cos(a), y: t.pos.y + R * Math.sin(a) });
-  const score = a => { const p = at(a); return slackAt(env, p.x, p.y); };
+  const score = a => { const p = at(a); return slackAt(env, p.x, p.y, a + Math.PI); };
   const ring = ph => range(n).map(i => ph + i * 2 * Math.PI / n);
   const best = range(K.roundTurns).map(q => q / K.roundTurns * 2 * Math.PI / Math.max(n, 1))
     .reduce((b, ph) => { const s = minOf(ring(ph), score); return s > b.s + K.tie * C.d ? { ph, s } : b; }, { ph: 0, s: -Infinity }).ph;
@@ -147,6 +150,21 @@ function layoutRound(t, env, d) {
     const trial = range(K.extraAngles).map(q => q / K.extraAngles * 2 * Math.PI).filter(a => used.every(b => angleGap(a, b) >= minGap));
     const pick = (trial.length ? trial : widestGapMiddles(used)).reduce((b, a) => { const s = score(a); return s > b.s ? { a, s } : b; }, { a: 0, s: -Infinity }).a;
     used.push(pick);
+  }
+  /* If two neighbours of the ring stand closer than a chair width plus the gap (an extra chair squeezed between
+     regular ones), the ring is spread again evenly with all n + e chairs, and the table grows if even that is
+     too tight. The extra chairs then take the places with the least free space round them. */
+  const m = used.length, sorted = used.map(a => ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)).sort((p, q) => p - q);
+  const tightest = m > 1 ? Math.min(...sorted.map((a, i) => (i + 1 < m ? sorted[i + 1] : sorted[0] + 2 * Math.PI) - a)) : 2 * Math.PI;
+  const need = C.w + C.gap, chord = g => 2 * R * Math.sin(g / 2);
+  if (e > 0 && m > 1 && chord(tightest) < need) {
+    const R2 = Math.max(R, need / (2 * Math.sin(Math.PI / m))), grow = R2 - R, at2 = a => ({ x: t.pos.x + R2 * Math.cos(a), y: t.pos.y + R2 * Math.sin(a) });
+    const ringM = ph => range(m).map(i => ph + i * 2 * Math.PI / m), score2 = a => { const p = at2(a); return slackAt(env, p.x, p.y, a + Math.PI); };
+    const ph = range(K.roundTurns).map(q => q / K.roundTurns * 2 * Math.PI / m)
+      .reduce((b, x) => { const s = minOf(ringM(x), score2); return s > b.s + K.tie * C.d ? { ph: x, s } : b; }, { ph: 0, s: -Infinity }).ph;
+    const order = ringM(ph).map(a => ({ a, s: score2(a) })).sort((p, q) => q.s - p.s);      // roomiest first: regular chairs
+    const chairs = order.map((x, i) => ({ ...at2(x.a), a: x.a + Math.PI, ex: i >= n, bench: false, w: C.w, d: C.d }));
+    return { body: { cx: t.pos.x, cy: t.pos.y, r: d / 2 + grow }, chairs };
   }
   const chairs = used.map((a, i) => ({ ...at(a), a: a + Math.PI, ex: i >= n, bench: false, w: C.w, d: C.d }));
   return { body: { cx: t.pos.x, cy: t.pos.y, r: d / 2 }, chairs };

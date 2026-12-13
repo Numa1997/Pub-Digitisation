@@ -1,18 +1,31 @@
 // Drives reservations.html like a person: every view at every check width, the options, the guest stepper,
 // a new booking, a move on the map, undo and history. Reports console errors, sideways overflow, and whether
 // the totals on the page add up and equal the engine's sums over O.
-// Usage: node checks/reservations.mjs   (make check runs it after checks/run.mjs; the pages must be built)
-import { join } from "node:path";
+// Also: guest names never run as script, two open pages never lose each other's bookings, a stored log that
+// breaks the law is shown with a warning, and after midnight the evening keeps its date until closing.
+// Usage: node checks/reservations.mjs [venue.json]   (make check runs it for the pub and for docs/example)
+// It builds the venue's pages itself: the pub's into dist/, another venue's into dist/check/<venue id>/.
+import { join, resolve } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
-import { ROOT } from "../tools/venue.mjs";
+import { ROOT, DEFAULT_VENUE, loadVenue } from "../tools/venue.mjs";
+import { buildPages } from "../tools/build.mjs";
 
 /* ---- tunable constants ---- */
 const WIDTHS = [[390, 844], [844, 390], [1100, 800], [1440, 900]];
 const VIEWS = ["list", "floor", "timeline", "board", "tables", "week", "history"];
 const SETTLE_MS = 120;                 // after a click; motion is switched off for the run
 const OVERFLOW_TOLERANCE_PX = 1;
-const PAGE = "file://" + join(ROOT, "dist", "reservations.html");
-const APP_PAGE = "file://" + join(ROOT, "dist", "app.html");
+const HOSTILE_NAME = '<img src=x onerror="window.__pwned=1">';   // a guest name that would run as script if put in as HTML
+const MIDNIGHT_PAST = 30;              // minutes after midnight for the working-day check
+
+const venuePath = resolve(process.argv[2] ?? DEFAULT_VENUE), { venue, errors } = loadVenue(venuePath);
+if (errors.length) { console.log(`FAIL  venue: ${errors.join("; ")}`); process.exit(1); }
+const DIST = venuePath === resolve(DEFAULT_VENUE) ? join(ROOT, "dist") : join(ROOT, "dist", "check", venue.id);
+mkdirSync(DIST, { recursive: true });
+for (const [name, html] of Object.entries(buildPages(venue))) writeFileSync(join(DIST, name), html);
+const PAGE = "file://" + join(DIST, "reservations.html");
+const APP_PAGE = "file://" + join(DIST, "app.html");
 const APP_READY_MS = 8000;             // longest wait for both frames of app.html to load
 const APP_SLOT_STEP = 2;               // app.html is checked at every second slot
 
@@ -20,12 +33,12 @@ const results = [];
 const record = (check, summary, failures) => results.push({ check, summary, failures });
 const browser = await chromium.launch();
 
-async function open([w, h], url = PAGE) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
+async function open([w, h], url = PAGE, ctxIn = null) {
+  const ctx = ctxIn ?? await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
   const page = await ctx.newPage(), errs = [];
   page.on("pageerror", e => errs.push(e.message));
   page.on("console", m => { if (m.type() === "error") errs.push(m.text()); });
-  await ctx.route("**/*", r => /^(file|data|blob|about):/.test(r.request().url()) ? r.continue() : r.abort());
+  if (!ctxIn) await ctx.route("**/*", r => /^(file|data|blob|about):/.test(r.request().url()) ? r.continue() : r.abort());
   await page.goto(url); await page.waitForTimeout(SETTLE_MS);
   return { ctx, page, errs };
 }
@@ -67,48 +80,61 @@ const overflow = page => page.evaluate(t => { const d = document.documentElement
       for (let col = 1; col <= 5; col++) { const sum = rows.reduce((a, r) => a + +r[col], 0); if (sum !== +foot[col]) bad.push(`slot ${s} column ${col}: sections ${sum}, venue ${foot[col]}`); }
       const want = [...L.values()].filter(p => p.date === V.date && p.start <= s && s < p.start + p.len).reduce((a, p) => a + p.n, 0);
       if (+foot[5] !== want) bad.push(`slot ${s}: page shows ${foot[5]} present, bookings hold ${want}`);
+      /* the map's "x of y bookable tables free": y counts only drawn tables with a seat count, x those of them free now */
+      const known = T.filter(t => EM.known[EM.index[t.id]]).map(t => t.id), busy = new Set([...L.values()].filter(p => p.date === V.date && p.start <= s && s < p.start + p.len).flatMap(p => p.tables));
+      const m = document.getElementById("mapHead").textContent.match(/(\d+) of (\d+) bookable tables free/), wantFree = known.filter(id => !busy.has(id)).length;
+      if (!m || +m[2] !== known.length || +m[1] !== wantFree) bad.push(`slot ${s}: map says "${m ? m[0] : "no count"}", expected ${wantFree} of ${known.length}`);
     }
     const cap = Engine.capacity(EM).venue, { foot } = read();
     if (+foot[2] !== cap.chairs || +foot[4] !== cap.maxGuests) bad.push(`venue row ${foot.join("|")} differs from the engine ${cap.chairs}/${cap.maxGuests}`);
     return { bad, slots };
   });
   out.bad.forEach(m => f.push({ key: m, msg: m })); errs.forEach(e => f.push({ key: "error", msg: e }));
-  record("res-totals", `totals panel at all ${out.slots} slots: sections add up to the venue in every column; guests present = sum of n over the bookings running then`, f);
+  record("res-totals", `totals panel at all ${out.slots} slots: sections add up to the venue in every column; guests present = sum of n over the bookings running then; the map's free count is over bookable drawn tables`, f);
   await ctx.close();
 }
 
-/* ---- 3. a session: new booking with extra chairs, stepper limits, move on the map, undo, history ---- */
+/* ---- 3. a session: new booking with extra chairs, stepper limits, move on the map, undo, history ----
+   The table is the first drawn table with extra chairs whose c + e + 1 guests fit some other table. */
+const SESSION = await (async () => { const { ctx, page } = await open(WIDTHS[3]);
+  const x = await page.evaluate(() => { const big = id => EM.maxGuests[EM.index[id]];
+    const t = T.map(t => t.id).find(id => EM.known[EM.index[id]] && EM.e[EM.index[id]] > 0 && big(id) === EM.c[EM.index[id]] + EM.e[EM.index[id]] && EM.c[EM.index[id]] >= 2 &&
+      Engine.suggest(EM, new Map(), { date: today(), start: 0, len: 2, n: big(id) + 1 }).some(f => f.ids.every(i => idx[i] !== undefined)));
+    return t ? { id: t, c: EM.c[EM.index[t]], e: EM.e[EM.index[t]] } : null; });
+  await ctx.close(); return x; })();
 {
   const { ctx, page, errs } = await open(WIDTHS[3]), f = [];
   const fail = (key, msg) => f.push({ key, msg });
-  await page.evaluate(() => { LOG = []; save(); V.s0 = 30; render(); });
-  // a new booking for 3 at table 500 (2 + 1): the law accepts it, with one extra chair
-  await page.evaluate(() => { const i = idx["500"]; plan.tEl; }).catch(() => {});
+  if (!SESSION) fail("no table", "the venue has no drawn table with extra chairs to test with");
+  else {
+  const X = SESSION.id, n0 = SESSION.c + SESSION.e;
+  await page.evaluate(() => { LOG = []; save(); V.s0 = 0; render(); });
+  // a new booking for c + e at table X: the law accepts it, with extra chairs
   await page.click("#newBtn"); await page.fill("#nName", "Test party");
-  await page.click('.draft [data-a="n+"]');                                   // 2 -> 3
+  for (let k = 2; k < n0; k++) await page.click('.draft [data-a="n+"]');
   const sug = await page.$$eval(".draft .sugs .btn", bs => bs.map(b => b.dataset.ids));
-  if (!sug.length) fail("no suggestion", "no table suggested for 3 guests");
+  if (!sug.length) fail("no suggestion", `no table suggested for ${n0} guests`);
   await page.evaluate(() => { const b = document.querySelector('.draft [data-a="table"]'); b.click(); });
-  await page.locator(`#plan .tb:nth-of-type(${await page.evaluate(() => idx["500"] + 1)})`).dispatchEvent("click");
+  await page.locator(`#plan .t[data-id="${X}"]`).dispatchEvent("click");
   const chip = await page.textContent(".draft .tchip");
-  if (!/500/.test(chip)) fail("pick 500", `tapping table 500 for 3 guests gave "${chip}"`);
+  if (!chip.includes(X)) fail(`pick ${X}`, `tapping table ${X} for ${n0} guests gave "${chip}"`);
   await page.click('.draft [data-a="save"]');
   let live = await page.evaluate(() => [...live().values()].map(p => ({ t: p.tables.join("+"), n: p.n, rid: p.rid })));
-  if (!(live.length === 1 && live[0].t === "500" && live[0].n === 3)) fail("save 500 for 3", `after saving: ${JSON.stringify(live)}`);
-  // stepper: 4 is past c + e = 3, so the row waits for a bigger table instead of saving
+  if (!(live.length === 1 && live[0].t === X && live[0].n === n0)) fail(`save ${X} for ${n0}`, `after saving: ${JSON.stringify(live)}`);
+  // stepper: one more is past c + e, so the row waits for a bigger table instead of saving
   await page.click('#views [data-v="list"]');
   await page.click(`#rows [data-r="${live[0].rid}"] .main [data-a="n+"]`);
   const pending = await page.$(`#rows [data-r="${live[0].rid}"].pending .warn`);
-  if (!pending) fail("stepper limit", "4 guests at 500 did not ask for a bigger table");
+  if (!pending) fail("stepper limit", `${n0 + 1} guests at ${X} did not ask for a bigger table`);
   const swap = await page.$(`#rows [data-r="${live[0].rid}"] [data-a="swap"]`);
   if (swap) { await swap.click(); live = await page.evaluate(() => [...live().values()].map(p => ({ t: p.tables.join("+"), n: p.n })));
-    if (live[0].n !== 4 || live[0].t === "500") fail("swap", `after moving: ${JSON.stringify(live)}`); }
-  else fail("swap", "no table offered for 4");
-  // undo twice brings back 500 for 3, then nothing
+    if (live[0].n !== n0 + 1 || live[0].t === X) fail("swap", `after moving: ${JSON.stringify(live)}`); }
+  else fail("swap", `no table offered for ${n0 + 1}`);
+  // undo twice brings back X for c + e, then nothing
   await page.click("#undoBtn"); live = await page.evaluate(() => [...live().values()].map(p => ({ t: p.tables.join("+"), n: p.n })));
-  if (!(live[0].t === "500" && live[0].n === 3)) fail("undo move", `after undo: ${JSON.stringify(live)}`);
-  await page.click("#undoBtn"); const n0 = await page.evaluate(() => live().size);
-  if (n0 !== 0) fail("undo book", `after the second undo ${n0} bookings remain`);
+  if (!(live[0].t === X && live[0].n === n0)) fail("undo move", `after undo: ${JSON.stringify(live)}`);
+  await page.click("#undoBtn"); const left = await page.evaluate(() => live().size);
+  if (left !== 0) fail("undo book", `after the second undo ${left} bookings remain`);
   // history: four events, replay to the first shows one booking
   await page.click('#views [data-v="history"]');
   const evs = await page.$$eval("#rows .ev", e => e.length);
@@ -116,23 +142,114 @@ const overflow = page => page.evaluate(t => { const d = document.documentElement
   await page.click('#rows .ev[data-k="1"]'); const at1 = await page.evaluate(() => live().size);
   if (at1 !== 1) fail("replay", `replay to change 1 shows ${at1} bookings`);
   await page.click("#bannerB");
+  }
   // selecting a row changes classes only: the row element stays the same node
   await page.evaluate(() => { LOG = demo(); save(); render(); });
   await page.click('#views [data-v="list"]');
-  const same = await page.evaluate(() => { const r = document.querySelector("#rows .row[data-r]"), id = r.dataset.r;
-    r.querySelector(".who").click(); const r2 = document.querySelector(`#rows .row[data-r="${id}"]`); return r === r2 && r2.classList.contains("open"); });
-  if (!same) fail("select no redraw", "opening a row redrew the list");
-  // every event of the demo log obeys the law at the moment it is appended
+  const same = await page.evaluate(() => { const r = document.querySelector("#rows .row[data-r]"); if (!r) return "no rows"; const id = r.dataset.r;
+    r.querySelector(".who").click(); const r2 = document.querySelector(`#rows .row[data-r="${id}"]`); return r === r2 && r2.classList.contains("open") ? "" : "redrawn"; });
+  if (same) fail("select no redraw", `opening a row: ${same}`);
+  // the demo log: every event obeys the law when it is appended, every table exists and is drawn, every time is in hours
   const demoBad = await page.evaluate(() => { const log = demo(), bad = [];
-    log.forEach((ev, k) => { const p = Engine.added(ev); if (p && !Engine.law(EM, Engine.fold(log, k), p).ok) bad.push(`${ev.type} ${p.name} at ${p.tables.join("+")}`); });
+    if (log.filter(ev => ev.type === "book").length < 3) bad.push(`only ${log.length} demo events`);
+    log.forEach((ev, k) => { const p = Engine.added(ev); if (!p) return;
+      if (!Engine.law(EM, Engine.fold(log, k), p).ok) bad.push(`${ev.type} ${p.name} at ${p.tables.join("+")} breaks the law`);
+      if (p.tables.some(id => idx[id] === undefined)) bad.push(`${p.name} at ${p.tables.join("+")}, not drawn on the plan`); });
     return bad; });
-  demoBad.forEach(m => fail(`demo ${m}`, `demo event breaks the law: ${m}`));
+  demoBad.forEach(m => fail(`demo ${m}`, `demo: ${m}`));
   const maxO = await page.evaluate(() => Engine.maxOccupancy(EM, live(), [V.date]));
   if (maxO > 1) fail("max O", `max of O = ${maxO}`);
+  // the Chairs, Extra chairs and Seat counts buttons act on the plan in every view
+  const opts = await page.evaluate(() => { const out = [], ch = document.querySelector("#plan .chair:not(.ex)"), cnt = document.querySelector("#plan .cnt:not(.who)");
+    for (const [k, el] of [["chairs", ch], ["counts", cnt]]) { if (!el) continue; const b = document.querySelector(`#show [data-show="${k}"]`);
+      b.click(); const off = getComputedStyle(el).opacity; b.click(); const on = getComputedStyle(el).opacity;
+      if (!(off === "0" && on === "1")) out.push(`${k}: plan opacity ${off} when off, ${on} when on`); }
+    return out; });
+  opts.forEach(m => fail(`plan option ${m}`, `option on the plan: ${m}`));
   errs.forEach(e => fail("error", e));
   await page.evaluate(() => { LOG = []; save(); });
-  record("res-session", "booking 3 at table 500 (2 + 1), stepper past c + e asks for a bigger table, move, two undos, history replay, row opens without redraw, every demo event obeys the law", f);
+  record("res-session", `${SESSION ? `booking ${SESSION.c + SESSION.e} at table ${SESSION.id} (${SESSION.c} + ${SESSION.e}), stepper past c + e asks for a bigger table, move, two undos, history replay; ` : ""}row opens without redraw; demo bookings are on drawn tables and obey the law; Chairs and Seat counts act on the plan`, f);
   await ctx.close();
+}
+
+/* ---- 5. safety: a hostile guest name, two open pages, a stored log that breaks the law, after midnight ---- */
+{
+  const f = [], fail = (key, msg) => f.push({ key, msg }), X = SESSION?.id;
+  /* a. a guest name is text, never HTML: book a hostile name, then draft a booking that clashes with it, so the
+     draft's message names the guest; the name must show as text and its script must not run */
+  {
+    const { ctx, page, errs } = await open(WIDTHS[3]);
+    await page.evaluate(({ X, name }) => { LOG = []; save(); commit({ name, n: 2, date: V.date, tables: [X], start: 0, len: 4 }); V.s0 = 4; render(); }, { X, name: HOSTILE_NAME });
+    await page.locator(`#plan .t[data-id="${X}"]`).dispatchEvent("click");                    // free at slot 4: a draft at X starts
+    for (let k = 0; k < 2; k++) await page.click('.draft [data-a="t-"]');                     // back to slot 2: clashes with the hostile booking
+    await page.waitForTimeout(SETTLE_MS);
+    const r = await page.evaluate(() => ({ msg: document.querySelector(".draft .msg")?.textContent ?? "", imgs: document.querySelectorAll("img").length, pwned: !!window.__pwned }));
+    if (!r.msg.includes("<img")) fail("name shown", `the clash message does not show the guest's name as text: "${r.msg}"`);
+    if (r.pwned || r.imgs) fail("name as script", `a guest name was put in as HTML (${r.imgs} img elements; script ran: ${r.pwned})`);
+    errs.forEach(e => fail("error", e));
+    await page.evaluate(() => { LOG = []; save(); }); await ctx.close();
+  }
+  /* b. two pages on the same browser storage: each sees the other's bookings, neither can double-book, nothing is lost */
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+    await ctx.route("**/*", r => /^(file|data|blob|about):/.test(r.request().url()) ? r.continue() : r.abort());
+    const A = (await open(WIDTHS[3], PAGE, ctx)).page; await A.evaluate(() => { LOG = []; save(); render(); });
+    const B = (await open(WIDTHS[3], PAGE, ctx)).page;
+    const a = await A.evaluate(X => !!commit({ name: "Alpha", n: 2, date: V.date, tables: [X], start: 0, len: 4 }), X);
+    const b = await B.evaluate(X => !!commit({ name: "Bravo", n: 2, date: V.date, tables: [X], start: 0, len: 4 }), X);
+    const b2 = await B.evaluate(X => !!commit({ name: "Charlie", n: 2, date: V.date, tables: [X], start: 6, len: 4 }), X);
+    await A.waitForTimeout(SETTLE_MS);
+    const stored = await A.evaluate(() => [...Engine.fold(load()).values()].map(p => p.name).sort().join());
+    const aSees = await A.evaluate(() => [...live().values()].map(p => p.name).sort().join());
+    if (!a) fail("tabs A", "the first page could not book a free table");
+    if (b) fail("tabs double", "the second page booked a table the first page had just booked");
+    if (!b2) fail("tabs B", "the second page could not book the same table later");
+    if (stored !== "Alpha,Charlie") fail("tabs lost", `stored bookings after both pages: ${stored}, expected Alpha,Charlie`);
+    if (aSees !== "Alpha,Charlie") fail("tabs sync", `the first page shows ${aSees} without a reload, expected Alpha,Charlie`);
+    await A.evaluate(() => { LOG = []; save(); }); await ctx.close();
+  }
+  /* c. a stored log that breaks the law: loaded, listed, and named in a warning */
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+    await ctx.route("**/*", r => /^(file|data|blob|about):/.test(r.request().url()) ? r.continue() : r.abort());
+    const { page } = await open(WIDTHS[3], PAGE, ctx);
+    await page.evaluate(X => { const p = (rid, name, n, start) => ({ rid, name, n, date: today(), tables: [X], start, len: 2 });
+      const at = new Date().toISOString();
+      localStorage.setItem(Store.key(LOG_KEY), JSON.stringify([{ type: "book", p: p("s1", "Too many", 40, 0), at }, { type: "book", p: p("s2", "Overlap one", 2, 2), at },
+        { type: "book", p: p("s3", "Overlap two", 2, 3), at }, { type: "book", p: p("s4", "Fine party", 2, 6), at }])); }, X);
+    await page.reload(); await page.waitForTimeout(SETTLE_MS);
+    const r = await page.evaluate(() => ({ warn: document.getElementById("lawWarn")?.classList.contains("on") ?? false,
+      items: [...document.querySelectorAll("#lawWarn li")].map(li => li.textContent), live: live().size }));
+    if (!r.warn) fail("stale warn", "a stored log with a party of 40 and an overlap loaded without a warning");
+    if (r.items.length !== 3 || !r.items.some(t => t.includes("Too many")) || r.items.some(t => t.includes("Fine party")))
+      fail("stale list", `the warning lists ${JSON.stringify(r.items)}; expected the party of 40 and both overlapping parties`);
+    if (r.live !== 4) fail("stale kept", `${r.live} of 4 stored bookings are kept`);
+    await page.evaluate(() => { localStorage.clear(); }); await ctx.close();
+  }
+  /* d. after midnight: the evening keeps its date while the venue is open; Now stays on that evening */
+  {
+    const late = await (async () => { const { ctx, page } = await open(WIDTHS[3]);
+      const x = await page.evaluate(() => ({ S: EM.S, open: EM.open, span: EM.S * EM.slotMinutes })); await ctx.close(); return x; })();
+    const pastMidnight = late.open + late.span > 1440;
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", timezoneId: "UTC" });
+    await ctx.route("**/*", r => /^(file|data|blob|about):/.test(r.request().url()) ? r.continue() : r.abort());
+    /* evening date E; the clock is set to E + 1 at 00:30 (open past midnight) or to 30 minutes after closing */
+    const E = "2026-06-12", minutes = pastMidnight ? MIDNIGHT_PAST : Math.min(1439, late.open + late.span + MIDNIGHT_PAST);
+    const clockDate = pastMidnight ? "2026-06-13" : E, hh = String(Math.floor(minutes / 60)).padStart(2, "0"), mm = String(minutes % 60).padStart(2, "0");
+    await ctx.clock.setFixedTime(new Date(`${clockDate}T${hh}:${mm}:00Z`));
+    const { page } = await open(WIDTHS[3], PAGE, ctx);
+    await page.evaluate(({ X, E, S }) => { LOG = []; save(); commit({ name: "Late party", n: 2, date: E, tables: [X], start: S - 4, len: 4 }); location.reload(); }, { X, E, S: late.S }).catch(() => {});
+    await page.waitForTimeout(SETTLE_MS * 3);
+    const r = await page.evaluate(() => { const p = [...live().values()][0]; document.getElementById("nowBtn").click();
+      return { date: V.date, today: today(), status: p ? statusOf(p) : "missing", slot: nowSlot(), afterNow: V.date }; });
+    if (pastMidnight) {
+      if (r.today !== E) fail("midnight day", `at 00:${mm} the working day is ${r.today}, expected the evening ${E}`);
+      if (r.status !== "seated") fail("midnight status", `at 00:${mm} the party of 23:00-closing shows as ${r.status}, expected seated`);
+      if (r.afterNow !== E) fail("midnight now", `Now at 00:${mm} jumps to ${r.afterNow}, expected ${E}`);
+    } else if (r.status !== "done") fail("closed status", `after closing the evening's last party shows as ${r.status}, expected done`);
+    await page.evaluate(() => { LOG = []; save(); }); await ctx.close();
+  }
+  record("res-safety", `a guest name with HTML stays text; two pages on one browser see each other's bookings and cannot double-book or lose one; a stored log that breaks the law is kept and named in a warning; ${"after midnight the evening keeps its date while open"}`, f);
 }
 
 /* ---- 4. app.html: the plan shows the bookings running at the chosen time, the header counts the guests
@@ -163,15 +280,16 @@ const overflow = page => page.evaluate(t => { const d = document.documentElement
       if (r.used !== r.usedWant) f.push({ key: `app ${at} ${s} chairs`, msg: `app ${at} slot ${s}: ${r.used} chairs marked used, ${r.usedWant} expected` });
     }
     /* a busy table on the plan opens its reservation; a section box filters both panes */
-    const click = await page.evaluate(() => { APP.res.RES.setTime(34); const id = Object.keys(APP.state().busy).find(id => APP.floor.FLOOR.drawn.some(x => x.id === id));
-      if (!id) return "no busy table at 19:30";
+    const click = await page.evaluate(S => { const busyAt = s => { APP.res.RES.setTime(s); return Object.keys(APP.state().busy).find(id => APP.floor.FLOOR.drawn.some(x => x.id === id)); };
+      let id = null; for (let s = 0; s < S && !id; s++) id = busyAt(s);
+      if (!id) return "no booking on a drawn table at any time of the day";
       APP.floor.document.querySelector(`#plan .t[data-id="${id}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true }));
       if (!APP.state().selected.includes(id)) return `clicking ${id} on the plan did not open its reservation`;
       const sec = APP.state().perSection.find(x => x.id === APP.floor.FLOOR.drawn.find(x => x.id === id).section.id).id;
       document.querySelector(`#now [data-sec="${sec}"]`).click();
       if (APP.state().section !== sec) return `section box ${sec} did not filter the list`;
       if (APP.floor.document.querySelector(`#nav [data-s="${sec}"]`).getAttribute("aria-pressed") !== "true") return `section box ${sec} did not move the plan`;
-      document.querySelector('#now [data-sec="*"]').click(); return APP.state().section === null ? "" : "In total did not clear the section"; });
+      document.querySelector('#now [data-sec="*"]').click(); return APP.state().section === null ? "" : "In total did not clear the section"; }, S);
     if (click) f.push({ key: `app ${at} click`, msg: `app ${at}: ${click}` });
     const o = await overflow(page); if (o) f.push({ key: `app ${at} overflow`, msg: `app ${at}: page ${o} px wide` });
     errs.forEach(e => f.push({ key: `app ${at} error`, msg: `app ${at}: ${e}` }));

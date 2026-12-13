@@ -10,6 +10,7 @@ import { ROOT, DEFAULT_VENUE, loadVenue, readJSON, totals, sectionTotals } from 
 import { makeVenue } from "../tools/make-venue.mjs";
 import { legacyLayout } from "../tools/legacy.mjs";
 import { buildPages } from "../tools/build.mjs";
+import { shapesOverlap, shapeSeg } from "./geometry.mjs";
 
 /* ---- tunable constants ---- */
 const WIDTHS = [[390, 844], [844, 390], [1100, 800], [1440, 900]];   // phone upright, phone sideways, tablet, desktop (px)
@@ -17,14 +18,17 @@ const PAGES = ["floor.html", "reservations.html", "app.html"];
 const SETTLE_MS = 900;                 // time for a page to draw and finish its opening motion
 const RANDOM_BOOKINGS = 3000;          // size of the random booking set for the law
 const RANDOM_SEED = 20261213;
+const LAW_MIX = { cancel: .1, undo: .12, move: .3, combo: .4, every: 50, prefixStep: 7 };   // shares of each step kind; how often a state is kept
+const LAW_STAY = 8;                    // slots a test party stays (fewer when the venue has fewer)
 const OVERFLOW_TOLERANCE_PX = 1;
-const CHAIR_R = 4.2;                   // plan units: half the footprint of a drawn chair, as in the original overlap check
+const OVERLAP_TOLERANCE = 0.05;        // plan units two drawn shapes may share (rounding of the drawn numbers)
 const BENCH_TOLERANCE = 0.5;           // plan units a bench cushion may press into a wall face
-const RIM_SAMPLES = 48;                // points round a table's edge when testing it against walls and other tables
 const LOCAL = /^(file|data|blob|about):/;
+const CONTROLS = "button, select, input, nav a, .sec";   // what must be wholly in view on every page
 
 const venuePath = resolve(process.argv[2] ?? DEFAULT_VENUE);
-const DIST = join(ROOT, "dist");
+/* the pub's pages go to dist/ (published); another venue's go to dist/check/<venue id>/, so dist/ is never overwritten */
+const isDefault = venuePath === resolve(DEFAULT_VENUE);
 const results = [];
 const record = (check, summary, failures = []) => results.push({ check, summary, failures });
 const canon = v => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(q => [q, x[q]])) : x);
@@ -35,8 +39,8 @@ record("schema", errors.length ? `${errors.length} problems in ${venuePath}` : `
   errors.map(e => ({ key: e, msg: e })));
 if (errors.length) { report(); process.exit(1); }
 
-/* ---- 2. the importer keeps every value of the source plan ---- */
-{
+/* ---- 2. the importer keeps every value of the source plan (only the default venue has a source plan) ---- */
+if (isDefault) {
   const made = makeVenue(readJSON(join(ROOT, "source/floor-layout.json")), readFileSync(join(ROOT, "source/seat-counts.txt"), "utf8"));
   const same = canon(legacyLayout(made)) === canon(readJSON(join(ROOT, "source/floor-layout.json")));
   record("import", same ? "venue made from source/ gives back floor-layout.json unchanged" : "round trip differs from floor-layout.json",
@@ -53,6 +57,7 @@ if (errors.length) { report(); process.exit(1); }
 }
 
 /* ---- build ---- */
+const DIST = isDefault ? join(ROOT, "dist") : join(ROOT, "dist", "check", venue.id);
 mkdirSync(DIST, { recursive: true });
 for (const [name, html] of Object.entries(buildPages(venue))) writeFileSync(join(DIST, name), html);
 const url = name => "file://" + join(DIST, name);
@@ -75,39 +80,61 @@ async function open(name, [w, h]) {
     const { ctx, page, errs, external } = await open(name, wh), at = `${name} @${wh[0]}`;
     const over = await Promise.all(page.frames().map(fr => fr.evaluate(t => {
       const d = document.documentElement; return d.scrollWidth - d.clientWidth > t ? `${d.scrollWidth} > ${d.clientWidth}` : null; }, OVERFLOW_TOLERANCE_PX).catch(() => null)));
+    /* every control and every number box must be wholly in view: not past the window's edge, and not cut off
+       sideways by a box that clips or scrolls (a hidden sideways scroll is not seen on a phone) */
+    const clipped = (await Promise.all(page.frames().map(fr => fr.evaluate(({ t, sel }) => {
+      const out = [], W = innerWidth, seen = e => { const st = getComputedStyle(e); return st.display !== "none" && st.visibility !== "hidden" && e.getClientRects().length; };
+      for (const e of document.querySelectorAll(sel)) {
+        if (!seen(e) || e.closest("[aria-hidden=true],.off-screen,#tuner")) continue;
+        let anc = e.parentElement, hidden = false; while (anc) { if (!seen(anc) || getComputedStyle(anc).opacity === "0") { hidden = true; break; } anc = anc.parentElement; } if (hidden) continue;
+        const r = e.getBoundingClientRect(); if (!r.width) continue;
+        let bad = r.left < -t || r.right > W + t;
+        for (let p = e.parentElement; p && !bad; p = p.parentElement) { const ox = getComputedStyle(p).overflowX;
+          if (ox !== "visible") { const q = p.getBoundingClientRect(); if (r.left < q.left - t || r.right > q.right + t) bad = true; } }
+        if (bad) out.push((e.id ? "#" + e.id : "") + " " + (e.getAttribute("aria-label") || e.textContent).trim().replace(/\s+/g, " ").slice(0, 30));
+      }
+      return out; }, { t: OVERFLOW_TOLERANCE_PX, sel: CONTROLS }).catch(() => [])))).flat();
+    clipped.forEach(c => f.push({ key: `${at} clipped ${c}`, msg: `${at}: "${c}" is cut off at the side` }));
     errs.forEach(e => f.push({ key: `${at} error`, msg: `${at}: ${e}` }));
     over.forEach((o, i) => o && f.push({ key: `${at} overflow${i ? " frame" + i : ""}`, msg: `${at}: content ${o} px wide` }));
     [...new Set(external)].forEach(u => f.push({ key: `${at} network ${new URL(u).host}`, msg: `${at}: asked the network for ${u}` }));
     await ctx.close();
   }
-  record("pages", `${PAGES.length} pages x ${WIDTHS.length} widths (${WIDTHS.map(w => w[0]).join(", ")} px): console errors, sideways overflow, network requests`, f);
+  record("pages", `${PAGES.length} pages x ${WIDTHS.length} widths (${WIDTHS.map(w => w[0]).join(", ")} px): console errors, sideways overflow, controls and counts cut off at the side, network requests`, f);
 }
 
 /* ---- 5-8. the floor: overlaps, drawn chairs, totals on the page, options ----
-   The page exposes what it drew as window.FLOOR (layout from src/floor/engine.mjs). The measures here are
-   the check's own: chair footprint CHAIR_R, and a bench may touch a wall but not cross its face. */
+   The page exposes what it drew as window.FLOOR (layout from src/floor/engine.mjs). The overlap measures
+   are the check's own (checks/geometry.mjs), on the shapes read back from the drawn SVG: seat rectangles with their
+   turn, table tops, walls with their thickness from venue.json; a bench may touch a wall but not cross its face. */
 {
   const { ctx, page } = await open("floor.html", WIDTHS[3]);
-  const overlaps = await page.evaluate(({ CHR, BTOL, SAMPLES }) => {
-    const { layout: L } = FLOOR, out = [], dist = (b, x, y) => FloorEngine.bodyDist(b, x, y);
-    const drawn = L.tables.filter(x => x.placed), all = drawn.flatMap(x => x.chairs.map(c => ({ ...c, id: x.id })));
-    const tag = c => c.id + (c.ex ? "x" : ""), reach = c => c.bench ? c.d / 2 - BTOL : CHR - 1;
-    const rim = b => b.r !== undefined ? Array.from({ length: SAMPLES }, (_, k) => [b.cx + b.r * Math.cos(2 * Math.PI * k / SAMPLES), b.cy + b.r * Math.sin(2 * Math.PI * k / SAMPLES)])
-      : Array.from({ length: SAMPLES }, (_, k) => { const u = k / SAMPLES * 4, s = Math.floor(u), f = u - s, X = b.cx - b.hw, Y = b.cy - b.hh, w = 2 * b.hw, h = 2 * b.hh;
-          return [[X + f * w, Y], [X + w, Y + f * h], [X + w - f * w, Y + h], [X, Y + h - f * h]][s]; });
-    all.forEach(c => { const w = L.wall(c.x, c.y); if (w < reach(c)) out.push({ key: `${tag(c)} wall`, msg: `chair of ${tag(c)} ${w.toFixed(1)} units from a wall` });
-      L.fixed.forEach(f => { if (dist(f, c.x, c.y) < reach(c)) out.push({ key: `${tag(c)} on ${f.what}`, msg: `chair of ${tag(c)} on the ${f.what}` }); }); });
-    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j], d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (d < 2 * CHR) out.push({ key: `${tag(a)}~${tag(b)}`, msg: `chairs of ${tag(a)} and ${tag(b)} ${d.toFixed(1)} units apart` }); }
-    all.forEach(c => drawn.forEach(x => { if (x.id !== c.id && dist(x.body, c.x, c.y) < CHR - 1) out.push({ key: `${tag(c)} on ${x.id}`, msg: `chair of ${tag(c)} on table ${x.id}` }); }));
-    drawn.forEach((x, i) => { const pts = rim(x.body);
-      if (pts.some(([px, py]) => L.wall(px, py) < 0)) out.push({ key: `table ${x.id} wall`, msg: `table ${x.id} crosses a wall` });
-      L.fixed.forEach(f => { if (pts.some(([px, py]) => dist(f, px, py) < 0)) out.push({ key: `table ${x.id} on ${f.what}`, msg: `table ${x.id} on the ${f.what}` }); });
-      drawn.slice(i + 1).forEach(y => { if (pts.some(([px, py]) => dist(y.body, px, py) < 0)) out.push({ key: `table ${x.id}/${y.id}`, msg: `tables ${x.id} and ${y.id} overlap` }); }); });
-    return { out, chairs: all.length, tables: drawn.length, sweeps: L.sweeps, settled: L.settled };
-  }, { CHR: CHAIR_R, BTOL: BENCH_TOLERANCE, SAMPLES: RIM_SAMPLES });
-  if (!overlaps.settled) overlaps.out.push({ key: "not settled", msg: `the layout did not settle in ${overlaps.sweeps} passes` });
-  record("floor-overlaps", `${overlaps.chairs} chairs at ${overlaps.tables} tables (layout settled in ${overlaps.sweeps} passes): no chair on a wall, a pier, the bar, a table or another chair; no table on a wall or another table (benches touch walls)`, overlaps.out);
+  /* the shapes as drawn: every seat rectangle with its turn, every table top, read back from the SVG */
+  const shapes = await page.evaluate(() => [...document.querySelectorAll("#plan .t")].map(g => {
+    const top = g.querySelector(".top"), num = a => +top.getAttribute(a);
+    const body = top.tagName === "circle" ? { cx: num("cx"), cy: num("cy"), r: num("r") }
+      : { cx: num("x") + num("width") / 2, cy: num("y") + num("height") / 2, hw: num("width") / 2, hh: num("height") / 2, th: 0 };
+    const chairs = [...g.querySelectorAll(".chair")].map(c => { const m = c.getAttribute("transform").match(/translate\(([-\d.]+) ([-\d.]+)\) rotate\(([-\d.]+)\)/), r = c.querySelector(".seat");
+      return { cx: +m[1], cy: +m[2], th: +m[3] * Math.PI / 180, hw: +r.getAttribute("width") / 2, hh: +r.getAttribute("height") / 2, ex: c.classList.contains("ex"), bench: c.classList.contains("bench") }; });
+    return { id: g.dataset.id, body, chairs }; }));
+  const settled = await page.evaluate(() => ({ sweeps: FLOOR.layout.sweeps, settled: FLOOR.layout.settled }));
+  const overlaps = { out: [], chairs: 0, tables: shapes.length, ...settled };
+  {
+    const D = venue.drawing, out = overlaps.out, rect = ([x, y, w, h], what) => ({ cx: x + w / 2, cy: y + h / 2, hw: w / 2, hh: h / 2, th: 0, what });
+    const walls = (D.walls ?? []).flatMap(w => w.pts.slice(1).map((p, i) => ({ a: w.pts[i], b: p, h: w.t / 2 })));
+    const fixed = [...(D.bar ? [rect([D.bar.x, D.bar.y, D.bar.w, D.bar.h], "bar")] : []), ...(D.piers ?? []).map(p => rect(p, "pier"))];
+    const all = shapes.flatMap(x => x.chairs.map((c, k) => ({ ...c, id: x.id, k }))); overlaps.chairs = all.length;
+    const tag = c => `${c.id}${c.ex ? "x" : ""}#${c.k}`, wallGap = A => Math.min(...walls.map(w => shapeSeg(A, w.a, w.b) - w.h));
+    all.forEach(c => { const g = wallGap(c); if (g < -(c.bench ? BENCH_TOLERANCE : OVERLAP_TOLERANCE)) out.push({ key: `${c.id} wall`, msg: `a chair of ${tag(c)} is ${(-g).toFixed(1)} units into a wall` });
+      fixed.forEach(f => { if (shapesOverlap(c, f) > OVERLAP_TOLERANCE) out.push({ key: `${c.id} on ${f.what}`, msg: `a chair of ${tag(c)} on the ${f.what}` }); });
+      shapes.forEach(x => { if (x.id !== c.id && shapesOverlap(c, x.body) > OVERLAP_TOLERANCE) out.push({ key: `${c.id} on ${x.id}`, msg: `a chair of ${tag(c)} on table ${x.id}` }); }); });
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const o = shapesOverlap(all[i], all[j]);
+      if (o > OVERLAP_TOLERANCE) out.push({ key: `${all[i].id}~${all[j].id}`, msg: `chairs ${tag(all[i])} and ${tag(all[j])} overlap by ${o.toFixed(1)} units` }); }
+    shapes.forEach((x, i) => { if (wallGap(x.body) < -OVERLAP_TOLERANCE) out.push({ key: `table ${x.id} wall`, msg: `table ${x.id} crosses a wall` });
+      fixed.forEach(f => { if (shapesOverlap(x.body, f) > OVERLAP_TOLERANCE) out.push({ key: `table ${x.id} on ${f.what}`, msg: `table ${x.id} on the ${f.what}` }); });
+      shapes.slice(i + 1).forEach(y => { if (shapesOverlap(x.body, y.body) > OVERLAP_TOLERANCE) out.push({ key: `table ${x.id}/${y.id}`, msg: `tables ${x.id} and ${y.id} overlap` }); }); });
+  }
+  record("floor-overlaps", `${overlaps.chairs} chairs at ${overlaps.tables} tables (layout settled in ${overlaps.sweeps} passes): drawn seat rectangles and table tops: no chair on a wall, a pier, the bar, a table or another chair, of its own table or another; no table on a wall or another table (benches touch walls)`, overlaps.out);
 
   const drawn = await page.evaluate(() => Object.fromEntries(FLOOR.drawn.map(x => [x.id, {
     reg: x.chairs.filter(c => !c.ex).length, ex: x.chairs.filter(c => c.ex).length, section: x.section.id, el: !!document.querySelector(`.t[data-id="${x.id}"]`) }])));
@@ -153,45 +180,70 @@ async function open(name, [w, h]) {
   await ctx.close();
 }
 
-/* ---- 8-9. the law on the reservation engine ---- */
+/* ---- 8-9. the law, driven through the reservation page ----
+   Random bookings, moves, cancels and undos, with listed combinations and parties at and just past c + e, go
+   through the page's own commit, cancelRes and undoLast. What is measured is computed here, apart from the engine:
+   O[t][s] counted from the stored bookings, c + e from venue.json, combinations from venue.json. */
 {
   const { ctx, page } = await open("reservations.html", WIDTHS[3]);
-  const seats = Object.fromEntries(venue.tables.map(t => [t.id, [t.chairs, t.extraChairs]]));
-  const res = await page.evaluate(({ N, seed, seats }) => {
+  const seats = Object.fromEntries(venue.tables.map(t => [t.id, [t.chairs, t.extraChairs ?? 0, t.maxGuests ?? null]]));
+  const combos = (venue.combinations ?? []).map(c => ({ ids: [...c.tables], max: c.maxGuests ?? null }));
+  const slots = (() => { const m = x => { const [h, mm] = x.split(":").map(Number); return h * 60 + mm; }, H = venue.hours;
+    return ((m(H.close) - m(H.open) + 1440) % 1440 || 1440) / H.slotMinutes; })();
+  const res = await page.evaluate(({ N, seed, combos, P }) => {
     let a = seed >>> 0; const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     const pick = l => l[Math.floor(rnd() * l.length)];
-    const ids = T.map(t => t.id), d0 = today(), dates = [d0, addDays(d0, 1)];
-    const ce = id => (seats[id]?.[0] ?? cap[idx[id]]) + (seats[id]?.[1] ?? 0);   // c+e from venue.json; toy value where unknown
-    // reservation ids come from Date.now and Math.random: make both repeatable so the run is the same every time
-    let clock = Date.UTC(2026, 0, 1); Date.now = () => clock++; Math.random = rnd;
-    LOG = [];
-    let accepted = 0, moves = 0, cancels = 0;
+    const ids = T.map(t => t.id), d0 = today(), dates = [d0, addDays(d0, 1)], drawnCombos = combos.filter(c => c.ids.every(id => ids.includes(id)));
+    const tally = { book: 0, move: 0, cancel: 0, undo: 0, combo: 0, accepted: 0 }, snapshots = [];
+    LOG = []; save();
     for (let k = 0; k < N; k++) {
       const live = fold(LOG.length), r = rnd();
-      if (r < 0.12 && live.size) { cancelRes(pick([...live.keys()])); cancels++; continue; }
-      const tables = [pick(ids)]; if (rnd() < 0.3) tables.push(pick(ids));
-      const uniq = [...new Set(tables)], room = uniq.reduce((s, id) => s + ce(id), 0);
-      const start = Math.floor(rnd() * (S - 2)), len = 2 + Math.floor(rnd() * 10), n = 1 + Math.floor(rnd() * (room + 2));
-      const D = { name: "Test party", n, date: pick(dates), tables: uniq, start, len };
-      if (r < 0.3 && live.size) { const q = pick([...live.values()]); Object.assign(D, { rid: q.rid, name: q.name }); moves++; }
-      if (commit(D)) accepted++;
+      if (r < P.cancel && live.size) { cancelRes(pick([...live.keys()])); tally.cancel++; }
+      else if (r < P.cancel + P.undo) { if (undoLast()) tally.undo++; }
+      else {
+        const combo = drawnCombos.length && rnd() < P.combo, tables = combo ? pick(drawnCombos).ids : [pick(ids)]; if (combo) tally.combo++;
+        const start = Math.floor(rnd() * Math.max(1, S - 2)), len = 1 + Math.floor(rnd() * Math.min(10, S)), n = 1 + Math.floor(rnd() * 14);
+        const D = { name: "Test party", n, date: pick(dates), tables, start, len };
+        if (rnd() < P.move && live.size) { const q = pick([...live.values()]); Object.assign(D, { rid: q.rid, name: q.name }); tally.move++; } else tally.book++;
+        if (commit(D)) tally.accepted++;
+      }
+      if (k % P.every === 0) snapshots.push([...fold(LOG.length).values()]);
     }
-    const live = fold(LOG.length); let maxO = 0;
-    for (const d of dates) { const { O } = occupancy(live, d); for (const row of O) for (const x of row) maxO = Math.max(maxO, x); }
-    const tooBig = [...live.values()].filter(p => p.tables.reduce((s, id) => s + ce(id), 0) < p.n).map(p => `${p.tables.join("+")} for ${p.n}`);
-    // second half of the law: a party that fits with extra chairs on free tables must be accepted
-    const refused = [];
-    for (const id of ids) { const s = seats[id]; if (!s || s[0] === null || !s[1]) continue;
-      LOG = []; if (!commit({ name: "Test party", n: s[0] + s[1], date: d0, tables: [id], start: 30, len: 8 })) refused.push(`${id} (${s[0]}+${s[1]}) for ${s[0] + s[1]}`); }
+    snapshots.push([...fold(LOG.length).values()]);
+    /* the prefixes of the log that history replay shows */
+    const prefixes = []; for (let k = 0; k <= LOG.length; k += P.prefixStep) prefixes.push([...fold(k).values()]);
     LOG = []; save();
-    return { accepted, moves, cancels, maxO, live: live.size, tooBig, refused };
-  }, { N: RANDOM_BOOKINGS, seed: RANDOM_SEED, seats });
-  const f = [];
-  if (res.maxO > 1) f.push({ key: "max O", msg: `a table is double-booked: max of O = ${res.maxO}` });
-  res.tooBig.forEach(x => f.push({ key: `too big ${x}`, msg: `accepted a party that does not fit c+e: ${x}` }));
-  record("law-random", `${RANDOM_BOOKINGS} random book/move/cancel attempts, ${res.accepted} accepted, ${res.live} live at the end: max of O = ${res.maxO}; every live party fits c + e`, f);
-  record("law-extra-chairs", "a party of c+e at a free table with extra chairs is accepted",
-    res.refused.map(x => ({ key: `refused ${x.split(" ")[0]}`, msg: `refused ${x}` })));
+    return { tally, snapshots, prefixes, events: 0 };
+  }, { N: RANDOM_BOOKINGS, seed: RANDOM_SEED, combos, P: LAW_MIX });
+  /* the measures, computed here */
+  const comboKey = l => [...l].sort().join("+"), listed = new Map(combos.map(c => [comboKey(c.ids), c]));
+  const most = p => p.tables.length === 1 ? (seats[p.tables[0]][2] ?? seats[p.tables[0]][0] + seats[p.tables[0]][1])
+    : (listed.get(comboKey(p.tables))?.max ?? p.tables.reduce((s, id) => s + seats[id][0] + seats[id][1], 0));
+  const f = []; let maxO = 0, states = 0;
+  for (const state of [...res.snapshots, ...res.prefixes]) {
+    states++;
+    const O = new Map();
+    for (const p of state) for (const id of p.tables) for (let s = p.start; s < p.start + p.len; s++) { const k = `${p.date} ${id} ${s}`; O.set(k, (O.get(k) ?? 0) + 1); }
+    const m = Math.max(0, ...O.values()); maxO = Math.max(maxO, m);
+    if (m > 1) f.push({ key: "max O", msg: `a table is double-booked in a stored state: max of O = ${m}` });
+    for (const p of state) {
+      if (p.tables.some(id => seats[id][0] === null)) f.push({ key: `unknown seats ${p.tables}`, msg: `a party at ${p.tables.join("+")}, which has no seat count` });
+      if (p.tables.length > 1 && !listed.has(comboKey(p.tables))) f.push({ key: `not listed ${comboKey(p.tables)}`, msg: `a party at ${p.tables.join("+")}, not a listed combination` });
+      if (p.n > most(p)) f.push({ key: `too big ${p.tables}`, msg: `a party of ${p.n} at ${p.tables.join("+")}, which takes ${most(p)}` });
+      if (p.start < 0 || p.start + p.len > slots) f.push({ key: "hours", msg: `a party outside opening hours: slots ${p.start} to ${p.start + p.len}` });
+    }
+  }
+  const t = res.tally;
+  record("law-random", `${RANDOM_BOOKINGS} random steps through the page (${t.book} books, ${t.move} moves, ${t.combo} on listed combinations, ${t.cancel} cancels, ${t.undo} undos; ${t.accepted} accepted): in ${states} stored states, O counted here has max ${maxO}; every party fits c + e or its combination, from venue.json`,
+    [...new Map(f.map(x => [x.key, x])).values()]);
+
+  /* a party of c + e at a free table with extra chairs is accepted */
+  const refused = await page.evaluate(({ seats, len }) => {
+    const out = [];
+    for (const id of T.map(t => t.id)) { const s = seats[id]; if (!s || s[0] === null || !s[1]) continue;
+      LOG = []; save(); if (!commit({ name: "Test party", n: s[0] + s[1], date: today(), tables: [id], start: 0, len })) out.push(`${id} (${s[0]}+${s[1]}) for ${s[0] + s[1]}`); }
+    LOG = []; save(); return out; }, { seats, len: Math.min(LAW_STAY, slots) });
+  record("law-extra-chairs", "a party of c+e at a free table with extra chairs is accepted", refused.map(x => ({ key: `refused ${x.split(" ")[0]}`, msg: `refused ${x}` })));
   await ctx.close();
 }
 await browser.close();

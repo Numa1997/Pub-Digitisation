@@ -4,7 +4,6 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { ROOT, DEFAULT_VENUE, loadVenue } from "./venue.mjs";
-import { legacyLayout } from "./legacy.mjs";
 
 const src = p => readFileSync(join(ROOT, "src", p), "utf8");
 /* JSON that is safe inside a <script> element */
@@ -33,14 +32,11 @@ export function inlineModule(path, name) {
   if (!list.test(text) || /^\s*(import|export (?!\{))/m.test(text)) throw new Error(`${path}: expected no imports and one export list`);
   return `const ${name} = (() => {\n${text.replace(list, "return {$1};")}\n})();`;
 }
-/* The part of venue.json the reservation engine reads: no drawing. */
-export const engineVenue = v => ({ id: v.id, hours: v.hours, sections: v.sections, combinations: v.combinations ?? [],
-  tables: v.tables.map(({ id, chairs, extraChairs, minGuests, maxGuests }) => ({ id, chairs, extraChairs, minGuests, maxGuests })) });
-
 export function buildPages(venue) {
-  const fonts = fontsStyle(), layout = js(legacyLayout(venue));
-  const floor = fill(src("floor/floor.html"), { "<!--FONTS-->": fonts, "__ENGINE__": inlineModule("src/floor/engine.mjs", "FloorEngine"), "__VENUE__": js(venue) });
-  const core = fill(src("reservations/core.js"), { "__LAYOUT__": layout, "__VENUE__": js(engineVenue(venue)), "__ENGINE__": inlineModule("src/engine/engine.mjs", "Engine") });
+  const fonts = fontsStyle(), planCss = src("floor/plan.css"), venueJs = js(venue);
+  const floorEngine = inlineModule("src/floor/engine.mjs", "FloorEngine"), floorDraw = inlineModule("src/floor/draw.mjs", "FloorDraw");
+  const floor = fill(src("floor/floor.html"), { "<!--FONTS-->": fonts, "/*PLAN_CSS*/": planCss, "__ENGINE__": floorEngine, "__DRAW__": floorDraw, "__VENUE__": venueJs });
+  const core = fill(src("reservations/core.js"), { "__VENUE__": venueJs, "__ENGINE__": inlineModule("src/engine/engine.mjs", "Engine"), "__FLOOR__": floorEngine + "\n" + floorDraw });
   const reservations = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -53,7 +49,7 @@ ${fonts}
 <script>
 ${core}
 </script>
-${src("reservations/app.html")}
+${fill(src("reservations/app.html"), { "/*PLAN_CSS*/": planCss })}
 </body>
 </html>
 `;

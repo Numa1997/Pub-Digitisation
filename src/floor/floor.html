@@ -24,8 +24,7 @@ body{background:var(--bg);color:var(--ink);font:400 15px/1.4 "IBM Plex Sans",sys
 header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:14px 18px 6px;min-width:0}
 header h1{margin:0;font:400 2.1em/1 "Instrument Serif",Georgia,serif;letter-spacing:-.01em}
 #tot{color:var(--mut);min-width:0}
-nav{display:flex;gap:8px;align-items:center;padding:6px 18px 12px;overflow-x:auto;scrollbar-width:none;min-width:0}
-nav::-webkit-scrollbar{display:none}
+nav{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:6px 18px 12px;min-width:0}
 nav .rule{flex:0 0 1.5px;align-self:stretch;background:var(--line);margin:4px 4px}
 nav button{flex:0 0 auto;font:inherit;font-weight:500;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:7px 16px;cursor:pointer;
   transition:background var(--hover) var(--ease),color var(--hover) var(--ease),border-color var(--hover) var(--ease)}
@@ -38,38 +37,7 @@ nav button.opt[aria-pressed=true]::before{background:var(--green)}
 nav button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 main{position:relative;margin:0 12px 12px;border:1.5px solid var(--line);border-radius:16px;background:var(--paper);overflow:hidden}
 svg{width:100%;height:100%;display:block;touch-action:manipulation}
-/* architecture */
-.room{fill:var(--floor)} .service{fill:var(--service)} .outside{fill:var(--grass);stroke:var(--green);stroke-opacity:.35;stroke-dasharray:6 6;stroke-width:1.2}
-.wall{fill:none;stroke:var(--wall);stroke-linecap:square} .pier{fill:var(--wall)}
-.door{fill:none;stroke:var(--mut);stroke-width:.8;stroke-dasharray:2.5 2}
-.bar rect{fill:var(--woodLight);stroke:var(--woodDark);stroke-width:1.4}
-.bar text,.rlabel{font:500 9px "IBM Plex Sans",sans-serif;letter-spacing:.06em;fill:var(--mut);text-anchor:middle;dominant-baseline:central}
-.bar text{fill:var(--woodDark);font-size:10px}
-/* tables and chairs */
-.t{cursor:pointer;transition:opacity var(--dur) var(--ease)}
-.t.off{opacity:.22}
-.top{fill:var(--wood);stroke:var(--woodDark);stroke-width:1.3;transition:fill var(--hover) var(--ease),stroke var(--hover) var(--ease)}
-.seam{stroke:var(--woodDark);stroke-width:.8;stroke-dasharray:2 2;opacity:.7}
-.t:hover .top{fill:#9b6a42}
-.t.sel .top{stroke:var(--red);stroke-width:2.6}
-.t:focus{outline:none} .t:focus-visible .top{stroke:var(--red);stroke-width:2.6}
-.num{font-family:"Instrument Serif",Georgia,serif;fill:#fff8ec;text-anchor:middle;dominant-baseline:central;pointer-events:none;transition:transform var(--dur) var(--ease)}
-.cnt{font-family:"IBM Plex Sans",sans-serif;font-weight:600;fill:#f3e2cc;text-anchor:middle;dominant-baseline:central;pointer-events:none;letter-spacing:.02em;transition:opacity var(--dur) var(--ease)}
-.chair{transition:opacity var(--dur) var(--ease)}
-.chair .seat{fill:var(--green);stroke:var(--greenDark);stroke-width:.8}
-.chair .back{stroke:var(--greenDark);stroke-width:2.2;stroke-linecap:round}
-.chair.ex .seat{fill:url(#hatch);stroke:var(--green);stroke-dasharray:2 1.4}
-.chair.ex .back{stroke:var(--green);opacity:.55}
-.chair.bench .seat{fill:var(--bench);stroke:var(--greenDark)}
-.chair.bench.ex .seat{fill:url(#hatch)}
-.stool .top{fill:var(--green);stroke:var(--greenDark)}
-.unknown .top{fill:var(--woodLight)} .unknown .num{fill:var(--woodDark)}
-/* options: each one is a class on #app; nothing is redrawn */
-.no-chairs .chair:not(.ex),.no-extra .chair.ex{opacity:0;pointer-events:none}
-.no-counts .cnt{opacity:0}
-.no-counts .num.withcnt{transform:translateY(var(--shift))}
-/* zoom targets on the whole floor */
-.hit{fill:transparent;cursor:zoom-in}
+/*PLAN_CSS*/
 /* table card */
 #card{position:absolute;left:12px;top:12px;width:min(360px,calc(100% - 24px));background:var(--paper);border:1.5px solid var(--line);border-left:7px solid var(--green);border-radius:12px;
   padding:12px 16px;box-shadow:0 10px 30px rgba(60,40,20,.16);opacity:0;transform:translateY(-14px);pointer-events:none;transition:transform var(--dur) var(--ease),opacity var(--dur) var(--ease)}
@@ -107,7 +75,7 @@ svg{width:100%;height:100%;display:block;touch-action:manipulation}
   header{grid-area:h;padding:6px 12px 4px;gap:10px;align-items:center;flex-wrap:nowrap;overflow:hidden}
   header h1{font-size:1.35em;flex:0 0 auto} #tot{display:none}
   nav{grid-area:n;padding:6px 12px 4px} main{grid-area:m;margin:0 6px 6px}
-  nav button{padding:4px 12px;font-size:.88em} .key{font-size:.72em}
+  nav{gap:4px 6px} nav button{padding:3px 10px;font-size:.85em} .key{font-size:.72em}
   #sheet .box{max-height:calc(100dvh - 70px)} #sheet{font-size:.88em}
 }
 @media (max-width:600px){header{padding:10px 12px 4px} header h1{font-size:1.7em} nav{padding:4px 12px 10px} main{margin:0 6px 6px}
@@ -120,9 +88,7 @@ svg{width:100%;height:100%;display:block;touch-action:manipulation}
   <header><h1 id="title">Floor plan</h1><span id="tot"></span></header>
   <nav id="nav" aria-label="Sections and options"></nav>
   <main><div id="turn">Turn your phone sideways to see the whole floor larger.</div>
-    <svg id="plan" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Floor plan">
-      <defs><pattern id="hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <rect width="3" height="3" fill="#e6f0e9"/><line x1="0" y1="0" x2="0" y2="3" stroke="#1f5a3d" stroke-width="1.1" opacity=".55"/></pattern></defs>
+    <svg id="plan" class="fp" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Floor plan">
     </svg>
     <div class="key"><span><svg viewBox="0 0 16 14"><rect x="2" y="3" width="12" height="9" rx="2.5" fill="#1f5a3d"/><line x1="3" y1="2.5" x2="13" y2="2.5" stroke="#143f2a" stroke-width="2.4" stroke-linecap="round"/></svg>Chair</span>
       <span><svg viewBox="0 0 16 14"><rect x="2" y="3" width="12" height="9" rx="2.5" fill="url(#hatch)" stroke="#1f5a3d" stroke-dasharray="2 1.4"/></svg>Extra chair if needed</span></div>
@@ -134,6 +100,7 @@ svg{width:100%;height:100%;display:block;touch-action:manipulation}
 <script>
 /* The floor engine (src/floor/engine.mjs): venue.json -> drawn tables and chairs. */
 __ENGINE__
+__DRAW__
 </script>
 <script>
 /* ===================================================================
@@ -145,10 +112,7 @@ const VENUE = __VENUE__;
 
 /* ---- tunable view constants (dimensionless or in milliseconds) ---- */
 const V = {
-  number: 0.65,        // table number height, in table widths
-  stoolNumber: 0.55,   // bar stool number height, in stool diameters
-  count: 0.25,         // seat count height under the number, in table widths
-  countGap: 0.28,      // distance from the table centre to the seat count line, in table widths
+  ...FloorDraw.SIZES,  // sizes of table numbers and seat counts (src/floor/draw.mjs)
   framePad: 2,         // margin round a section when it is zoomed, in chair pitches
   flyMs: 750,          // camera move between frames
 };
@@ -175,46 +139,9 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const SECTIONS = VENUE.sections;
 const sectionOf = Object.fromEntries(SECTIONS.flatMap(s => s.tables.map(id => [id, s])));
 
-/* ---------- architecture ---------- */
-const D = VENUE.drawing, g = n => el("g", { class: n }, svg);
-if (D.outsideArea) { const [ox, oy, ow, oh] = D.outsideArea; el("rect", { x: ox, y: oy, width: ow, height: oh, rx: 12, class: "outside" }, g("o")); }
-const rooms = g("rooms"); D.rooms.forEach(r => el("polygon", { points: P(r.points), class: r.service ? "service" : "room" }, rooms));
-const hits = g("hits");
-const walls = g("walls"); D.walls.forEach(w => el("polyline", { points: P(w.pts), "stroke-width": Math.max(1.4, w.t * .42), class: "wall" }, walls));
-(D.piers ?? []).forEach(([x, y, w, h]) => el("rect", { x, y, width: w, height: h, class: "pier" }, walls));
-const doors = g("doors"); (D.doors ?? []).forEach(d => d.leaves.forEach(f => { const [hx, hy] = f.hinge, [lx, ly] = f.latch, [px, py] = f.open, r = Math.hypot(px - hx, py - hy);
-  const sw = ((lx - hx) * (py - hy) - (ly - hy) * (px - hx)) > 0 ? 1 : 0; el("path", { d: `M${lx},${ly} A${r},${r} 0 0 ${sw} ${px},${py}`, class: "door" }, doors); }));
-if (D.bar) { const B = D.bar, bar = g("bar"); el("rect", { x: B.x, y: B.y, width: B.w, height: B.h, rx: 8 }, bar); el("text", { x: B.x + B.w / 2, y: B.y + B.h / 2 }, bar).textContent = "BAR"; }
-const lab = g("labels"); D.rooms.forEach(r => { if (r.name && r.label) el("text", { x: r.label[0], y: r.label[1], class: "rlabel" }, lab).textContent = r.name; });
-const tg = g("tables");
-
-/* ---------- tables and chairs ---------- */
-function chair(c, p) {
-  const gg = el("g", { class: "chair" + (c.ex ? " ex" : "") + (c.bench ? " bench" : ""),
-    transform: `translate(${c.x.toFixed(2)} ${c.y.toFixed(2)}) rotate(${(c.a * 180 / Math.PI - 90).toFixed(1)})` }, p);
-  el("rect", { x: -c.w / 2, y: -c.d / 2, width: c.w, height: c.d, rx: Math.min(2.4, c.d / 3), class: "seat" }, gg);
-  if (!c.bench) el("line", { x1: -c.w / 2 + 1.4, y1: -c.d / 2, x2: c.w / 2 - 1.4, y2: -c.d / 2, class: "back" }, gg);
-}
-const W = F.table.short;
-svg.style.setProperty("--shift", `${(V.countGap * W / 2).toFixed(2)}px`);
-const DRAWN = LAY.tables.filter(x => x.placed).map(x => {
-  const b = x.body, gg = el("g", { class: "t" + (x.stool ? " stool" : "") + (x.n === null ? " unknown" : ""), tabindex: 0, "data-id": x.id,
-    role: "button", "aria-label": `Table ${x.id}` }, tg);
-  x.chairs.forEach(c => chair(c, gg));
-  if (b.r !== undefined) el("circle", { cx: b.cx, cy: b.cy, r: b.r, class: "top" }, gg);
-  else {
-    el("rect", { x: b.cx - b.hw, y: b.cy - b.hh, width: 2 * b.hw, height: 2 * b.hh, rx: 4, class: "top" }, gg);
-    const along = b.hw > b.hh;                                   // seams between tables pushed together
-    for (let k = 1; k < (x.parts ?? 1); k++) { const u = -x.length / 2 + k * x.length / x.parts;
-      el("line", along ? { x1: b.cx + u, y1: b.cy - b.hh, x2: b.cx + u, y2: b.cy + b.hh, class: "seam" }
-                       : { x1: b.cx - b.hw, y1: b.cy + u, x2: b.cx + b.hw, y2: b.cy + u, class: "seam" }, gg); }
-  }
-  const small = x.stool || x.kind === "stool", hasCnt = x.n !== null && !x.stool;
-  const size = x.stool ? V.stoolNumber * F.stool.d : small ? V.stoolNumber * F.stool.d : V.number * W;
-  el("text", { x: b.cx, y: b.cy - (hasCnt && !small ? V.countGap * W / 2 : 0), class: "num" + (hasCnt && !small ? " withcnt" : ""), "font-size": size.toFixed(2) }, gg).textContent = x.id;
-  if (hasCnt && !small) el("text", { x: b.cx, y: b.cy + V.countGap * W, class: "cnt", "font-size": (V.count * W).toFixed(2) }, gg).textContent = x.e ? `${x.n} + ${x.e}` : `${x.n}`;
-  return { ...x, g: gg, section: sectionOf[x.id] };
-});
+/* ---------- the plan: drawn by the shared drawing module (src/floor/draw.mjs) ---------- */
+const PLAN = FloorDraw.draw(svg, VENUE, LAY, V), hits = PLAN.hits, tg = PLAN.tables;
+const DRAWN = PLAN.drawn.map(x => ({ ...x, section: sectionOf[x.id] }));
 const byG = new Map(DRAWN.map(x => [x.g, x]));
 
 /* ---------- frames: the whole floor, and one per section that has tables on the plan ---------- */
@@ -224,7 +151,7 @@ function bbox(list, pad) {
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad;
   return [x0, y0, Math.max(...xs) + pad - x0, Math.max(...ys) + pad - y0];
 }
-const FRAME = { all: D.viewBoxCollapsed.slice() };
+const FRAME = { all: (VENUE.drawing.viewBoxCollapsed ?? VENUE.drawing.viewBoxExpanded).slice() };
 SECTIONS.forEach(s => { const list = DRAWN.filter(x => x.section === s); if (!list.length) return;
   const b = bbox(list, V.framePad * F.chair.pitch); FRAME[s.id] = b;
   el("rect", { x: b[0], y: b[1], width: b[2], height: b[3], class: "hit", "data-s": s.id }, hits); });
