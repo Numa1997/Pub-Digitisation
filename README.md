@@ -10,6 +10,10 @@ each are one self-contained HTML file (CSS, JavaScript, data and fonts inside, s
 
 The first venue is the pub in `venues/pub/venue.json`.
 
+For readers who do not write code: [docs/guide.md](docs/guide.md) explains the idea in pictures and walks
+through every function of the code like a dictionary; [docs/new-venue.md](docs/new-venue.md) shows how to
+write the venue.json of another venue, with a worked example in `docs/example/venue.json`.
+
 ## Commands
 
 You need Node.js 22. Once: `npm ci` (and `npx playwright install chromium` if no Chromium is installed).
@@ -17,7 +21,7 @@ You need Node.js 22. Once: `npm ci` (and `npx playwright install chromium` if no
 | Command | What it does |
 |---|---|
 | `make build` | Builds `dist/floor.html`, `dist/reservations.html`, `dist/app.html` and `dist/index.html`. |
-| `make check` | Runs the engine's unit tests, builds, then runs every check and prints one line per check. Exit code 1 on a new failure. |
+| `make check` | Runs the engine's unit tests, the docs checks, every check on the worked example venue, then builds the pub's pages and runs every check, one line per check. Exit code 1 on a new failure. |
 | `make test` | The unit tests alone (`node --test`): reservation engine and floor engine. |
 | `make shots` | Screenshots of every page at every check width, in `shots/`. |
 
@@ -41,6 +45,8 @@ Another venue: `node tools/build.mjs path/to/venue.json out-dir`.
 | `tools/legacy.mjs` | Temporary bridge that feeds venue.json to the older reservation page code in the shape it still expects. |
 | `tools/make-venue.mjs` | One-off importer that made the pub's venue.json from `source/`. |
 | `source/` | The original plan geometry (`floor-layout.json`) and seat-count list the pub's file was made from. |
+| `docs/` | The plain-words guide, the venue how-to and its worked example. |
+| `checks/docs.mjs` | Checks the guide against the code and the example venue against the schema. |
 | `checks/run.mjs` | All checks. `checks/known-failures.json` lists the failures that exist today and which step fixes them. |
 | `.github/workflows/` | `check.yml` runs the checks on every pull request; `pages.yml` publishes `dist/` from `main`. |
 
@@ -56,6 +62,8 @@ Another venue: `node tools/build.mjs path/to/venue.json out-dir`.
 8. `floor-options`: the options and the section choice change classes only; no element of the plan is added or removed.
 9. `law-random`: thousands of random bookings, moves and cancellations: no table double-booked (max of O is 1), every party fits its chairs plus extra chairs.
 10. `law-extra-chairs`: a party that needs the extra chairs of a free table is accepted.
+11. `docs-dictionary`: every function in the code has an entry in `docs/guide.md`, and every entry names a function that exists.
+12. `docs-example`: the worked example `docs/example/venue.json` satisfies the schema; checks 1 to 10 also run on it.
 
 A failure listed in `checks/known-failures.json` shows as KNOWN and does not fail the run. Once it is
 fixed, the run fails until its entry is removed, so the list cannot go stale.
