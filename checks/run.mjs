@@ -183,7 +183,7 @@ async function open(name, [w, h]) {
 }
 
 /* ---- 8b. table numbers readable on a phone held sideways, in every section ----
-   floor.html and app.html open on a section there; each section the user can choose is measured as shown:
+   floor.html and app.html open on a section there, and so does the full-screen map of reservations.html; each section the user can choose is measured as shown:
    the size on screen of every table number not dimmed, its font size in plan units times the plan's scale. */
 {
   const f = [], seen = [];
@@ -205,6 +205,27 @@ async function open(name, [w, h]) {
       if (small.length) f.push({ key: `${name} ${id} small numbers`, msg: `${name} @${WIDTHS[1].join("x")} section ${id}: ${small.length} of ${n.length} table numbers under ${READABLE_PX} px (smallest ${min.toFixed(1)} px, table ${small.sort((a, b) => a.px - b.px)[0].id})` });
     }
     seen.push(`${name} opens on ${start}; smallest per section ${worst.join(", ")} px`);
+    await ctx.close();
+  }
+  /* reservations.html: its map, asked for on a phone held sideways, fills the screen on one section; the tables of that
+     section are measured, and each must also lie whole inside the plan (a number cut at the edge is not read) */
+  {
+    const { ctx, page } = await open("reservations.html", WIDTHS[1]);
+    await page.click("#mapBtn");
+    const worst = [];
+    for (const sec of venue.sections) {
+      await page.evaluate(id => RES.setSection(id, false), sec.id); await page.waitForTimeout(SETTLE_MS);
+      const n = await page.evaluate(ids => { const svg = document.getElementById("plan"), k = svg.getScreenCTM().a, R = svg.getBoundingClientRect(), E = 0.5;
+        return [...svg.querySelectorAll(".t")].filter(t => ids.includes(t.dataset.id)).map(t => { const b = t.querySelector(":scope > :not(.chair)").getBoundingClientRect();
+          return { id: t.dataset.id, px: +t.querySelector(".num").getAttribute("font-size") * k, cut: b.left < R.left - E || b.right > R.right + E || b.top < R.top - E || b.bottom > R.bottom + E }; }); },
+        sec.tables.map(String));
+      if (!n.length) continue;
+      const small = n.filter(x => x.px < READABLE_PX), cut = n.filter(x => x.cut), min = Math.min(...n.map(x => x.px));
+      worst.push(`${sec.id} ${min.toFixed(1)}`);
+      if (small.length) f.push({ key: `reservations.html ${sec.id} small numbers`, msg: `reservations.html map @${WIDTHS[1].join("x")} section ${sec.id}: ${small.length} of ${n.length} table numbers under ${READABLE_PX} px (smallest ${min.toFixed(1)} px, table ${small.sort((a, b) => a.px - b.px)[0].id})` });
+      if (cut.length) f.push({ key: `reservations.html ${sec.id} cut`, msg: `reservations.html map @${WIDTHS[1].join("x")} section ${sec.id}: tables cut at the edge of the plan: ${cut.map(x => x.id).join(", ")}` });
+    }
+    seen.push(`reservations.html full-screen map: smallest per section ${worst.join(", ")} px, no table cut at the edge`);
     await ctx.close();
   }
   record("floor-numbers", `table numbers at ${WIDTHS[1].join(" x ")} px (phone sideways), every section, at least ${READABLE_PX} px: ${seen.join("; ")}`, f);
