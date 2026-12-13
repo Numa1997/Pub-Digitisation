@@ -1,0 +1,650 @@
+{
+ "meta": {
+  "name": "Floor plan",
+  "frame": "1 unit = 1 pixel of the photographed sketch; x right, y down; not to scale",
+  "viewBoxExpanded": [
+   55,
+   812,
+   970,
+   745
+  ],
+  "viewBoxCollapsed": [
+   55,
+   812,
+   970,
+   523
+  ],
+  "sizes": {
+   "table": {
+    "long": 36,
+    "short": 24
+   },
+   "round": {
+    "d": 26
+   },
+   "stool": {
+    "d": 16
+   }
+  },
+  "notes": [
+   "rot 0: the table's long side runs left-right; rot 90: up-down",
+   "marked: shaded on the paper sketch; meaning not yet defined",
+   "numberInferred: the sketch shows '...'; the number follows the row/column pattern"
+  ]
+ },
+ "zones": [
+  {
+   "id": "back",
+   "name": "Back room"
+  },
+  {
+   "id": "bar",
+   "name": "Bar"
+  },
+  {
+   "id": "middle",
+   "name": "Middle"
+  },
+  {
+   "id": "wing",
+   "name": "Right wing"
+  },
+  {
+   "id": "front",
+   "name": "Front of bar"
+  },
+  {
+   "id": "left",
+   "name": "Left room"
+  },
+  {
+   "id": "outside",
+   "name": "Outside",
+   "collapsible": true
+  }
+ ],
+ "rooms": [
+  {
+   "id": "kitchen",
+   "name": "Kitchen",
+   "service": true,
+   "label": [165,960],
+   "points": [
+    [100,855],
+    [320,855],
+    [320,905],
+    [255,905],
+    [255,1045],
+    [100,1045]
+   ]
+  },
+  {
+   "id": "toilets",
+   "name": "Toilets",
+   "service": true,
+   "label": [178,1120],
+   "points": [
+    [100,1045],
+    [255,1045],
+    [255,1195],
+    [100,1195]
+   ]
+  },
+  {
+   "id": "staff",
+   "name": "Staff room",
+   "service": true,
+   "label": [795,1115],
+   "points": [
+    [745,1085],
+    [845,1085],
+    [845,1145],
+    [745,1145]
+   ]
+  },
+  {
+   "id": "left",
+   "name": "",
+   "service": false,
+   "points": [
+    [100,1195],
+    [255,1195],
+    [255,1295],
+    [100,1295]
+   ]
+  },
+  {
+   "id": "hall",
+   "name": "",
+   "service": false,
+   "points": [
+    [255,905],
+    [575,905],
+    [575,960],
+    [555,960],
+    [555,1015],
+    [640,1015],
+    [640,1085],
+    [845,1085],
+    [845,1145],
+    [1000,1145],
+    [1000,1295],
+    [255,1295]
+   ]
+  },
+  {
+   "id": "vestibule",
+   "name": "Entry",
+   "service": false,
+   "label": [591.5,1262],
+   "points": [
+    [563,1227],
+    [620,1227],
+    [620,1295],
+    [563,1295]
+   ]
+  }
+ ],
+ "outsideArea": [
+  200,
+  1301,
+  632,
+  240
+ ],
+ "walls": [
+  {
+   "t": 8,
+   "pts": [
+    [100,1295],
+    [100,855],
+    [320,855],
+    [320,905],
+    [575,905],
+    [575,960],
+    [555,960],
+    [555,1015],
+    [640,1015],
+    [640,1085],
+    [845,1085],
+    [845,1145],
+    [1000,1145],
+    [1000,1295],
+    [845,1295]
+   ]
+  },
+  {
+   "t": 8,
+   "pts": [
+    [823,1295],
+    [620,1295]
+   ]
+  },
+  {
+   "t": 8,
+   "pts": [
+    [563,1295],
+    [293,1295]
+   ]
+  },
+  {
+   "t": 8,
+   "pts": [
+    [260,1295],
+    [100,1295]
+   ]
+  },
+  {
+   "t": 5,
+   "pts": [
+    [255,905],
+    [255,1008]
+   ]
+  },
+  {
+   "t": 5,
+   "pts": [
+    [255,1036],
+    [255,1055]
+   ]
+  },
+  {
+   "t": 5,
+   "pts": [
+    [255,1083],
+    [255,1222]
+   ]
+  },
+  {
+   "t": 5,
+   "pts": [
+    [255,1266],
+    [255,1295]
+   ]
+  },
+  {
+   "t": 5,
+   "pts": [
+    [255,905],
+    [320,905]
+   ]
+  },
+  {
+   "t": 5,
+   "pts": [
+    [100,1045],
+    [255,1045]
+   ]
+  },
+  {
+   "t": 5,
+   "pts": [
+    [100,1195],
+    [255,1195]
+   ]
+  },
+  {
+   "t": 5,
+   "pts": [
+    [745,1085],
+    [745,1172]
+   ]
+  },
+  {
+   "t": 5,
+   "pts": [
+    [745,1145],
+    [758,1145]
+   ]
+  },
+  {
+   "t": 5,
+   "pts": [
+    [782,1145],
+    [845,1145]
+   ]
+  },
+  {
+   "t": 5,
+   "pts": [
+    [745,1227],
+    [745,1295]
+   ]
+  },
+  {
+   "t": 5,
+   "pts": [
+    [555,1015],
+    [555,1045]
+   ]
+  },
+  {
+   "t": 5,
+   "pts": [
+    [640,1085],
+    [640,1115]
+   ]
+  },
+  {
+   "t": 2.5,
+   "pts": [
+    [557,1090],
+    [557,1115]
+   ]
+  },
+  {
+   "t": 5,
+   "pts": [
+    [563,1227],
+    [563,1295]
+   ]
+  },
+  {
+   "t": 5,
+   "pts": [
+    [620,1227],
+    [620,1295]
+   ]
+  }
+ ],
+ "piers": [
+  [
+   331,
+   1262,
+   15,
+   33
+  ],
+  [
+   451,
+   1262,
+   15,
+   33
+  ],
+  [
+   170,
+   1199,
+   12,
+   30
+  ]
+ ],
+ "doors": [
+  {
+   "id": "kitchen",
+   "leaves": [
+    {
+     "hinge": [255,1008],
+     "latch": [255,1022],
+     "open": [269,1008],
+     "bothWays": true
+    },
+    {
+     "hinge": [255,1036],
+     "latch": [255,1022],
+     "open": [269,1036],
+     "bothWays": true
+    }
+   ]
+  },
+  {
+   "id": "toilets",
+   "leaves": [
+    {
+     "hinge": [255,1055],
+     "latch": [255,1083],
+     "open": [283,1055],
+     "bothWays": true
+    }
+   ]
+  },
+  {
+   "id": "left room",
+   "leaves": [
+    {
+     "hinge": [255,1222],
+     "latch": [255,1244],
+     "open": [277,1222],
+     "bothWays": false
+    },
+    {
+     "hinge": [255,1266],
+     "latch": [255,1244],
+     "open": [277,1266],
+     "bothWays": false
+    }
+   ]
+  },
+  {
+   "id": "staff room",
+   "leaves": [
+    {
+     "hinge": [758,1145],
+     "latch": [782,1145],
+     "open": [758,1169],
+     "bothWays": false
+    }
+   ]
+  },
+  {
+   "id": "outside left",
+   "leaves": [
+    {
+     "hinge": [260,1295],
+     "latch": [293,1295],
+     "open": [260,1328],
+     "bothWays": false
+    }
+   ]
+  },
+  {
+   "id": "outside right",
+   "leaves": [
+    {
+     "hinge": [845,1295],
+     "latch": [823,1295],
+     "open": [845,1317],
+     "bothWays": false
+    }
+   ]
+  },
+  {
+   "id": "entry inner",
+   "leaves": [
+    {
+     "hinge": [566,1227],
+     "latch": [591.5,1227],
+     "open": [566,1252.5],
+     "bothWays": false
+    },
+    {
+     "hinge": [617,1227],
+     "latch": [591.5,1227],
+     "open": [617,1252.5],
+     "bothWays": false
+    }
+   ]
+  },
+  {
+   "id": "entry outer",
+   "leaves": [
+    {
+     "hinge": [566,1295],
+     "latch": [591.5,1295],
+     "open": [566,1269.5],
+     "bothWays": false
+    },
+    {
+     "hinge": [617,1295],
+     "latch": [591.5,1295],
+     "open": [617,1269.5],
+     "bothWays": false
+    }
+   ]
+  }
+ ],
+ "steps": [
+  [
+   [311,1015],
+   [311,1055]
+  ],
+  [
+   [318,1015],
+   [318,1055]
+  ],
+  [
+   [325,1015],
+   [325,1055]
+  ],
+  [
+   [502,1060],
+   [530,1060]
+  ],
+  [
+   [502,1068],
+   [530,1068]
+  ],
+  [
+   [530,1100],
+   [556,1100]
+  ],
+  [
+   [530,1107],
+   [556,1107]
+  ],
+  [
+   [530,1114],
+   [556,1114]
+  ],
+  [
+   [588,1118],
+   [606,1118]
+  ],
+  [
+   [588,1124],
+   [606,1124]
+  ],
+  [
+   [588,1130],
+   [606,1130]
+  ]
+ ],
+ "edges": [
+  [
+   [530,1057],
+   [530,1115]
+  ]
+ ],
+ "bar": {
+  "x": 346,
+  "y": 1066,
+  "w": 130,
+  "h": 90
+ },
+ "grid": {
+  "x": [
+   [
+    "A",
+    100
+   ],
+   [
+    "B",
+    255
+   ],
+   [
+    "C",
+    555
+   ],
+   [
+    "D",
+    640
+   ],
+   [
+    "E",
+    745
+   ],
+   [
+    "F",
+    845
+   ],
+   [
+    "G",
+    1000
+   ]
+  ],
+  "y": [
+   [
+    "1",
+    855
+   ],
+   [
+    "2",
+    905
+   ],
+   [
+    "3",
+    1045
+   ],
+   [
+    "4",
+    1145
+   ],
+   [
+    "5",
+    1195
+   ],
+   [
+    "6",
+    1295
+   ]
+  ]
+ },
+ "tables": [
+  {"id": "210", "zone": "back", "kind": "table", "cx": 300, "cy": 927, "rot": 0, "marked": true},
+  {"id": "220", "zone": "back", "kind": "table", "cx": 380, "cy": 927, "rot": 0, "marked": false},
+  {"id": "230", "zone": "back", "kind": "table", "cx": 460, "cy": 927, "rot": 0, "marked": false},
+  {"id": "240", "zone": "back", "kind": "table", "cx": 540, "cy": 927, "rot": 0, "marked": true},
+  {"id": "250", "zone": "back", "kind": "table", "cx": 523, "cy": 982, "rot": 0, "marked": false},
+  {"id": "200", "zone": "back", "kind": "table", "cx": 286, "cy": 972, "rot": 0, "marked": true},
+  {"id": "260", "zone": "back", "kind": "stool", "cx": 535, "cy": 1030, "marked": false},
+  {"id": "180", "zone": "bar", "kind": "table", "cx": 384, "cy": 1038, "rot": 90, "marked": false},
+  {"id": "190", "zone": "bar", "kind": "table", "cx": 456, "cy": 1038, "rot": 90, "marked": false},
+  {"id": "170", "zone": "bar", "kind": "stool", "cx": 341, "cy": 1174, "marked": true},
+  {"id": "160", "zone": "bar", "kind": "stool", "cx": 361, "cy": 1174, "marked": false},
+  {"id": "150", "zone": "bar", "kind": "stool", "cx": 381, "cy": 1174, "marked": false},
+  {"id": "140", "zone": "bar", "kind": "stool", "cx": 401, "cy": 1174, "marked": false},
+  {"id": "130", "zone": "bar", "kind": "stool", "cx": 421, "cy": 1174, "marked": false},
+  {"id": "120", "zone": "bar", "kind": "stool", "cx": 441, "cy": 1174, "marked": false},
+  {"id": "110", "zone": "bar", "kind": "stool", "cx": 461, "cy": 1174, "marked": false},
+  {"id": "100", "zone": "bar", "kind": "stool", "cx": 481, "cy": 1174, "marked": true},
+  {"id": "270", "zone": "middle", "kind": "table", "cx": 580, "cy": 1036, "rot": 0, "marked": false},
+  {"id": "280", "zone": "middle", "kind": "table", "cx": 620, "cy": 1042, "rot": 90, "marked": false},
+  {"id": "290", "zone": "middle", "kind": "table", "cx": 620, "cy": 1090, "rot": 90, "marked": true},
+  {"id": "400", "zone": "middle", "kind": "round", "cx": 571, "cy": 1128, "marked": false},
+  {"id": "320", "zone": "middle", "kind": "round", "cx": 669, "cy": 1108, "marked": false},
+  {"id": "330", "zone": "middle", "kind": "round", "cx": 720, "cy": 1108, "marked": false},
+  {"id": "300", "zone": "middle", "kind": "round", "cx": 612, "cy": 1171, "marked": true},
+  {"id": "310", "zone": "middle", "kind": "round", "cx": 661, "cy": 1171, "marked": false},
+  {"id": "340", "zone": "middle", "kind": "round", "cx": 711, "cy": 1171, "marked": true},
+  {"id": "600", "zone": "wing", "kind": "table", "cx": 810, "cy": 1166, "rot": 0, "marked": true},
+  {"id": "610", "zone": "wing", "kind": "table", "cx": 860, "cy": 1166, "rot": 0, "marked": false},
+  {"id": "620", "zone": "wing", "kind": "table", "cx": 910, "cy": 1166, "rot": 0, "marked": false},
+  {"id": "630", "zone": "wing", "kind": "table", "cx": 960, "cy": 1166, "rot": 0, "marked": true},
+  {"id": "640", "zone": "wing", "kind": "table", "cx": 978, "cy": 1213, "rot": 90, "marked": false},
+  {"id": "690", "zone": "wing", "kind": "round", "cx": 859, "cy": 1222, "marked": false},
+  {"id": "680", "zone": "wing", "kind": "table", "cx": 782, "cy": 1272, "rot": 0, "marked": true},
+  {"id": "670", "zone": "wing", "kind": "stool", "cx": 828, "cy": 1272, "marked": false},
+  {"id": "660", "zone": "wing", "kind": "table", "cx": 893, "cy": 1272, "rot": 0, "marked": false},
+  {"id": "650", "zone": "wing", "kind": "table", "cx": 960, "cy": 1272, "rot": 0, "marked": true},
+  {"id": "360", "zone": "wing", "kind": "table", "cx": 712, "cy": 1272, "rot": 0, "marked": false},
+  {"id": "370", "zone": "wing", "kind": "table", "cx": 646, "cy": 1272, "rot": 0, "marked": false},
+  {"id": "410", "zone": "front", "kind": "stool", "cx": 571, "cy": 1208, "marked": false},
+  {"id": "420", "zone": "front", "kind": "table", "cx": 542, "cy": 1261, "rot": 90, "marked": false},
+  {"id": "440", "zone": "front", "kind": "round", "cx": 507, "cy": 1229, "marked": false},
+  {"id": "430", "zone": "front", "kind": "round", "cx": 507, "cy": 1268, "marked": false},
+  {"id": "470", "zone": "front", "kind": "table", "cx": 367, "cy": 1254, "rot": 90, "marked": true},
+  {"id": "450", "zone": "front", "kind": "table", "cx": 431, "cy": 1254, "rot": 90, "marked": true},
+  {"id": "480", "zone": "front", "kind": "round", "cx": 306, "cy": 1230, "marked": false},
+  {"id": "490", "zone": "front", "kind": "round", "cx": 306, "cy": 1268, "marked": false},
+  {"id": "540", "zone": "left", "kind": "table", "cx": 128, "cy": 1217, "rot": 0, "marked": false},
+  {"id": "550", "zone": "left", "kind": "table", "cx": 218, "cy": 1217, "rot": 0, "marked": true},
+  {"id": "530", "zone": "left", "kind": "table", "cx": 128, "cy": 1274, "rot": 0, "marked": false},
+  {"id": "520", "zone": "left", "kind": "stool", "cx": 160, "cy": 1274, "marked": true},
+  {"id": "510", "zone": "left", "kind": "table", "cx": 190, "cy": 1274, "rot": 0, "marked": false},
+  {"id": "500", "zone": "left", "kind": "table", "cx": 236, "cy": 1268, "rot": 90, "marked": false},
+  {"id": "16", "zone": "outside", "kind": "table", "cx": 227, "cy": 1323, "rot": 90, "marked": false},
+  {"id": "15", "zone": "outside", "kind": "table", "cx": 332, "cy": 1323, "rot": 90, "marked": false},
+  {"id": "14", "zone": "outside", "kind": "table", "cx": 381, "cy": 1323, "rot": 90, "marked": false},
+  {"id": "13", "zone": "outside", "kind": "table", "cx": 429, "cy": 1323, "rot": 90, "marked": false},
+  {"id": "12", "zone": "outside", "kind": "table", "cx": 479, "cy": 1323, "rot": 90, "marked": false},
+  {"id": "11", "zone": "outside", "kind": "table", "cx": 526, "cy": 1323, "rot": 90, "marked": true},
+  {"id": "51", "zone": "outside", "kind": "table", "cx": 654, "cy": 1323, "rot": 90, "marked": true},
+  {"id": "52", "zone": "outside", "kind": "table", "cx": 704, "cy": 1323, "rot": 90, "marked": false},
+  {"id": "53", "zone": "outside", "kind": "table", "cx": 754, "cy": 1323, "rot": 90, "marked": false},
+  {"id": "54", "zone": "outside", "kind": "table", "cx": 804, "cy": 1323, "rot": 90, "marked": false},
+  {"id": "25", "zone": "outside", "kind": "table", "cx": 332, "cy": 1386, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "24", "zone": "outside", "kind": "table", "cx": 381, "cy": 1386, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "23", "zone": "outside", "kind": "table", "cx": 429, "cy": 1386, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "22", "zone": "outside", "kind": "table", "cx": 479, "cy": 1386, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "21", "zone": "outside", "kind": "table", "cx": 526, "cy": 1386, "rot": 90, "marked": true},
+  {"id": "61", "zone": "outside", "kind": "table", "cx": 654, "cy": 1386, "rot": 90, "marked": true},
+  {"id": "62", "zone": "outside", "kind": "table", "cx": 704, "cy": 1386, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "63", "zone": "outside", "kind": "table", "cx": 754, "cy": 1386, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "64", "zone": "outside", "kind": "table", "cx": 804, "cy": 1386, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "35", "zone": "outside", "kind": "table", "cx": 332, "cy": 1449, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "34", "zone": "outside", "kind": "table", "cx": 381, "cy": 1449, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "33", "zone": "outside", "kind": "table", "cx": 429, "cy": 1449, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "32", "zone": "outside", "kind": "table", "cx": 479, "cy": 1449, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "31", "zone": "outside", "kind": "table", "cx": 526, "cy": 1449, "rot": 90, "marked": true},
+  {"id": "71", "zone": "outside", "kind": "table", "cx": 654, "cy": 1449, "rot": 90, "marked": true},
+  {"id": "72", "zone": "outside", "kind": "table", "cx": 704, "cy": 1449, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "73", "zone": "outside", "kind": "table", "cx": 754, "cy": 1449, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "74", "zone": "outside", "kind": "table", "cx": 804, "cy": 1449, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "45", "zone": "outside", "kind": "table", "cx": 332, "cy": 1512, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "44", "zone": "outside", "kind": "table", "cx": 381, "cy": 1512, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "43", "zone": "outside", "kind": "table", "cx": 429, "cy": 1512, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "42", "zone": "outside", "kind": "table", "cx": 479, "cy": 1512, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "41", "zone": "outside", "kind": "table", "cx": 526, "cy": 1512, "rot": 90, "marked": true},
+  {"id": "81", "zone": "outside", "kind": "table", "cx": 654, "cy": 1512, "rot": 90, "marked": true},
+  {"id": "82", "zone": "outside", "kind": "table", "cx": 704, "cy": 1512, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "83", "zone": "outside", "kind": "table", "cx": 754, "cy": 1512, "rot": 90, "marked": false, "numberInferred": true},
+  {"id": "84", "zone": "outside", "kind": "table", "cx": 804, "cy": 1512, "rot": 90, "marked": false, "numberInferred": true}
+ ]
+}

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>__TITLE__</title>
+<!--FONTS-->
+<style>
+/* The joined page. For now it holds the floor plan and the reservation app side by side as two tabs;
+   the step that joins map and bookings into one screen replaces this shell. */
+:root{
+  --bg:#efe8dc; --paper:#fbf7f0; --ink:#2a1f16; --mut:#76675a; --line:#b9a88f;
+  --wood:#8a5a36; --woodDark:#5a3a22; --green:#1f5a3d; --red:#a3262a;
+  --ease:cubic-bezier(.65,0,.35,1); --dur:.75s; --hover:.45s;
+  --bar-h:52px;                       /* height of the top bar */
+}
+*{box-sizing:border-box} html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.4 "IBM Plex Sans",system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header{height:var(--bar-h);flex:none;display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--paper);border-bottom:2px solid var(--woodDark)}
+h1{font:400 26px/1 "Instrument Serif",Georgia,serif;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+nav{display:flex;gap:6px;margin-left:auto;flex:none}
+nav button{font:500 14px/1 "IBM Plex Sans",system-ui,sans-serif;color:var(--ink);background:var(--paper);border:1.5px solid var(--woodDark);border-radius:8px;padding:9px 12px;cursor:pointer;
+  transition:background var(--hover) var(--ease),color var(--hover) var(--ease),border-color var(--hover) var(--ease)}
+nav button:hover{background:#efe3d2}
+nav button[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+main{position:relative;flex:1;min-height:0}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);
+  opacity:0;visibility:hidden;transition:opacity var(--dur) var(--ease),visibility 0s linear var(--dur)}
+iframe.on{opacity:1;visibility:visible;transition:opacity var(--dur) var(--ease),visibility 0s}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>__TITLE__</h1>
+  <nav id="tabs"><button data-p="floor" aria-pressed="true">Floor</button><button data-p="res" aria-pressed="false">Reservations</button></nav>
+</header>
+<main><iframe id="floor" class="on" title="Floor plan"></iframe><iframe id="res" title="Reservations"></iframe></main>
+<script>
+/* The two pages, each a whole self-contained document, are written into the frames. */
+const PAGES = __PAGES__;
+for (const id in PAGES) document.getElementById(id).srcdoc = PAGES[id];
+/* a tab changes classes only; nothing is rebuilt */
+document.getElementById("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll("#tabs button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  document.querySelectorAll("main iframe").forEach(f => f.classList.toggle("on", f.id === b.dataset.p));
+});
+</script>
+</body>
+</html>

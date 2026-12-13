@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "venue.schema.json",
+  "title": "Venue",
+  "description": "One venue: its drawing, tables, seats, sections and opening hours. Every page is built from one such file; nothing venue-specific lives in code.",
+  "type": "object",
+  "required": ["schemaVersion", "id", "name", "hours", "units", "drawing", "sections", "tables"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 1 },
+    "id": { "$ref": "#/$defs/slug", "description": "Short machine name of the venue, used in storage keys." },
+    "name": { "type": "string", "minLength": 1, "description": "Name shown in page titles." },
+    "hours": {
+      "type": "object",
+      "description": "Opening hours and the length of one time slot. A closing time earlier than the opening time means the next day.",
+      "required": ["open", "close", "slotMinutes"],
+      "additionalProperties": false,
+      "properties": {
+        "open": { "$ref": "#/$defs/clock" },
+        "close": { "$ref": "#/$defs/clock" },
+        "slotMinutes": { "type": "integer", "minimum": 5, "maximum": 120, "description": "Length of one slot s, in minutes." }
+      }
+    },
+    "units": {
+      "type": "object",
+      "required": ["length", "metresPerUnit"],
+      "additionalProperties": false,
+      "properties": {
+        "length": { "type": "string", "description": "What one drawing unit is." },
+        "metresPerUnit": { "type": ["number", "null"], "exclusiveMinimum": 0, "description": "Real size of one unit; null while unknown." },
+        "frame": { "type": "string", "description": "Axis directions of the drawing." }
+      }
+    },
+    "drawing": {
+      "type": "object",
+      "description": "Everything that is drawn but is not a table. Coordinates in drawing units.",
+      "required": ["viewBoxExpanded", "viewBoxCollapsed", "sizes", "zones", "rooms", "walls"],
+      "additionalProperties": false,
+      "properties": {
+        "viewBoxExpanded": { "$ref": "#/$defs/rect", "description": "Frame of the whole plan with the collapsible zones open." },
+        "viewBoxCollapsed": { "$ref": "#/$defs/rect", "description": "Frame with the collapsible zones closed." },
+        "sizes": {
+          "type": "object",
+          "description": "Standard drawn size per table kind. Drawn sizes may grow so that chairs fit; positions never move.",
+          "required": ["table", "round", "stool"],
+          "additionalProperties": false,
+          "properties": {
+            "table": { "type": "object", "required": ["long", "short"], "additionalProperties": false,
+              "properties": { "long": { "$ref": "#/$defs/positive" }, "short": { "$ref": "#/$defs/positive" } } },
+            "round": { "type": "object", "required": ["d"], "additionalProperties": false, "properties": { "d": { "$ref": "#/$defs/positive" } } },
+            "stool": { "type": "object", "required": ["d"], "additionalProperties": false, "properties": { "d": { "$ref": "#/$defs/positive" } } }
+          }
+        },
+        "notes": { "type": "array", "items": { "type": "string" } },
+        "zones": {
+          "type": "array",
+          "description": "Drawing groups (rooms of the plan). Not the same as sections.",
+          "items": { "type": "object", "required": ["id", "name"], "additionalProperties": false,
+            "properties": { "id": { "$ref": "#/$defs/slug" }, "name": { "type": "string" }, "collapsible": { "type": "boolean" } } }
+        },
+        "rooms": {
+          "type": "array",
+          "items": { "type": "object", "required": ["id", "name", "service", "points"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string" }, "name": { "type": "string" },
+              "service": { "type": "boolean", "description": "true: kitchen, toilets and other rooms without guests." },
+              "label": { "$ref": "#/$defs/point" },
+              "points": { "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/point" } } } }
+        },
+        "outsideArea": { "$ref": "#/$defs/rect" },
+        "walls": {
+          "type": "array",
+          "items": { "type": "object", "required": ["t", "pts"], "additionalProperties": false,
+            "properties": { "t": { "$ref": "#/$defs/positive", "description": "Wall thickness." },
+              "pts": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/point" } } } }
+        },
+        "piers": { "type": "array", "items": { "$ref": "#/$defs/rect" } },
+        "doors": {
+          "type": "array",
+          "items": { "type": "object", "required": ["id", "leaves"], "additionalProperties": false,
+            "properties": { "id": { "type": "string" },
+              "leaves": { "type": "array", "items": { "type": "object", "required": ["hinge", "latch", "open"], "additionalProperties": false,
+                "properties": { "hinge": { "$ref": "#/$defs/point" }, "latch": { "$ref": "#/$defs/point" }, "open": { "$ref": "#/$defs/point" },
+                  "bothWays": { "type": "boolean" } } } } } }
+        },
+        "steps": { "type": "array", "items": { "$ref": "#/$defs/segment" } },
+        "edges": { "type": "array", "items": { "$ref": "#/$defs/segment" } },
+        "bar": { "type": "object", "required": ["x", "y", "w", "h"], "additionalProperties": false,
+          "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "w": { "$ref": "#/$defs/positive" }, "h": { "$ref": "#/$defs/positive" } } },
+        "grid": { "type": "object", "additionalProperties": false,
+          "properties": { "x": { "$ref": "#/$defs/gridLines" }, "y": { "$ref": "#/$defs/gridLines" } } }
+      }
+    },
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Sections the staff talk about. Every table belongs to exactly one section; totals per section add up to the venue total.",
+      "items": { "type": "object", "required": ["id", "name", "tables"], "additionalProperties": false,
+        "properties": { "id": { "$ref": "#/$defs/slug" }, "name": { "type": "string" },
+          "tables": { "type": "array", "items": { "$ref": "#/$defs/tableId" }, "uniqueItems": true } } }
+    },
+    "tables": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/table" }
+    },
+    "unconfirmed": {
+      "type": "array",
+      "description": "Values that were taken from a source the user has not confirmed. path is a JSON Pointer into this file.",
+      "items": { "type": "object", "required": ["path", "note"], "additionalProperties": false,
+        "properties": { "path": { "type": "string", "pattern": "^/" }, "note": { "type": "string" } } }
+    },
+    "openQuestions": {
+      "type": "array",
+      "items": { "type": "object", "required": ["id", "question"], "additionalProperties": false,
+        "properties": { "id": { "$ref": "#/$defs/slug" }, "question": { "type": "string" },
+          "affects": { "type": "array", "items": { "$ref": "#/$defs/tableId" } } } }
+    }
+  },
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+    "tableId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$", "description": "The number written on the table." },
+    "clock": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" },
+    "positive": { "type": "number", "exclusiveMinimum": 0 },
+    "point": { "type": "array", "prefixItems": [{ "type": "number" }, { "type": "number" }], "minItems": 2, "maxItems": 2 },
+    "rect": { "type": "array", "prefixItems": [{ "type": "number" }, { "type": "number" }, { "$ref": "#/$defs/positive" }, { "$ref": "#/$defs/positive" }],
+      "minItems": 4, "maxItems": 4, "description": "[x, y, width, height]" },
+    "segment": { "type": "array", "items": { "$ref": "#/$defs/point" }, "minItems": 2, "maxItems": 2 },
+    "gridLines": { "type": "array", "items": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "number" }], "minItems": 2, "maxItems": 2 } },
+    "table": {
+      "type": "object",
+      "required": ["id", "kind", "zone", "pos", "chairs", "extraChairs"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/tableId" },
+        "kind": { "enum": ["table", "round", "stool"], "description": "Drawn shape: rectangular table, round table, or small round (stool size). Seats are given separately, whatever the shape." },
+        "zone": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/slug" }], "description": "Drawing group, one of drawing.zones; null while the table is not on the plan." },
+        "pos": {
+          "description": "Centre and turn on the plan; null while the table is not yet on the plan.",
+          "oneOf": [
+            { "type": "null" },
+            { "type": "object", "required": ["x", "y"], "additionalProperties": false,
+              "properties": { "x": { "type": "number" }, "y": { "type": "number" },
+                "rot": { "enum": [0, 90], "description": "0: long side left-right; 90: up-down. Only for kind table." } } }
+          ]
+        },
+        "chairs": { "type": ["integer", "null"], "minimum": 0, "description": "c: regular seats; null while not given." },
+        "extraChairs": { "type": ["integer", "null"], "minimum": 0, "description": "e: chairs that can be added; null while not given." },
+        "endChair": { "enum": ["wall", "open"], "description": "Where a single chair on a short end goes: the end facing the wall, or the end with more room (default)." },
+        "marked": { "type": "boolean", "description": "Shaded on the paper sketch; meaning not yet defined." },
+        "flags": {
+          "type": "array", "uniqueItems": true,
+          "items": { "enum": ["seatsUnknown", "notOnPlan", "numberInferred", "shapeUnconfirmed"] },
+          "description": "seatsUnknown: chairs not given; notOnPlan: pos is null; numberInferred: the sketch shows '...' and the number follows the row pattern; shapeUnconfirmed: drawn as a stool but seats more than one."
+        }
+      },
+      "allOf": [
+        { "if": { "properties": { "pos": { "type": "null" } } }, "then": { "properties": { "flags": { "contains": { "const": "notOnPlan" } } }, "required": ["flags"] } },
+        { "if": { "properties": { "chairs": { "type": "null" } } }, "then": { "properties": { "flags": { "contains": { "const": "seatsUnknown" } } }, "required": ["flags"] } }
+      ]
+    }
+  }
+}

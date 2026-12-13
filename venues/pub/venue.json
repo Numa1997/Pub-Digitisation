@@ -1,0 +1,491 @@
+{
+  "$schema": "../../schema/venue.schema.json",
+  "schemaVersion": 1,
+  "id": "pub",
+  "name": "Pub",
+  "hours": {"open":"11:00","close":"01:00","slotMinutes":15},
+  "units": {
+    "length": "1 unit = 1 pixel of the photographed sketch",
+    "metresPerUnit": null,
+    "frame": "1 unit = 1 pixel of the photographed sketch; x right, y down; not to scale"
+  },
+  "drawing": {
+    "viewBoxExpanded": [55,812,970,745],
+    "viewBoxCollapsed": [55,812,970,523],
+    "sizes": {"table":{"long":36,"short":24},"round":{"d":26},"stool":{"d":16}},
+    "notes": [
+      "rot 0: the table's long side runs left-right; rot 90: up-down",
+      "marked: shaded on the paper sketch; meaning not yet defined",
+      "numberInferred: the sketch shows '...'; the number follows the row/column pattern"
+    ],
+    "zones": [
+      {"id":"back","name":"Back room"},
+      {"id":"bar","name":"Bar"},
+      {"id":"middle","name":"Middle"},
+      {"id":"wing","name":"Right wing"},
+      {"id":"front","name":"Front of bar"},
+      {"id":"left","name":"Left room"},
+      {"id":"outside","name":"Outside","collapsible":true}
+    ],
+    "rooms": [
+      {"id":"kitchen","name":"Kitchen","service":true,"label":[165,960],"points":[[100,855],[320,855],[320,905],[255,905],[255,1045],[100,1045]]},
+      {"id":"toilets","name":"Toilets","service":true,"label":[178,1120],"points":[[100,1045],[255,1045],[255,1195],[100,1195]]},
+      {"id":"staff","name":"Staff room","service":true,"label":[795,1115],"points":[[745,1085],[845,1085],[845,1145],[745,1145]]},
+      {"id":"left","name":"","service":false,"points":[[100,1195],[255,1195],[255,1295],[100,1295]]},
+      {
+        "id": "hall",
+        "name": "",
+        "service": false,
+        "points": [[255,905],[575,905],[575,960],[555,960],[555,1015],[640,1015],[640,1085],[845,1085],[845,1145],[1000,1145],[1000,1295],[255,1295]]
+      },
+      {"id":"vestibule","name":"Entry","service":false,"label":[591.5,1262],"points":[[563,1227],[620,1227],[620,1295],[563,1295]]}
+    ],
+    "outsideArea": [200,1301,632,240],
+    "walls": [
+      {
+        "t": 8,
+        "pts": [
+          [100,1295],
+          [100,855],
+          [320,855],
+          [320,905],
+          [575,905],
+          [575,960],
+          [555,960],
+          [555,1015],
+          [640,1015],
+          [640,1085],
+          [845,1085],
+          [845,1145],
+          [1000,1145],
+          [1000,1295],
+          [845,1295]
+        ]
+      },
+      {"t":8,"pts":[[823,1295],[620,1295]]},
+      {"t":8,"pts":[[563,1295],[293,1295]]},
+      {"t":8,"pts":[[260,1295],[100,1295]]},
+      {"t":5,"pts":[[255,905],[255,1008]]},
+      {"t":5,"pts":[[255,1036],[255,1055]]},
+      {"t":5,"pts":[[255,1083],[255,1222]]},
+      {"t":5,"pts":[[255,1266],[255,1295]]},
+      {"t":5,"pts":[[255,905],[320,905]]},
+      {"t":5,"pts":[[100,1045],[255,1045]]},
+      {"t":5,"pts":[[100,1195],[255,1195]]},
+      {"t":5,"pts":[[745,1085],[745,1172]]},
+      {"t":5,"pts":[[745,1145],[758,1145]]},
+      {"t":5,"pts":[[782,1145],[845,1145]]},
+      {"t":5,"pts":[[745,1227],[745,1295]]},
+      {"t":5,"pts":[[555,1015],[555,1045]]},
+      {"t":5,"pts":[[640,1085],[640,1115]]},
+      {"t":2.5,"pts":[[557,1090],[557,1115]]},
+      {"t":5,"pts":[[563,1227],[563,1295]]},
+      {"t":5,"pts":[[620,1227],[620,1295]]}
+    ],
+    "piers": [[331,1262,15,33],[451,1262,15,33],[170,1199,12,30]],
+    "doors": [
+      {
+        "id": "kitchen",
+        "leaves": [{"hinge":[255,1008],"latch":[255,1022],"open":[269,1008],"bothWays":true},{"hinge":[255,1036],"latch":[255,1022],"open":[269,1036],"bothWays":true}]
+      },
+      {"id":"toilets","leaves":[{"hinge":[255,1055],"latch":[255,1083],"open":[283,1055],"bothWays":true}]},
+      {
+        "id": "left room",
+        "leaves": [{"hinge":[255,1222],"latch":[255,1244],"open":[277,1222],"bothWays":false},{"hinge":[255,1266],"latch":[255,1244],"open":[277,1266],"bothWays":false}]
+      },
+      {"id":"staff room","leaves":[{"hinge":[758,1145],"latch":[782,1145],"open":[758,1169],"bothWays":false}]},
+      {"id":"outside left","leaves":[{"hinge":[260,1295],"latch":[293,1295],"open":[260,1328],"bothWays":false}]},
+      {"id":"outside right","leaves":[{"hinge":[845,1295],"latch":[823,1295],"open":[845,1317],"bothWays":false}]},
+      {
+        "id": "entry inner",
+        "leaves": [
+          {"hinge":[566,1227],"latch":[591.5,1227],"open":[566,1252.5],"bothWays":false},
+          {"hinge":[617,1227],"latch":[591.5,1227],"open":[617,1252.5],"bothWays":false}
+        ]
+      },
+      {
+        "id": "entry outer",
+        "leaves": [
+          {"hinge":[566,1295],"latch":[591.5,1295],"open":[566,1269.5],"bothWays":false},
+          {"hinge":[617,1295],"latch":[591.5,1295],"open":[617,1269.5],"bothWays":false}
+        ]
+      }
+    ],
+    "steps": [
+      [[311,1015],[311,1055]],
+      [[318,1015],[318,1055]],
+      [[325,1015],[325,1055]],
+      [[502,1060],[530,1060]],
+      [[502,1068],[530,1068]],
+      [[530,1100],[556,1100]],
+      [[530,1107],[556,1107]],
+      [[530,1114],[556,1114]],
+      [[588,1118],[606,1118]],
+      [[588,1124],[606,1124]],
+      [[588,1130],[606,1130]]
+    ],
+    "edges": [[[530,1057],[530,1115]]],
+    "bar": {"x":346,"y":1066,"w":130,"h":90},
+    "grid": {"x":[["A",100],["B",255],["C",555],["D",640],["E",745],["F",845],["G",1000]],"y":[["1",855],["2",905],["3",1045],["4",1145],["5",1195],["6",1295]]}
+  },
+  "sections": [
+    {"id":"500s","name":"500s","tables":["500","510","520","530","540","550"]},
+    {"id":"400s","name":"400s","tables":["400","410","420","430","440","450","470","480","490"]},
+    {"id":"200s","name":"200s","tables":["200","210","215","220","230","240","250","260","270","280","290"]},
+    {"id":"300s","name":"300s","tables":["300","310","320","330","340","360","370"]},
+    {"id":"600s","name":"600s","tables":["600","610","620","630","640","650","660","670","680","690"]},
+    {"id":"bar","name":"Bar","tables":["180","190","170","160","150","140","130","120","110","100"]},
+    {
+      "id": "outside",
+      "name": "Outside",
+      "tables": [
+        "16",
+        "15",
+        "14",
+        "13",
+        "12",
+        "11",
+        "51",
+        "52",
+        "53",
+        "54",
+        "25",
+        "24",
+        "23",
+        "22",
+        "21",
+        "61",
+        "62",
+        "63",
+        "64",
+        "35",
+        "34",
+        "33",
+        "32",
+        "31",
+        "71",
+        "72",
+        "73",
+        "74",
+        "45",
+        "44",
+        "43",
+        "42",
+        "41",
+        "81",
+        "82",
+        "83",
+        "84"
+      ]
+    }
+  ],
+  "tables": [
+    {"id":"210","kind":"table","zone":"back","pos":{"x":300,"y":927,"rot":0},"chairs":6,"extraChairs":0,"marked":true},
+    {"id":"220","kind":"table","zone":"back","pos":{"x":380,"y":927,"rot":0},"chairs":4,"extraChairs":0,"marked":false},
+    {"id":"230","kind":"table","zone":"back","pos":{"x":460,"y":927,"rot":0},"chairs":4,"extraChairs":0,"marked":false},
+    {"id":"240","kind":"table","zone":"back","pos":{"x":540,"y":927,"rot":0},"chairs":7,"extraChairs":2,"marked":true},
+    {"id":"250","kind":"table","zone":"back","pos":{"x":523,"y":982,"rot":0},"chairs":4,"extraChairs":0,"marked":false},
+    {"id":"200","kind":"table","zone":"back","pos":{"x":286,"y":972,"rot":0},"chairs":2,"extraChairs":0,"marked":true},
+    {"id":"260","kind":"stool","zone":"back","pos":{"x":535,"y":1030},"chairs":2,"extraChairs":0,"marked":false,"flags":["shapeUnconfirmed"]},
+    {"id":"180","kind":"table","zone":"bar","pos":{"x":384,"y":1038,"rot":90},"chairs":null,"extraChairs":null,"marked":false,"flags":["seatsUnknown"]},
+    {"id":"190","kind":"table","zone":"bar","pos":{"x":456,"y":1038,"rot":90},"chairs":null,"extraChairs":null,"marked":false,"flags":["seatsUnknown"]},
+    {"id":"170","kind":"stool","zone":"bar","pos":{"x":341,"y":1174},"chairs":1,"extraChairs":0,"marked":true},
+    {"id":"160","kind":"stool","zone":"bar","pos":{"x":361,"y":1174},"chairs":1,"extraChairs":0,"marked":false},
+    {"id":"150","kind":"stool","zone":"bar","pos":{"x":381,"y":1174},"chairs":1,"extraChairs":0,"marked":false},
+    {"id":"140","kind":"stool","zone":"bar","pos":{"x":401,"y":1174},"chairs":1,"extraChairs":0,"marked":false},
+    {"id":"130","kind":"stool","zone":"bar","pos":{"x":421,"y":1174},"chairs":1,"extraChairs":0,"marked":false},
+    {"id":"120","kind":"stool","zone":"bar","pos":{"x":441,"y":1174},"chairs":1,"extraChairs":0,"marked":false},
+    {"id":"110","kind":"stool","zone":"bar","pos":{"x":461,"y":1174},"chairs":1,"extraChairs":0,"marked":false},
+    {"id":"100","kind":"stool","zone":"bar","pos":{"x":481,"y":1174},"chairs":1,"extraChairs":0,"marked":true},
+    {"id":"270","kind":"table","zone":"middle","pos":{"x":580,"y":1036,"rot":0},"chairs":2,"extraChairs":0,"marked":false},
+    {"id":"280","kind":"table","zone":"middle","pos":{"x":620,"y":1042,"rot":90},"chairs":4,"extraChairs":0,"marked":false},
+    {"id":"290","kind":"table","zone":"middle","pos":{"x":620,"y":1090,"rot":90},"chairs":4,"extraChairs":0,"marked":true},
+    {"id":"400","kind":"round","zone":"middle","pos":{"x":571,"y":1128},"chairs":2,"extraChairs":0,"marked":false},
+    {"id":"320","kind":"round","zone":"middle","pos":{"x":669,"y":1108},"chairs":3,"extraChairs":1,"marked":false},
+    {"id":"330","kind":"round","zone":"middle","pos":{"x":720,"y":1108},"chairs":3,"extraChairs":1,"marked":false},
+    {"id":"300","kind":"round","zone":"middle","pos":{"x":612,"y":1171},"chairs":4,"extraChairs":1,"marked":true},
+    {"id":"310","kind":"round","zone":"middle","pos":{"x":661,"y":1171},"chairs":4,"extraChairs":1,"marked":false},
+    {"id":"340","kind":"round","zone":"middle","pos":{"x":711,"y":1171},"chairs":5,"extraChairs":1,"marked":true},
+    {"id":"600","kind":"table","zone":"wing","pos":{"x":810,"y":1166,"rot":0},"chairs":2,"extraChairs":0,"marked":true},
+    {"id":"610","kind":"table","zone":"wing","pos":{"x":860,"y":1166,"rot":0},"chairs":4,"extraChairs":0,"marked":false},
+    {"id":"620","kind":"table","zone":"wing","pos":{"x":910,"y":1166,"rot":0},"chairs":4,"extraChairs":0,"marked":false},
+    {"id":"630","kind":"table","zone":"wing","pos":{"x":960,"y":1166,"rot":0},"chairs":5,"extraChairs":0,"marked":true},
+    {"id":"640","kind":"table","zone":"wing","pos":{"x":978,"y":1213,"rot":90},"chairs":6,"extraChairs":0,"marked":false},
+    {"id":"690","kind":"round","zone":"wing","pos":{"x":859,"y":1222},"chairs":2,"extraChairs":0,"marked":false},
+    {"id":"680","kind":"table","zone":"wing","pos":{"x":782,"y":1272,"rot":0},"chairs":4,"extraChairs":0,"marked":true},
+    {"id":"670","kind":"stool","zone":"wing","pos":{"x":828,"y":1272},"chairs":2,"extraChairs":0,"marked":false,"flags":["shapeUnconfirmed"]},
+    {"id":"660","kind":"table","zone":"wing","pos":{"x":893,"y":1272,"rot":0},"chairs":4,"extraChairs":0,"marked":false},
+    {"id":"650","kind":"table","zone":"wing","pos":{"x":960,"y":1272,"rot":0},"chairs":4,"extraChairs":0,"marked":true},
+    {"id":"360","kind":"table","zone":"wing","pos":{"x":712,"y":1272,"rot":0},"chairs":4,"extraChairs":0,"marked":false},
+    {"id":"370","kind":"table","zone":"wing","pos":{"x":646,"y":1272,"rot":0},"chairs":4,"extraChairs":0,"marked":false},
+    {"id":"410","kind":"stool","zone":"front","pos":{"x":571,"y":1208},"chairs":2,"extraChairs":1,"marked":false,"flags":["shapeUnconfirmed"]},
+    {"id":"420","kind":"table","zone":"front","pos":{"x":542,"y":1261,"rot":90},"chairs":2,"extraChairs":0,"marked":false},
+    {"id":"440","kind":"round","zone":"front","pos":{"x":507,"y":1229},"chairs":2,"extraChairs":1,"marked":false},
+    {"id":"430","kind":"round","zone":"front","pos":{"x":507,"y":1268},"chairs":4,"extraChairs":1,"marked":false},
+    {"id":"470","kind":"table","zone":"front","pos":{"x":367,"y":1254,"rot":90},"chairs":5,"extraChairs":0,"endChair":"wall","marked":true},
+    {"id":"450","kind":"table","zone":"front","pos":{"x":431,"y":1254,"rot":90},"chairs":5,"extraChairs":0,"endChair":"wall","marked":true},
+    {"id":"480","kind":"round","zone":"front","pos":{"x":306,"y":1230},"chairs":2,"extraChairs":1,"marked":false},
+    {"id":"490","kind":"round","zone":"front","pos":{"x":306,"y":1268},"chairs":4,"extraChairs":1,"marked":false},
+    {"id":"540","kind":"table","zone":"left","pos":{"x":128,"y":1217,"rot":0},"chairs":9,"extraChairs":2,"marked":false},
+    {"id":"550","kind":"table","zone":"left","pos":{"x":218,"y":1217,"rot":0},"chairs":6,"extraChairs":2,"marked":true},
+    {"id":"530","kind":"table","zone":"left","pos":{"x":128,"y":1274,"rot":0},"chairs":2,"extraChairs":1,"marked":false},
+    {"id":"520","kind":"stool","zone":"left","pos":{"x":160,"y":1274},"chairs":2,"extraChairs":1,"marked":true,"flags":["shapeUnconfirmed"]},
+    {"id":"510","kind":"table","zone":"left","pos":{"x":190,"y":1274,"rot":0},"chairs":4,"extraChairs":1,"marked":false},
+    {"id":"500","kind":"table","zone":"left","pos":{"x":236,"y":1268,"rot":90},"chairs":2,"extraChairs":1,"marked":false},
+    {"id":"16","kind":"table","zone":"outside","pos":{"x":227,"y":1323,"rot":90},"chairs":null,"extraChairs":null,"marked":false,"flags":["seatsUnknown"]},
+    {"id":"15","kind":"table","zone":"outside","pos":{"x":332,"y":1323,"rot":90},"chairs":null,"extraChairs":null,"marked":false,"flags":["seatsUnknown"]},
+    {"id":"14","kind":"table","zone":"outside","pos":{"x":381,"y":1323,"rot":90},"chairs":null,"extraChairs":null,"marked":false,"flags":["seatsUnknown"]},
+    {"id":"13","kind":"table","zone":"outside","pos":{"x":429,"y":1323,"rot":90},"chairs":null,"extraChairs":null,"marked":false,"flags":["seatsUnknown"]},
+    {"id":"12","kind":"table","zone":"outside","pos":{"x":479,"y":1323,"rot":90},"chairs":null,"extraChairs":null,"marked":false,"flags":["seatsUnknown"]},
+    {"id":"11","kind":"table","zone":"outside","pos":{"x":526,"y":1323,"rot":90},"chairs":null,"extraChairs":null,"marked":true,"flags":["seatsUnknown"]},
+    {"id":"51","kind":"table","zone":"outside","pos":{"x":654,"y":1323,"rot":90},"chairs":null,"extraChairs":null,"marked":true,"flags":["seatsUnknown"]},
+    {"id":"52","kind":"table","zone":"outside","pos":{"x":704,"y":1323,"rot":90},"chairs":null,"extraChairs":null,"marked":false,"flags":["seatsUnknown"]},
+    {"id":"53","kind":"table","zone":"outside","pos":{"x":754,"y":1323,"rot":90},"chairs":null,"extraChairs":null,"marked":false,"flags":["seatsUnknown"]},
+    {"id":"54","kind":"table","zone":"outside","pos":{"x":804,"y":1323,"rot":90},"chairs":null,"extraChairs":null,"marked":false,"flags":["seatsUnknown"]},
+    {
+      "id": "25",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":332,"y":1386,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {
+      "id": "24",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":381,"y":1386,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {
+      "id": "23",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":429,"y":1386,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {
+      "id": "22",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":479,"y":1386,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {"id":"21","kind":"table","zone":"outside","pos":{"x":526,"y":1386,"rot":90},"chairs":null,"extraChairs":null,"marked":true,"flags":["seatsUnknown"]},
+    {"id":"61","kind":"table","zone":"outside","pos":{"x":654,"y":1386,"rot":90},"chairs":null,"extraChairs":null,"marked":true,"flags":["seatsUnknown"]},
+    {
+      "id": "62",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":704,"y":1386,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {
+      "id": "63",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":754,"y":1386,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {
+      "id": "64",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":804,"y":1386,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {
+      "id": "35",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":332,"y":1449,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {
+      "id": "34",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":381,"y":1449,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {
+      "id": "33",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":429,"y":1449,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {
+      "id": "32",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":479,"y":1449,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {"id":"31","kind":"table","zone":"outside","pos":{"x":526,"y":1449,"rot":90},"chairs":null,"extraChairs":null,"marked":true,"flags":["seatsUnknown"]},
+    {"id":"71","kind":"table","zone":"outside","pos":{"x":654,"y":1449,"rot":90},"chairs":null,"extraChairs":null,"marked":true,"flags":["seatsUnknown"]},
+    {
+      "id": "72",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":704,"y":1449,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {
+      "id": "73",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":754,"y":1449,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {
+      "id": "74",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":804,"y":1449,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {
+      "id": "45",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":332,"y":1512,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {
+      "id": "44",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":381,"y":1512,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {
+      "id": "43",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":429,"y":1512,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {
+      "id": "42",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":479,"y":1512,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {"id":"41","kind":"table","zone":"outside","pos":{"x":526,"y":1512,"rot":90},"chairs":null,"extraChairs":null,"marked":true,"flags":["seatsUnknown"]},
+    {"id":"81","kind":"table","zone":"outside","pos":{"x":654,"y":1512,"rot":90},"chairs":null,"extraChairs":null,"marked":true,"flags":["seatsUnknown"]},
+    {
+      "id": "82",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":704,"y":1512,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {
+      "id": "83",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":754,"y":1512,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {
+      "id": "84",
+      "kind": "table",
+      "zone": "outside",
+      "pos": {"x":804,"y":1512,"rot":90},
+      "chairs": null,
+      "extraChairs": null,
+      "marked": false,
+      "flags": ["seatsUnknown","numberInferred"]
+    },
+    {"id":"215","kind":"table","zone":null,"pos":null,"chairs":4,"extraChairs":0,"marked":false,"flags":["notOnPlan","shapeUnconfirmed"]}
+  ],
+  "unconfirmed": [
+    {"path":"/name","note":"Placeholder; the pub's name was not given."},
+    {"path":"/hours","note":"11:00 to 01:00 in 15-minute slots, from the project instructions and core.js:7; not confirmed by the user."},
+    {
+      "path": "/sections",
+      "note": "Hundreds grouping as written in the seat-count list of the project instructions; Bar and Outside are the drawn zones. See open question 'sections'."
+    },
+    {"path":"/units/metresPerUnit","note":"The sketch is not to scale."}
+  ],
+  "openQuestions": [
+    {
+      "id": "wall-sides",
+      "question": "Tables against a wall: bench or chairs on the wall side?",
+      "affects": ["220","230","240","280","290","360","370","600","610","620","630","640","650","660","670","680","690","510","530","540"]
+    },
+    {"id":"table-210","question":"Table 210 (6 seats): which arrangement?","affects":["210"]},
+    {"id":"pushed-together","question":"Are 540, 550 and 240 several tables pushed together?","affects":["540","550","240"]},
+    {"id":"bar-tables","question":"What are 180 and 190 by the bar, and how many seats do they have?","affects":["180","190"]},
+    {"id":"outside-seats","question":"How many seats does each outside table have, and are the 20 inferred outside numbers right?"},
+    {"id":"small-rounds","question":"Are 520, 410, 260 and 670 small round two-seaters?","affects":["520","410","260","670"]},
+    {"id":"table-215","question":"Where does table 215 stand?","affects":["215"]},
+    {"id":"retention","question":"How long are past bookings kept: deleted at the end of the visit, at the end of the day, or kept without names for counts?"},
+    {
+      "id": "sections",
+      "question": "Are the sections the hundreds (500s, 400s, 200s, 300s, 600s, Bar, Outside) rather than the drawn rooms, and do 270-290, 360-370 and 400 belong to their hundreds?",
+      "affects": ["270","280","290","360","370","400"]
+    }
+  ]
+}

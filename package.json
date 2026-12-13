@@ -1,0 +1,15 @@
+{
+  "name": "pub-floor-plan",
+  "private": true,
+  "type": "module",
+  "description": "Floor plan and table reservations for a pub or restaurant, built from one venue.json into self-contained pages.",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "check": "node checks/run.mjs",
+    "shots": "node checks/shots.mjs"
+  },
+  "devDependencies": {
+    "ajv": "8.17.1",
+    "playwright": "1.63.0"
+  }
+}
