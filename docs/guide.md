@@ -667,6 +667,8 @@ skipped for it.
   sorted text, and **`most`** is the largest party a table or combination may take.
 - **`report`**: prints one line per check. A failure listed in `checks/known-failures.json` shows as KNOWN (an
   entry that names a venue counts only for that venue's run); inside it, **`isKnown`** looks one up.
+- **`still`**: the floor-numbers check waits until the plan's camera has landed (its view unchanged for `STILL_FRAMES` frames) before it measures, so a slow machine does not catch it in flight.
+- **`tick`** (inside `still`): reads the plan's view once a frame and counts how many frames in a row it stayed the same.
 
 ### `checks/geometry.mjs`
 
