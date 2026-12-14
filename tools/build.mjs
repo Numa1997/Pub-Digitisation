@@ -37,12 +37,15 @@ export function buildPages(venue) {
   const floorEngine = inlineModule("src/floor/engine.mjs", "FloorEngine"), floorDraw = inlineModule("src/floor/draw.mjs", "FloorDraw");
   const floor = fill(src("floor/floor.html"), { "<!--FONTS-->": fonts, "/*PLAN_CSS*/": planCss, "__ENGINE__": floorEngine, "__DRAW__": floorDraw, "__VENUE__": venueJs });
   const core = fill(src("reservations/core.js"), { "__VENUE__": venueJs, "__ENGINE__": inlineModule("src/engine/engine.mjs", "Engine"), "__FLOOR__": floorEngine + "\n" + floorDraw });
-  const reservations = `<!DOCTYPE html>
+  /* reservations.html and app.html are one page, the bookings with the plan built in; they differ only in the title
+     (app.html carries the venue's name). One page, one header, one set of options: nothing glued side by side. */
+  const title = `${venue.name}: floor and reservations`.replace(/[<&]/g, c => ({ "<": "&lt;", "&": "&amp;" })[c]);
+  const bookings = name => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reservations</title>
+<title>${name}</title>
 ${fonts}
 </head>
 <body>
@@ -53,15 +56,14 @@ ${fill(src("reservations/app.html"), { "/*PLAN_CSS*/": planCss })}
 </body>
 </html>
 `;
-  const title = `${venue.name}: floor and reservations`.replace(/[<&]/g, c => ({ "<": "&lt;", "&": "&amp;" })[c]);
-  const app = fill(src("app/shell.html"), { "<!--FONTS-->": fonts, "__TITLE__": title, "__PAGES__": js({ floor, res: reservations }) });
+  const reservations = bookings("Reservations"), app = bookings(title);
   const index = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>
 <style>body{font:400 17px/1.5 system-ui,sans-serif;margin:2rem;color:#2a1f16;background:#efe8dc}a{color:#1f5a3d}</style></head>
 <body><h1>${title}</h1><ul>
-<li><a href="app.html">app.html</a>: floor plan and reservations together</li>
+<li><a href="app.html">app.html</a>: bookings with the floor plan built in</li>
 <li><a href="floor.html">floor.html</a>: the floor plan alone</li>
-<li><a href="reservations.html">reservations.html</a>: the reservation app alone</li>
+<li><a href="reservations.html">reservations.html</a>: the same page, titled for the bookings</li>
 </ul></body></html>
 `;
   return { "floor.html": floor, "reservations.html": reservations, "app.html": app, "index.html": index };

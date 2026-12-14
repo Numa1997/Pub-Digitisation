@@ -226,8 +226,8 @@ file, for example `/tables/3 must have required property 'chairs'` or
 `table 22 is in 0 sections, must be in exactly 1`. The other lines open the pages at four screen widths, look
 for chairs that overlap a wall, a table or each other, compare the totals, and try the law on 3000 random
 bookings. It writes the pages it tries into `dist/check/<venue id>/`, so the pub's pages in `dist/` stay as
-they are. `node checks/reservations.mjs venues/my-cafe/venue.json` then drives the reservation page and the
-joined page on the same venue like a person would.
+they are. `node checks/reservations.mjs venues/my-cafe/venue.json` then drives the reservation page on the same
+venue like a person would, and `node checks/tutorial.mjs venues/my-cafe/venue.json` plays its tour as a test.
 
 To build the three pages for the venue into a folder of their own:
 

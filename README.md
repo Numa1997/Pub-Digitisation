@@ -5,8 +5,8 @@ data file, `venues/<venue>/venue.json`; the build turns that file and the source
 each are one self-contained HTML file (CSS, JavaScript, data and fonts inside, so they open offline):
 
 - `floor.html`: the floor plan with every table, its chairs and its extra chairs.
-- `reservations.html`: the reservation app.
-- `app.html`: both on one screen. The plan shows the tables taken at the chosen time; the header counts guests present per section, at the bar and in total; a table on the plan opens its reservation. Narrower than 1000 px the two panes become two tabs.
+- `reservations.html`: the reservation app, with its own plan: the tables taken at the chosen time, guests present per section, and a table on the plan opens its booking. "How to use" plays a short tour of it.
+- `app.html`: the same page, titled with the venue's name.
 
 The first venue is the pub in `venues/pub/venue.json`.
 
@@ -39,7 +39,6 @@ Another venue: `node tools/build.mjs path/to/venue.json out-dir`.
 | `src/engine/engine.mjs` | The reservation engine: occupancy O, the law, combinations, party-size limits, suggestions, guests present per section. Pure functions; the build inlines it as `Engine`. |
 | `test/` | Unit tests of the reservation engine and the floor engine. |
 | `src/reservations/` | Source of the reservation app: `core.js` (page glue over the engine: storage, demo, the law's warning) and `app.html` (the screens). |
-| `src/app/shell.html` | Source of the joined page. |
 | `src/shared/fonts/` | Instrument Serif and IBM Plex Sans (SIL Open Font License), embedded by the build. |
 | `tools/build.mjs` | The build. |
 | `tools/venue.mjs` | Reads and checks a venue file; totals per section and venue. |
@@ -48,7 +47,8 @@ Another venue: `node tools/build.mjs path/to/venue.json out-dir`.
 | `source/` | The original plan geometry (`floor-layout.json`) and seat-count list the pub's file was made from. |
 | `docs/` | The plain-words guide, the venue how-to and its worked example. |
 | `checks/docs.mjs` | Checks the guide against the code and the example venue against the schema. |
-| `checks/reservations.mjs` | Drives the reservation page and the joined page like a person, including the safety checks. |
+| `checks/reservations.mjs` | Drives the reservation page like a person, including the safety checks. |
+| `checks/tutorial.mjs` | Plays the "How to use" tour at every check size and fails if what it points at is hidden, covered or does not work. |
 | `checks/geometry.mjs` | The overlap check's own geometry, apart from the floor engine. |
 | `checks/run.mjs` | All checks. `checks/known-failures.json` lists the failures that exist today and which step fixes them. |
 | `.github/workflows/` | `check.yml` runs the checks on every pull request; `pages.yml` publishes `dist/` from `main`. |

@@ -240,8 +240,19 @@ body.hide-counts .seatline,body.hide-counts .cnts,body.hide-counts .tb .cnt{disp
 /* ---------- the map: held in view beside the list (desk) ---------- */
 .pane.map{position:sticky;top:calc(var(--headH) + var(--gap));height:calc(100dvh - var(--headH) - 2*var(--gap));min-height:420px;
   background:var(--card);border:var(--bw) solid var(--line);border-radius:calc(var(--r) + 4px);overflow:hidden;
-  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"head" "plan" "key" "scrub"}
-#mapX,#mapSec{display:none}
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"head" "here" "plan" "key" "scrub"}
+#mapX,#mapSec,#keyBtn{display:none}
+/* guests here at the chosen time, one box per section: a tap chooses the section, the camera flies there */
+.here{grid-area:here;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 14px;border-bottom:var(--bw) solid var(--line)}
+.here>span{color:var(--mut);font-size:.86em;margin-right:4px;white-space:nowrap}
+.here button{display:inline-flex;align-items:baseline;gap:6px;border:var(--bw) solid var(--line);border-radius:999px;background:var(--card);padding:2px 11px 3px;font-weight:500;font-size:.88em;
+  transition:border-color var(--dur-h) var(--ease),background var(--dur-h) var(--ease),color var(--dur-h) var(--ease)}
+.here button b{font:400 1.45em/1 var(--serif),Georgia,serif}
+.here button:hover{border-color:var(--ink)}
+.here button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+/* the clock moved by itself (a booking or a new one was opened): it glows once, so the change is seen */
+.when b.flash,.scrub>b.flash{animation:flash 1.5s var(--ease)}
+@keyframes flash{0%,100%{background:transparent}25%,55%{background:var(--woodSoft)}}
 .mapHead{grid-area:head;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:var(--bw) solid var(--line);min-height:54px}
 .mapHead b{font-weight:600}
 .mapHead.pick{background:var(--redSoft)}
@@ -263,9 +274,44 @@ body:is([data-view=timeline],[data-view=board],[data-view=tables],[data-view=wee
 body:is([data-view=timeline],[data-view=board],[data-view=tables],[data-view=week],[data-view=history]) #mapBtn{display:inline-block}
 body.showMap:is([data-view=timeline],[data-view=board],[data-view=tables],[data-view=week],[data-view=history]) .pane.map{display:grid;position:fixed;right:16px;bottom:16px;top:auto;width:min(780px,60vw);height:min(660px,72vh);z-index:30;border:var(--bw) solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 body[data-view=history] #rows{max-width:820px}
-/* app.html shows the plan in its own pane beside this one: no map here, the list takes the width */
-html.embedded main{grid-template-columns:minmax(0,1fr)!important}
-html.embedded .pane.map,html.embedded #mapBtn{display:none!important}
+/* "How to use": the button, marked until the tour has been seen once */
+#helpBtn.new::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--wood);margin-left:8px;vertical-align:1px;animation:beckon 1.8s var(--ease) 3}
+@keyframes beckon{0%,100%{transform:none}50%{transform:scale(1.6)}}
+/* the tour: the page dims except one element (a cut-out with a red edge); the words sit beside it, never on it */
+#tour{position:fixed;inset:0;z-index:80;pointer-events:none;visibility:hidden}
+#tour.on{visibility:visible}
+#tblock{position:absolute;inset:0;pointer-events:auto}
+#spot{position:fixed;left:0;top:0;width:0;height:0;border-radius:12px;pointer-events:none;box-shadow:0 0 0 2px var(--red),0 0 0 200vmax rgba(33,26,19,.5);opacity:0;transition:opacity var(--dur) var(--ease)}
+#tour.on #spot{opacity:1}
+#tcap{position:fixed;left:0;top:0;pointer-events:auto;width:min(380px,calc(100vw - 16px));background:var(--card);border:var(--bw) solid var(--ink);border-radius:var(--r);
+  padding:12px 16px 12px;box-shadow:0 18px 50px rgba(0,0,0,.3);transition:transform var(--dur) var(--ease)}
+#tcap .k{font-size:.8em;color:var(--mut)}
+#tcap h3{margin:2px 0 4px;font:400 1.6em/1.1 var(--serif),Georgia,serif}
+#tcap p{margin:0 0 12px}
+#tcap .acts{align-items:center}
+#tcap.rise>*{animation:rise var(--rise) var(--ease) both;animation-delay:calc(var(--k)*var(--stagger) + var(--rise-delay))}
+#tcap .hint{margin:-6px 0 12px;color:var(--mut);font-size:.92em}
+#tcap .hint:empty{display:none}
+/* the ghost pointer: an arrow on a desk, a soft touch dot on a phone; its tip is the point (0,0) */
+#ghost{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0;transition:opacity .45s var(--ease);z-index:2}
+#ghost.on{opacity:1}
+#ghost svg,#ghost .dot{position:absolute;transform-origin:0 0}
+#ghost svg{left:-3px;top:-2px;width:26px;height:30px;transform-origin:3px 2px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.35))}
+#ghost .dot{left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:rgba(163,38,42,.45);box-shadow:0 2px 8px rgba(0,0,0,.3);transform-origin:50% 50%;display:none}
+#ghost.touch svg{display:none} #ghost.touch .dot{display:block}
+#ghost .ring{position:absolute;left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;border:2px solid var(--red);opacity:0}
+#ghost.press svg,#ghost.press .dot{animation:press .45s var(--ease) both}
+#ghost.press .ring{animation:ring .7s var(--ease) both}
+#ghost.down svg,#ghost.down .dot{scale:.8}
+@keyframes press{0%,100%{scale:1}45%{scale:.8}}
+@keyframes ring{0%{opacity:.8;scale:.3}100%{opacity:0;scale:2.2}}
+/* what the pointer is about to click (dashed), and what it clicked (solid, lit) */
+#tmark{position:fixed;left:0;top:0;width:0;height:0;border-radius:10px;pointer-events:none;opacity:0;border:2px dashed var(--red);transition:opacity .45s var(--ease),background-color .45s var(--ease)}
+#tmark.aim{opacity:1}
+#tmark.hit{opacity:1;border:3px solid var(--red);background:rgba(163,38,42,.16)}
+html.nomotion *,html.nomotion *::before,html.nomotion *::after{transition:none!important;animation:none!important}
+@media (max-height:500px){ #tcap{width:var(--capW);padding:8px 12px} #tcap h3{font-size:1.3em} #tcap p{margin-bottom:8px;font-size:.94em}
+  :root{--capW:290px} body.showMap.tourside .pane.map{right:calc(var(--capW) + 16px);border-right:var(--bw) solid var(--line)} }
 /* floating notes */
 #pickPill{position:fixed;left:50%;bottom:calc(var(--footH) + 16px);transform:translateX(-50%);z-index:45;display:none;align-items:center;gap:10px;background:var(--ink);color:var(--card);border-radius:999px;padding:8px 8px 8px 18px;font-weight:500;max-width:92vw}
 #pickPill.on{display:flex}
@@ -309,12 +355,19 @@ html.embedded .pane.map,html.embedded #mapBtn{display:none!important}
   /* the map, when asked for, fills the screen; its controls sit in one row on top, so the plan keeps the full width:
      a wide section (Outside) is bounded by width, a deep one by height, and one short row costs the least of both */
   body.showMap .pane.map{display:grid!important;position:fixed;inset:0;z-index:40;height:auto;min-height:0;border:0;border-radius:0;
-    grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"x sec scrub" "plan plan plan";
+    grid-template-columns:auto auto auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"x sec k scrub" "key key key key" "plan plan plan plan";
     align-items:center;animation:mapIn var(--dur) var(--ease) both}
+  body.showMap .pane.map.picking{grid-template-areas:"x head head head" "key key key key" "plan plan plan plan"}
   body.showMap{overflow:hidden}
   body.showMap #mapX{display:block;grid-area:x;margin:6px 0 6px 10px;padding:5px 12px}
   body.showMap #mapSec{display:block;grid-area:sec;margin:6px 0 6px 8px;padding:5px 8px}
-  body.showMap .mapHead,body.showMap .key{display:none}
+  body.showMap #keyBtn{display:block;grid-area:k;margin:6px 0 6px 8px;padding:5px 12px}
+  body.showMap #keyBtn[aria-pressed=true]{background:var(--soft);border-color:var(--ink)}
+  body.showMap .mapHead,body.showMap .key,body.showMap .here{display:none}
+  body.showMap.keyOn .key{display:flex;grid-area:key;padding:2px 12px 6px;border-top:var(--bw) solid var(--line)}
+  /* choosing a table: the instruction and Cancel take the top row, over the section and the clock */
+  body.showMap .pane.map.picking .mapHead{display:flex;grid-area:head;border:0;min-height:0;padding:6px 10px;margin:4px 6px;border-radius:var(--r);font-size:.92em}
+  body.showMap .pane.map.picking :is(#mapSec,#keyBtn,.scrub){display:none!important}
   body.showMap .scrub{grid-area:scrub;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"c t n";border:0;padding:6px 10px;gap:10px;align-items:center}
   body.showMap .scrub>b{grid-area:c;font-size:1.35em} body.showMap #nowBtn{grid-area:n;padding:5px 12px} body.showMap .trk{grid-area:t;padding-top:0}
   body.showMap .trk span{display:none}
@@ -357,10 +410,11 @@ html.embedded .pane.map,html.embedded #mapBtn{display:none!important}
     <select id="viewSel" aria-label="View"></select>
     <input id="q" placeholder="Search name or table" autocomplete="off" aria-label="Search name or table">
     <button class="btn" id="optBtn" aria-expanded="false" aria-controls="optw">Options <span class="chev" aria-hidden="true"></span></button>
+    <button class="btn" id="helpBtn" aria-label="How to use"><span class="lo">How to use</span><span class="sh">?</span></button>
     <div class="tacts" id="tacts">
       <button class="btn" id="mapBtn">Map</button>
       <button class="btn" id="undoBtn">Undo</button>
-      <button class="btn primary" id="newBtn"><span class="lo">New reservation</span><span class="sh">New booking</span></button>
+      <button class="btn primary" id="newBtn">New booking</button>
     </div>
   </header>
   <nav class="bar">
@@ -389,7 +443,9 @@ html.embedded .pane.map,html.embedded #mapBtn{display:none!important}
     <section class="pane map" aria-label="Map">
       <button class="btn" id="mapX">Back to the list</button>
       <div class="mapHead" id="mapHead"></div>
+      <div class="here" id="here" role="group" aria-label="Guests per section"></div>
       <select id="mapSec" aria-label="Section on the map"></select>
+      <button class="btn" id="keyBtn" aria-pressed="false">Key</button>
       <svg id="plan" class="fp" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
       <div class="key"><span><i></i>Free</span><span><i class="b"></i>Taken</span><span><i class="d"></i>Arriving within the hour</span><span><i class="f"></i>Fits the party</span><span><i class="s"></i>Selected</span></div>
       <div class="scrub"><b id="clock"></b><div class="trk" id="trk"><input type="range" id="slot" min="0" step="1" aria-label="Time of day"></div><button class="btn" id="nowBtn">Now</button></div>
@@ -402,6 +458,10 @@ html.embedded .pane.map,html.embedded #mapBtn{display:none!important}
   <p>Upright, the plan is too small to read. Sideways it fills the screen, one section at a time.</p>
   <button class="btn" id="turnX">Back to the list</button>
 </div>
+<div id="tour" aria-hidden="true"><div id="tblock"></div><div id="spot"></div><div id="tmark"></div>
+  <div id="ghost"><svg viewBox="0 0 26 30" aria-hidden="true"><path d="M3 2 L3 24 L9 18.5 L13 27.5 L17 25.8 L13 17 L21 17 Z" fill="#fbf8f1" stroke="#211a13" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="dot"></span><span class="ring"></span></div>
+  <div id="tcap" role="dialog" aria-label="How to use"><span class="k" id="tourK" style="--k:0"></span><h3 id="tourH" style="--k:1"></h3><p id="tourP" style="--k:2"></p><p class="hint" id="tourHint" style="--k:3"></p>
+    <div class="acts" style="--k:4"><button class="btn" id="tourSkip">Skip</button><span class="grow"></span><button class="btn" id="tourBack">Back</button><button class="btn primary" id="tourNext">Next</button></div></div></div>
 <div id="pickPill"><span id="pickT"></span><button id="pickPX">Cancel</button></div>
 <div id="tuner"></div>
 <div id="toast"></div>
@@ -416,7 +476,6 @@ const App=(function(){
   const ZOOM_MS=750, ZOOM_PAD=40, ZOOM_MIN=240;       // map camera: duration, margin and smallest view (plan units)
   const ZOOM_PAD_FULL=14, ZOOM_MIN_FULL=160;            // the same on the full-screen map of a phone held sideways: tight, so numbers read
   const PHONE="(max-width: 760px), (max-height: 500px)";   // same query as the phone layouts in the CSS
-  const embedded=()=>document.documentElement.classList.contains("embedded");   // app.html shows the plan in its own pane
   const MOTION=!matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---- the venue: sections, tables, limits, all from venue.json through the engine ---- */
@@ -528,7 +587,7 @@ const App=(function(){
     const v=validate(L,D), F=fits(L,D.date,D.start,D.len,D.n,null).slice(0,6), key=D.tables.join(",");
     return `<article class="row open draft" data-r="new"><div class="main" style="cursor:default">
       <div class="time"><b>${hm(D.start)}</b><span>to ${hm(D.start+D.len)}</span></div>
-      <div class="who"><input id="nName" placeholder="Name of the guest" value="${esc(D.name)}" autocomplete="off"><span class="st">New reservation, ${shortDate(D.date)}</span></div>
+      <div class="who"><input id="nName" placeholder="Name of the guest" value="${esc(D.name)}" autocomplete="off"><span class="st">New booking, ${shortDate(D.date)}</span></div>
       ${stp("n",D.n,D.n===1?"guest":"guests",D.n<=1,D.n>=MAXPARTY)}
       <button class="tchip ${pick==="new"?"on":""}" data-a="table"><small>table</small>${D.tables.length?D.tables.join(" + "):"none"}</button>
       </div><div class="morew"><div class="morei"><div class="more">
@@ -536,14 +595,14 @@ const App=(function(){
       <div class="ctl"><label>Stay</label>${stp("l",lenTxt(D.len),"",D.len<=STAY_STEP,D.start+D.len+STAY_STEP>S)}</div>
       <div class="ctl"><label>Best tables for ${D.n}, or tap the map</label><div class="sugs">${F.length?F.map(x=>`<button class="btn" data-a="sug" data-ids="${x.ids.join(",")}" aria-pressed="${x.ids.join(",")===key}">${x.ids.join(" + ")}${x.extraChairs?`<small class="xtra">+${x.extraChairs} chair</small>`:""}</button>`).join(""):`<span class="msg bad">No free table fits ${guests(D.n)} at ${hm(D.start)}.</span>`}</div></div>
       <div class="msg ${v.bad?"bad":""}">${v.ok?`Ready to save.${v.extraChairs?` <span class="xtra">Uses ${v.extraChairs} extra ${v.extraChairs===1?"chair":"chairs"}.</span>`:""}`:esc(v.msg)}</div>
-      <div class="acts"><button class="btn" data-a="discard">Discard</button><button class="btn primary" data-a="save" ${v.ok?"":"disabled"}>Save reservation</button></div>
+      <div class="acts"><button class="btn" data-a="discard">Discard</button><button class="btn primary" data-a="save" ${v.ok?"":"disabled"}>Save booking</button></div>
       </div></div></div></article>`;
   }
   /* the list in three groups, in the order a host needs them: here now, coming, gone */
   const GROUPS=[["seated","Seated now"],["upcoming","Coming"],["done","Finished"]];
   function groupsHTML(L,items){
     return GROUPS.map(([k,t])=>{const xs=items.filter(p=>statusOf(p)===k); if(!xs.length) return "";
-      return `<h3 class="grp ${k}"><i></i>${t}<span>${xs.length} ${xs.length===1?"reservation":"reservations"}, ${guests(xs.reduce((a,p)=>a+p.n,0))}</span></h3>`+xs.map(p=>rowHTML(L,p)).join("");}).join("");
+      return `<h3 class="grp ${k}"><i></i>${t}<span>${xs.length} ${xs.length===1?"booking":"bookings"}, ${guests(xs.reduce((a,p)=>a+p.n,0))}</span></h3>`+xs.map(p=>rowHTML(L,p)).join("");}).join("");
   }
   function logHTML(){
     const K=LOG.length, k0=frozen()?V.asOf:K;
@@ -559,7 +618,7 @@ const App=(function(){
   function boardHTML(L,list){
     const cols=[["upcoming","Upcoming"],["seated","Seated now"],["done","Finished"]];
     return `<div class="board">${cols.map(([k,t])=>{const xs=list.filter(p=>statusOf(p)===k);
-      return `<div><h3 class="sec">${t}<span>${xs.length} reservations, ${guests(xs.reduce((a,p)=>a+p.n,0))}</span></h3>${xs.map(p=>rowHTML(L,p)).join("")||`<div class="empty">None</div>`}</div>`;}).join("")}</div>`;
+      return `<div><h3 class="sec">${t}<span>${xs.length} bookings, ${guests(xs.reduce((a,p)=>a+p.n,0))}</span></h3>${xs.map(p=>rowHTML(L,p)).join("")||`<div class="empty">None</div>`}</div>`;}).join("")}</div>`;
   }
   const visibleSecs=()=>SECS.filter(s=>secK===null||s.k===secK);
   function timelineHTML(who,fitSet){
@@ -618,7 +677,7 @@ const App=(function(){
   function weekHTML(L){
     const d0=new Date(V.date+"T12:00:00"), mon=addDays(V.date,-((d0.getDay()+6)%7));
     return `<div class="week">${Array.from({length:7},(_,k)=>addDays(mon,k)).map(d=>{const xs=dayList(L,d).filter(inSec), dt=new Date(d+"T12:00:00");
-      return `<div class="wcol ${d===V.date?"cur":""}"><button class="wh" data-day="${d}"><b>${dt.toLocaleDateString("en-GB",{weekday:"short"})} ${dt.getDate()}${d===today()?", today":""}</b><span>${xs.length} reservations, ${guests(xs.reduce((a,p)=>a+p.n,0))}</span></button>${xs.map(lineHTML).join("")}</div>`;}).join("")}</div>`;
+      return `<div class="wcol ${d===V.date?"cur":""}"><button class="wh" data-day="${d}"><b>${dt.toLocaleDateString("en-GB",{weekday:"short"})} ${dt.getDate()}${d===today()?", today":""}</b><span>${xs.length} bookings, ${guests(xs.reduce((a,p)=>a+p.n,0))}</span></button>${xs.map(lineHTML).join("")}</div>`;}).join("")}</div>`;
   }
 
   /* ---------- totals: sums over the venue file and over G, the guest matrix ---------- */
@@ -639,9 +698,9 @@ const App=(function(){
     $("dTitle").innerHTML=`<span class="lo">${dt.toLocaleDateString("en-GB",{weekday:"long"})}</span><span class="sh">${dt.toLocaleDateString("en-GB",{weekday:"short"})}</span> <span><b class="lo" style="font-weight:400">${dt.toLocaleDateString("en-GB",{day:"numeric",month:"long"})}</b><b class="sh" style="font-weight:400">${dt.toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</b></span>`;
     $("dToday").disabled=V.date===today();
     const here=secK===null?pr.total:pr.perSection[secK].guests;
-    $("tot").innerHTML=`${list.length} reservations, ${guests(list.reduce((a,p)=>a+p.n,0))}. <b>${here}</b> present at ${hm(V.s0)}${secK===null?"":` in ${esc(SECS[secK].name)}`}`;
+    $("tot").innerHTML=`${list.length} bookings, ${guests(list.reduce((a,p)=>a+p.n,0))}. <b>${here}</b> present at ${hm(V.s0)}${secK===null?"":` in ${esc(SECS[secK].name)}`}`;
     $("newBtn").disabled=fz; $("undoBtn").disabled=fz||Engine.undoTarget(LOG)<0;
-    $("tNow").textContent=hm(V.s0); $("tPrev").disabled=V.s0<=0; $("tNext").disabled=V.s0>=S-1;
+    $("tNow").textContent=hm(V.s0); $("tPrev").disabled=V.s0<=0; $("tNext").disabled=V.s0>=S-1; flashClock();
     $("secSel").value=$("mapSec").value=secK===null?"":String(secK);
     $("totIn").innerHTML=totalsHTML(L);
   }
@@ -662,7 +721,7 @@ const App=(function(){
     const rows=$("rows"), ae=document.activeElement, had=ae&&ae.id==="nName", pos=had?ae.selectionStart:0, top=rows.scrollTop, left=rows.scrollLeft;
     renderFocus(L);
     const qq=q.trim().toLowerCase(), match=p=>!qq||p.name.toLowerCase().includes(qq)||p.tables.some(x=>x.includes(qq));
-    const none=`<div class="empty">${list.length?"No reservation matches the search.":"No reservations here on this day yet.<br>Press “New reservation”, or tap a free table."}</div>`;
+    const none=`<div class="empty">${list.length?"No booking matches the search.":"No bookings here on this day yet.<br>Press “New booking”, or tap a free table."}</div>`;
     if(view==="history") rows.innerHTML=logHTML();
     else if(view==="list"){const by={time:(a,b)=>a.start-b.start,name:(a,b)=>a.name.localeCompare(b.name),table:(a,b)=>byNum(a.tables[0],b.tables[0]),guests:(a,b)=>b.n-a.n}[sort];
       const items=list.filter(match).sort((a,b)=>by(a,b)||a.start-b.start); rows.innerHTML=items.length?groupsHTML(L,items):none;}
@@ -709,17 +768,33 @@ const App=(function(){
       const k=p?pr.perTable[tIdx(tb.id)]:0, order=[...d.chairEls.filter(c=>!c.classList.contains("ex")),...d.chairEls.filter(c=>c.classList.contains("ex"))];
       order.forEach((c,j)=>c.classList.toggle("used",j<k));
       if(d.cnt){d.cnt.classList.toggle("who",!!p); d.cnt.textContent=p?(p.name.length>9?p.name.slice(0,8)+"…":p.name):cntText[i];}});
-    const mh=$("mapHead"); mh.classList.toggle("pick",!!t);
-    mh.innerHTML=t?`<span><b>Tap a highlighted table</b> for ${esc(t.name||"the new reservation")}, ${guests(t.n)}, ${hm(t.start)} to ${hm(t.start+t.len)}</span><span class="grow"></span><button class="btn" id="pickX">Cancel</button>`
+    const mh=$("mapHead"); mh.classList.toggle("pick",!!t); document.querySelector(".pane.map").classList.toggle("picking",!!t);
+    renderHere(pr);
+    mh.innerHTML=t?`<span><b>Tap a highlighted table</b> for ${esc(t.name||"the new booking")}, ${guests(t.n)}, ${hm(t.start)} to ${hm(t.start+t.len)}</span><span class="grow"></span><button class="btn" id="pickX">Cancel</button>`
                :`<span><b>Floor at ${hm(V.s0)}</b>${secK===null?"":`, ${esc(SECS[secK].name)}`}: ${free} of ${shown} bookable tables free</span>`;
     if(t) $("pickX").onclick=()=>{pick=null;render();};
     $("clock").textContent=hm(V.s0); $("slot").max=S-1; $("slot").value=V.s0;
     const mapOn=getComputedStyle(document.querySelector(".pane.map")).display!=="none";
-    $("pickPill").classList.toggle("on",!!t&&!mapOn&&!embedded());
-    if(t) $("pickT").textContent=`Choosing a table for ${t.name||"the new reservation"}. Tap a highlighted table, or open the map.`;
+    $("pickPill").classList.toggle("on",!!t&&!mapOn);
+    if(t) $("pickT").textContent=`Choosing a table for ${t.name||"the new booking"}. Tap a highlighted table, or open the map.`;
     $("mapBtn").textContent=document.body.classList.contains("showMap")?"List":"Map";
-    if(t&&embedded()) dispatchEvent(new CustomEvent("res:map"));   // app.html opens its plan for the choice
   }
+  /* guests here at the chosen time, per section: sums over the guest matrix, as in Totals */
+  function renderHere(pr){
+    $("here").innerHTML=`<span>Guests here at ${hm(V.s0)}</span><button data-hs="" aria-pressed="${secK===null}">All <b>${pr.total}</b></button>`+
+      SECS.map(s=>`<button data-hs="${s.k}" aria-pressed="${secK===s.k}">${esc(s.name)} <b>${pr.perSection[s.k].guests}</b></button>`).join("");
+  }
+  /* choosing a table on the plan: on a desk the plan is beside the list; on a phone it fills the screen, framed on the
+     section of the best table, so the highlighted tables are large enough to tap */
+  function pickOnMap(L){
+    if(!matchMedia(PHONE).matches) return;
+    const t=target(L), f=t&&fitsFor(L,t)[0], k=f?secOf(f.ids[0]):null;
+    if(k!==null&&k!==undefined) secK=k;
+    document.body.classList.add("showMap");
+  }
+  let lastS=null, ownTime=false;
+  function flashClock(){ if(lastS!==null&&V.s0!==lastS&&!ownTime) ["clock","tNow"].forEach(id=>{const b=$(id); b.classList.remove("flash"); void b.offsetWidth; b.classList.add("flash");});
+    lastS=V.s0; ownTime=false; }
   function render(){
     const L=live();
     if(sel&&sel!=="new"&&!L.has(sel)) sel=null;
@@ -746,7 +821,7 @@ const App=(function(){
   function tap(id){ const i=idx[id]; if(i===undefined) return false; onTable(i); return true; }
   function setSection(id,keep=true){ const k=id===null?null:SECS.findIndex(s=>s.id===id); if(k===-1) return; if(k===secK) return; secK=k; if(keep) Store.set("section",secK); render(); }   // keep=false: not remembered for the next visit
   /* time and section change what is counted, so they redraw; show/hide options only change classes */
-  function setTime(s){V.s0=clampS(s);render();}
+  function setTime(s){V.s0=clampS(s);ownTime=true;render();}
   function applyShow(){Object.entries(show).forEach(([k,on])=>{document.body.classList.toggle("hide-"+k,!on); document.body.classList.toggle("no-"+k,!on);
     const b=document.querySelector(`#show [data-show="${k}"]`); b&&b.setAttribute("aria-pressed",on);});}
 
@@ -757,7 +832,7 @@ const App=(function(){
       if(a==="n-") D.n=Math.max(1,D.n-1); if(a==="n+") D.n=Math.min(MAXPARTY,D.n+1);
       if(a==="t-") D.start=Math.max(0,D.start-1); if(a==="t+") D.start=Math.min(S-D.len,D.start+1);
       if(a==="l-") D.len=Math.max(STAY_STEP,D.len-STAY_STEP); if(a==="l+") D.len=Math.min(S-D.start,D.len+STAY_STEP);
-      if(a==="table"){pick=pick==="new"?null:"new"; if(pick&&!embedded()) document.body.classList.add("showMap");}
+      if(a==="table"){pick=pick==="new"?null:"new"; if(pick) pickOnMap(L);}
       if(a==="sug"){D.tables=b.dataset.ids.split(",");D.auto=false;}
       if(a==="discard"){D=null;sel=null;pick=null;render();return;}
       if(a==="save"){const r=commit(D); if(r){toast(`Saved. ${r.name}, ${guests(r.n)}, table ${r.tables.join(" + ")}, ${hm(r.start)}.`);D=null;pick=null;sel=r.rid;V.s0=r.start;} render(); return;}
@@ -771,7 +846,7 @@ const App=(function(){
     if(a==="keep") delete pend[rid];
     if(a==="t-"||a==="t+"){const s=p.start+(a==="t+"?1:-1); if(s>=0&&s+p.len<=S&&applyChange(rid,{start:s})) V.s0=s;}
     if(a==="l-"||a==="l+"){const l=p.len+(a==="l+"?STAY_STEP:-STAY_STEP); if(l>=STAY_STEP&&p.start+l<=S) applyChange(rid,{len:l});}
-    if(a==="table"){sel=rid;D=null;pick=pick===rid?null:rid;V.s0=p.start;V.date=p.date; if(pick&&!embedded()) document.body.classList.add("showMap");}
+    if(a==="table"){sel=rid;D=null;pick=pick===rid?null:rid;V.s0=p.start;V.date=p.date; if(pick) pickOnMap(L);}
     if(a==="cancel"){cancelRes(rid);delete pend[rid];toast(`Cancelled ${p.name}. “Undo” brings it back.`);sel=null;pick=null;}
     render();
   }
@@ -826,9 +901,299 @@ const App=(function(){
      root.setProperty("--footH",getComputedStyle(acts).position==="fixed"?acts.offsetHeight+"px":"0px");};
    new ResizeObserver(measure).observe(head); new ResizeObserver(measure).observe(acts); measure();}
   $("pickPX").onclick=()=>{pick=null;render();};
+  $("here").onclick=e=>{const b=e.target.closest("[data-hs]"); if(!b) return; secK=b.dataset.hs===""?null:+b.dataset.hs; Store.set("section",secK); render();};
+  $("keyBtn").onclick=()=>{const on=document.body.classList.toggle("keyOn"); $("keyBtn").setAttribute("aria-pressed",on);};
   addEventListener("resize",()=>{renderMap.last=null;renderMap(live());});
   $("trk").insertAdjacentHTML("afterbegin",Array.from({length:Math.ceil(S/SPH)},(_,k)=>`<span style="left:${100*(k*SPH+.5)/S}%">${hm(k*SPH).slice(0,2)}</span>`).join(""));
   applyShow();
+  /* ---------- "How to use": the tour ----------
+     Each step is data: what it points at (el), what it says, what it opens first (prep), what it then does on the real
+     page (act, after the words have been read), and what must follow (expect). checks/tutorial.mjs plays the same
+     steps at every screen size, so the tour is also the test of the functions it shows. The tour books a sample
+     party and takes it away again: while it runs nothing reaches storage, and at the end the page is put back. */
+  const TOUR_SAMPLE="Sample guest", TOUR_N=3;          // the invented party the tour books
+  const TOUR_PAD=6, TOUR_GAP=12, TOUR_EDGE=8;          // px: light round the element; gap to the words; margin to the screen edge
+  const GHOST_MS=1100, GHOST_BULGE=.09;               // the pointer's glide (smootherstep) and how far its path bows aside (share of the way)
+  const PRESS_MS=450, HOLD_MS=550;                     // the press (dip to 0.8 and back) and the pause on what it clicked
+  const AWAY_PX=[-150,120], AWAY_MS=1200;              // after a click the pointer drifts down-left and fades, so the result shows
+  const THUMB_PX=8;                                    // half the width of the time slider's knob
+  const layout=()=>matchMedia("(max-height: 500px)").matches?"side":matchMedia("(max-width: 760px)").matches?"up":"desk";
+  const q1=sel_=>document.querySelector(sel_);
+  const openOpts=o=>{$("optw").classList.toggle("open",o);$("optBtn").setAttribute("aria-expanded",o);};
+  const mapOpen=o=>{document.body.classList.toggle("showMap",o);render();};
+  const tourSec=()=>{const s=SECS.find(s=>s.ids.some(id=>idx[id]!==undefined&&known(id))); return s?s.k:null;};
+  const tourRid=()=>{const p=[...live().values()].find(p=>p.name===TOUR_SAMPLE&&p.date===V.date); return p?p.rid:null;};
+  const rowOf=rid=>q1(`#rows .row[data-r="${rid}"]`);
+  function freeSlot(n){   // the first time from the clock on where a party of n finds a table on the plan
+    const L=live(); for(let k=0;k<S;k++){const s=(V.s0+k)%S; if(s+DEFAULT_STAY<=S&&fits(L,V.date,s,DEFAULT_STAY,n,null).length) return s;} return V.s0; }
+  const slide=s=>{const r=$("slot"); r.value=s; r.dispatchEvent(new Event("input"));};
+  let tour=null, tourT=0, tourTable=null, tourTables=[], tourLog=0;
+  const STEPS=[
+    {id:"day", el:()=>q1(".day"), title:"The day",
+      text:"This is the day the page shows. The arrows go a day back or forward; Today comes back to today.",
+      expect:()=>$("dTitle").textContent.trim().length>0||"no date in the header"},
+    {id:"plan", watch:true, el:()=>layout()==="desk"?$("plan"):$("mapBtn"), title:"The floor plan",
+      text:()=>layout()==="desk"?"The plan shows every table at the time on the clock: dark is taken, light is free. A tap on a taken table opens its booking, a tap on a free one starts a booking there."
+        :layout()==="side"?"Map lays the plan over the whole screen, one section at a time. A tap on a taken table opens its booking, a tap on a free one starts a booking there."
+        :"Map shows the plan. Upright the phone is too narrow for it, so turn the phone sideways and the plan fills the screen.",
+      expect:()=>PLAN.tables.querySelectorAll(".t").length>0||"no table drawn"},
+    {id:"sections", watch:true, prep:()=>{ if(layout()==="side") mapOpen(true); if(layout()==="up") openOpts(true); },
+      el:()=>({desk:$("here"),side:$("mapSec"),up:$("secSel")})[layout()], title:"Sections",
+      text:()=>layout()==="desk"?"Each box is a section with the guests in it at this time. Tap one: the plan flies there and the list keeps its bookings. All shows the whole floor."
+        :"Choose a section here: the plan flies there and the list keeps only its bookings.",
+      hit:()=>layout()==="desk"?q1(`#here [data-hs="${tourSec()}"]`):null,
+      what:()=>layout()==="desk"?`the ${secName(tourSec())} box`:`${secName(tourSec())} in the list`,
+      result:()=>`The plan flew to the ${secName(tourSec())}, and the list keeps only their bookings.`,
+      act:()=>{const k=tourSec(); if(layout()==="desk") q1(`#here [data-hs="${k}"]`).click();
+        else {const sl=layout()==="side"?$("mapSec"):$("secSel"); sl.value=String(k); sl.dispatchEvent(new Event("change"));}},
+      expect:()=>secK===tourSec()||"the section was not chosen"},
+    {id:"time", watch:true, prep:()=>{ if(layout()==="up") openOpts(true); }, el:()=>layout()==="up"?q1(".when"):q1(".scrub"), title:"The time",
+      text:()=>layout()==="up"?"‹ and › move the clock by one step. The list and the counts follow the time.":"Slide the clock, or press Now. The plan and the counts show who is here at that time.",
+      hit:()=>layout()==="up"?$(V.s0<S-1?"tNext":"tPrev"):$("slot"),
+      drag:()=>{ if(layout()==="up") return null; tourT=freeSlot(TOUR_N); return [slotX(V.s0),slotX(tourT)]; },
+      what:()=>layout()==="up"?"›, one step later":`the clock, sliding it to ${hm(tourT)}`,
+      result:()=>`The clock reads ${hm(V.s0)}. The plan, the counts and the list now show that time.`,
+      act:()=>{ if(layout()==="up"){ const b=$(V.s0<S-1?"tNext":"tPrev"); tourT=V.s0+(b.id==="tNext"?1:-1); b.click();
+          if(!fits(live(),V.date,V.s0,DEFAULT_STAY,TOUR_N,null).length){tourT=freeSlot(TOUR_N); setTime(tourT);} } else slide(tourT); },
+      expect:()=>V.s0===tourT||"the clock did not move"},
+    {id:"list", prep:()=>{ document.body.classList.remove("showMap"); openOpts(false); setSection(null,false); },
+      el:()=>q1("#rows .row")||q1("#rows .empty")||$("rows"), title:"The bookings",
+      text:"The list groups the day: here now, coming, finished. Tap a booking to open it; its table turns red on the plan.",
+      expect:()=>(view==="list"&&secK===null)||"the list is not showing every section"},
+    {id:"new", el:()=>$("newBtn"), title:"New booking",
+      text:"New booking opens a form at the top of the list: the name, the guests with − and +, the arrival and how long they stay.",
+      what:"New booking", result:`The form is open at the top of the list. The tour filled in "${TOUR_SAMPLE}" and ${TOUR_N} guests.`,
+      act:()=>{$("newBtn").click(); const n=$("nName"); n.value=TOUR_SAMPLE; n.dispatchEvent(new Event("input",{bubbles:true})); q1('#focus [data-a="n+"]').click();},
+      after:()=>q1("#focus .row"),
+      expect:()=>(D&&D.name===TOUR_SAMPLE&&D.n===TOUR_N)||"the form did not open with the sample party"},
+    {id:"best", el:()=>q1("#focus .sugs")||q1("#focus .row"), title:"The best tables",
+      text:()=>"The tables that suit the party best are offered here. "+(layout()==="up"?"Tap one to take it.":"Tap one, or press the table button and tap a table on the plan."),
+      hit:()=>q1(layout()==="up"?'#focus [data-a="sug"]':'#focus [data-a="table"]'),
+      what:()=>layout()==="up"?"the first table offered":"the table button",
+      result:()=>layout()==="up"?`Table ${D.tables.join(" + ")} is taken for the party.`:"Every table that fits the party is now marked green on the plan.",
+      act:()=>q1(layout()==="up"?'#focus [data-a="sug"]':'#focus [data-a="table"]').click(),
+      after:()=>layout()==="up"?q1("#focus .row"):$("mapHead"),
+      expect:()=>layout()==="up"?((D&&D.tables.length>0)||"no table offered for the sample party"):((pick==="new"&&state().fit.length>0)||"no table is marked to choose from")},
+    {id:"pick", watch:true, only:["desk","side"], el:()=>$("mapHead"), title:"Tap a green table",
+      text:()=>"Tap a green table to take it"+(layout()==="side"?"; the plan opened on the section with the best one":"")+". Cancel leaves the table as it was.",
+      hit:()=>{const f=state().fit[0]; return f&&PLAN.byId[f]?PLAN.byId[f].g:null;},
+      what:()=>`table ${state().fit[0]}`, result:()=>`Table ${tourTable} is taken for the party. The green marks are gone.`,
+      act:()=>{tourTable=state().fit[0]; tap(tourTable);}, after:()=>q1("#focus .row"),
+      expect:()=>(!pick&&D&&D.tables.includes(tourTable))||"a tap on a green table did not take it"},
+    {id:"save", watch:true, el:()=>q1('#focus [data-a="save"]'), title:"Save booking",
+      text:"Save booking books it. The table turns dark on the plan for the whole stay, and the booking joins the list.",
+      what:"Save booking", result:()=>`Booked. Table ${tourTables.join(" + ")} is dark on the plan for the whole stay, and the booking is in the list.`,
+      act:()=>{tourTables=D.tables.slice(); q1('#focus [data-a="save"]').click();}, after:()=>rowOf(tourRid()),
+      expect:()=>{ if(!tourRid()) return "the sample was not saved"; const b=state().busy;
+        return tourTables.every(id=>b[id]&&b[id].name===TOUR_SAMPLE)||"its table is not taken on the plan"; }},
+    {id:"change", el:()=>{const r=rowOf(tourRid()); return r&&r.querySelector(".main .stp");}, title:"Change a booking",
+      text:"− and + change the guests at once. When the table gets too small, the page offers tables that fit. The table button moves the booking.",
+      hit:()=>{const r=rowOf(tourRid()); return r&&r.querySelector('.main [data-a="n+"]');},
+      what:"+", result:()=>{const p=live().get(tourRid()); return `The party is now ${p?pend[p.rid]||p.n:TOUR_N+1}. Had the table become too small, the page would offer bigger ones here.`;},
+      act:()=>rowOf(tourRid()).querySelector('.main [data-a="n+"]').click(),
+      expect:()=>{const p=live().get(tourRid()); return (!!p&&(p.n===TOUR_N+1||pend[p.rid]===TOUR_N+1))||"+ did not add a guest";}},
+    {id:"undo", el:()=>$("undoBtn"), title:"Undo",
+      text:"Undo takes back the last change, one at a time, as often as you like.",
+      what:"Undo", result:`The extra guest is taken back: the party is ${TOUR_N} again.`, after:()=>rowOf(tourRid())||$("undoBtn"),
+      act:()=>{tourLog=LOG.length; $("undoBtn").click();},
+      expect:()=>LOG.length===tourLog+1||"Undo did not take the change back"},
+    {id:"views", el:()=>layout()==="desk"?$("views"):$("viewSel"), title:"Other views",
+      text:"Floor puts the day beside the plan, Timeline draws it as bars per table, Board sorts it by section, Tables shows each table's chairs, Week the days ahead, History every change.",
+      hit:()=>layout()==="desk"?q1('#views [data-v="timeline"]'):null,
+      what:"Timeline", result:"Timeline draws the day as one row per table, with a bar for each booking.",
+      act:()=>{ if(layout()==="desk") q1('#views [data-v="timeline"]').click(); else {const v=$("viewSel"); v.value="timeline"; v.dispatchEvent(new Event("change"));} },
+      expect:()=>document.body.dataset.view==="timeline"||"Timeline did not open"},
+    {id:"options", watch:true, prep:()=>{ setView("list"); if(layout()!=="desk") openOpts(true); }, el:()=>$("show"), title:"Options and totals",
+      text:"Chairs, Extra chairs and Seat counts show or hide them on the plan. Totals opens the sums of chairs and guests per section and for the venue.",
+      hit:()=>q1('#show [data-show="chairs"]'), what:"Chairs", result:"The chairs are hidden on the plan. A second press shows them again.",
+      act:()=>q1('#show [data-show="chairs"]').click(),
+      expect:()=>document.body.classList.contains("hide-chairs")||"Chairs did not hide the chairs"},
+    {id:"end", prep:()=>{ tourRestore(); openOpts(false); }, el:()=>$("helpBtn"), title:"That is all",
+      text:"The sample booking is gone again: nothing the tour did was kept. This button plays the tour again.",
+      expect:()=>(!tourRid()&&LOG===tour.saved.log)||"the sample booking was not taken away"},
+  ];
+  const wait=ms=>new Promise(r=>tour&&tour.fast?nextFrame(r):setTimeout(r,ms));
+  const ss=t=>t*t*t*(t*(6*t-15)+10);                   // smootherstep: speed and acceleration zero at both ends
+  const txt=f=>typeof f==="function"?f():f;
+  const gone=my=>!tour||my!==tour.seq;                 // the person moved on (Next, Back, Skip) while this step was moving
+  const secName=k=>(SECS[k]||{name:"section"}).name;
+  const slotX=s_=>{const r=$("slot").getBoundingClientRect(), max=+$("slot").max||1;   // where the slider's knob sits at slot s
+    return [r.left+THUMB_PX+(r.width-2*THUMB_PX)*s_/max, r.top+r.height/2];};
+  const PAST={clicks:"clicked",drags:"dragged",chooses:"chose"};
+  const verb=st=>txt(st.verb)||(st.drag&&layout()!=="up"?"drags":(st.hit&&st.hit()||st.el()).tagName==="SELECT"?"chooses":"clicks");
+  let spotR=null, spotAnim=0, ghostP=null, ghostAnim=0;
+  function caption(st,k,n,done){
+    const c=$("tcap");
+    if(!done&&st.act){tour.verb=verb(st); tour.what=txt(st.what);}   // named before the click: afterwards the button may be gone
+    $("tourK").textContent=done?`Step ${k+1} of ${n}: ${PAST[tour.verb]} ${tour.what}`:`Step ${k+1} of ${n}`;
+    $("tourH").textContent=st.title; $("tourP").textContent=done?txt(st.result):txt(st.text);
+    $("tourHint").textContent=!done&&st.act?`Press Next and the pointer ${tour.verb} ${tour.what}.`:"";
+    $("tourBack").disabled=k===0; $("tourNext").textContent=k===n-1?"Done":"Next";
+    c.classList.remove("rise"); void c.offsetWidth; c.classList.add("rise");
+  }
+  /* the words go beside the light: below, above, right or left, whichever has room and covers least of what the step
+     changes (the plan, when it is on screen); with no room beside it, the screen edge away from its middle */
+  const overlap=(a,r)=>r?Math.max(0,Math.min(a[0]+a[2],r.right)-Math.max(a[0],r.left))*Math.max(0,Math.min(a[1]+a[3],r.bottom)-Math.max(a[1],r.top)):0;
+  function placeCap(b,avoid){
+    const c=$("tcap"), w=c.offsetWidth, h=c.offsetHeight, vw=innerWidth, vh=innerHeight, E=TOUR_EDGE, G=TOUR_GAP;
+    const cx=x=>Math.max(E,Math.min(vw-w-E,x)), cy=y=>Math.max(E,Math.min(vh-h-E,y));
+    const xs=[cx(b[0]),b[0]+b[2]+G,b[0]-G-w,E,vw-w-E], ys=[b[1]+b[3]+G,b[1]-G-h,cy(b[1]),E,vh-h-E];
+    const box=a=>({left:a[0],top:a[1],right:a[0]+a[2],bottom:a[1]+a[3]}), self=box(b), mid=[b[0]+b[2]/2,b[1]+b[3]/2];
+    /* every place on screen near the light: covering the element costs most, covering the plan next, distance least */
+    const cost=([x,y])=>1e6*overlap([x,y,w,h],self)+1e3*overlap([x,y,w,h],avoid)+Math.hypot(x+w/2-mid[0],y+h/2-mid[1]);
+    const o=xs.flatMap(x=>ys.map(y=>[x,y])).filter(([x,y])=>x>=E-.5&&y>=E-.5&&x+w<=vw-E+.5&&y+h<=vh-E+.5)
+      .reduce((m,o)=>!m||cost(o)<cost(m)?o:m,null)||[cx(b[0]),b[1]+b[3]/2<vh/2?vh-h-E:E];
+    c.style.transform=`translate(${Math.round(o[0])}px,${Math.round(o[1])}px)`;
+  }
+  const planBox=()=>{const r=$("plan").getBoundingClientRect(); return r.width&&r.height&&$("plan").checkVisibility()?r:null;};
+  function spotTo(el,st,also){   // the light glides to the element (and what the pointer will click, if that lies outside it)
+    const a_=el.getBoundingClientRect(), b_=also&&!el.contains(also)?also.getBoundingClientRect():a_;
+    const r={left:Math.min(a_.left,b_.left),top:Math.min(a_.top,b_.top),right:Math.max(a_.right,b_.right),bottom:Math.max(a_.bottom,b_.bottom)}, vw=innerWidth, vh=innerHeight, x0=Math.max(2,r.left-TOUR_PAD), y0=Math.max(2,r.top-TOUR_PAD);
+    const to=[x0,y0,Math.min(vw-2,r.right+TOUR_PAD)-x0,Math.min(vh-2,r.bottom+TOUR_PAD)-y0], spot=$("spot"), from=spotR||to;
+    const put=b=>{spot.style.transform=`translate(${b[0]}px,${b[1]}px)`; spot.style.width=b[2]+"px"; spot.style.height=b[3]+"px";};
+    placeCap(to,st&&st.watch?planBox():null); cancelAnimationFrame(spotAnim);
+    return new Promise(done=>{
+      if(!MOTION||tour.fast||!spotR){spotR=to; put(to); done(); return;}
+      const t0=performance.now();
+      const step=now=>{const u=Math.min(1,(now-t0)/ZOOM_MS), e=ss(u); spotR=from.map((a,j)=>a+(to[j]-a)*e); put(spotR);
+        if(u<1) spotAnim=requestAnimationFrame(step); else done();};
+      spotAnim=requestAnimationFrame(step); });
+  }
+  /* the ghost pointer glides on a gently bowed path (a straight line looks mechanical), slow at both ends */
+  function glide(p,ms,onStep){
+    const g=$("ghost"), put=q=>{ghostP=q; g.style.transform=`translate(${q[0]}px,${q[1]}px)`;};
+    const from=ghostP||[innerWidth*.62,innerHeight*.92]; cancelAnimationFrame(ghostAnim);
+    return new Promise(done=>{
+      if(!MOTION||tour.fast||!ghostP){put(p); onStep&&onStep(1); done(); return;}
+      const dx=p[0]-from[0], dy=p[1]-from[1], L=Math.hypot(dx,dy)||1, nx=-dy/L, ny=dx/L, bow=GHOST_BULGE*L, t0=performance.now();
+      const step=now=>{const u=Math.min(1,(now-t0)/ms), e=ss(u), k=bow*4*e*(1-e);
+        put([from[0]+dx*e+nx*k, from[1]+dy*e+ny*k]); onStep&&onStep(e); if(u<1) ghostAnim=requestAnimationFrame(step); else done();};
+      ghostAnim=requestAnimationFrame(step); });
+  }
+  function ghostTo(p,onStep){   // shows the pointer (an arrow on a desk, a touch dot on a phone) and glides it to p
+    const g=$("ghost"), first=!ghostP||!g.classList.contains("on");
+    g.classList.toggle("touch",layout()!=="desk"||matchMedia("(pointer: coarse)").matches); g.style.transition="";
+    g.classList.add("on");
+    if(first&&!ghostP){ const q=[innerWidth*.62,innerHeight*.92]; g.style.transform=`translate(${q[0]}px,${q[1]}px)`; ghostP=q; }
+    return glide(p,GHOST_MS,onStep);
+  }
+  function press(){             // the pointer dips to 0.8 and back, with one ring spreading from its tip
+    const g=$("ghost"); if(tour.fast||!MOTION) return Promise.resolve();
+    g.classList.remove("press"); void g.offsetWidth; g.classList.add("press"); return wait(PRESS_MS);
+  }
+  function ghostAway(){         // after a click the pointer drifts down-left and fades, so the result is not hidden under it
+    const g=$("ghost"); if(!ghostP) return;
+    if(tour.fast||!MOTION){g.classList.remove("on"); return;}
+    g.style.transition=`opacity ${AWAY_MS}ms var(--ease)`; g.classList.remove("on");
+    glide([ghostP[0]+AWAY_PX[0],ghostP[1]+AWAY_PX[1]],AWAY_MS);
+  }
+  function markOn(el,cls){      // a dashed red frame on what the pointer is about to click; solid and lit once it has
+    const m=$("tmark"); if(!el){m.className=""; return;}
+    const r=el.getBoundingClientRect(), P=4;
+    m.style.transform=`translate(${r.left-P}px,${r.top-P}px)`; m.style.width=r.width+2*P+"px"; m.style.height=r.height+2*P+"px"; m.className=cls;
+  }
+  function aimOf(st,el){        // where the pointer goes: the middle of what the step clicks; for a slider, its knob then the new place
+    if(st.act){ const hit=(st.hit&&st.hit())||el, d=st.drag&&st.drag();
+      if(d) return {el:hit,pts:d};
+      const r=hit.getBoundingClientRect(); return {el:hit,pts:[[r.left+r.width/2,r.top+r.height/2]]}; }
+    const r=el.getBoundingClientRect();   // nothing to click: the pointer rests at the element's lower right corner, pointing at it
+    return {el:null,pts:[[r.right-Math.min(16,r.width/4),r.bottom-Math.min(12,r.height/4)]]};
+  }
+  const into=el=>el.scrollIntoView({block:"center",inline:"nearest",behavior:"auto"});
+  /* the page as it stands, so Back can return to a step exactly as it was before that step */
+  const snap=()=>({log:LOG.slice(),V:{...V},sel,D:D&&JSON.parse(JSON.stringify(D)),pick,view,secK,sort,q,show:{...show},pend:{...pend},
+    map:document.body.classList.contains("showMap"),key:document.body.classList.contains("keyOn"),
+    opts:$("optw").classList.contains("open"),tot:$("totals").classList.contains("open"),y:scrollY});
+  function restoreSnap(s_,exact){
+    LOG=exact?s_.log:s_.log.slice(); Object.assign(V,s_.V); sel=s_.sel; D=s_.D&&(exact?s_.D:JSON.parse(JSON.stringify(s_.D)));
+    pick=s_.pick; view=s_.view; secK=s_.secK; sort=s_.sort; q=s_.q; $("q").value=q;
+    Object.keys(pend).forEach(k=>delete pend[k]); Object.assign(pend,s_.pend); Object.assign(show,s_.show); applyShow();
+    document.body.classList.toggle("showMap",s_.map); document.body.classList.toggle("keyOn",s_.key); openOpts(s_.opts);
+    $("totals").classList.toggle("open",s_.tot); $("totBtn").setAttribute("aria-expanded",s_.tot); render();
+  }
+  /* one step, first half: what it needs opens, the light and the words move there, then the pointer glides to what the
+     step will click and waits for Next. A step with nothing to click ends here. */
+  async function tourGo(k){
+    if(!tour) return "no tour running";
+    const steps=tour.steps; k=Math.max(0,Math.min(steps.length-1,k));
+    const st=steps[k], my=++tour.seq; tour.k=k; tour.ok=null; tour.el=null; tour.aim=null; tour.phase="busy";
+    tour.snaps[k]=snap(); markOn(null);
+    document.body.classList.toggle("tourside",!!st.watch);   // a phone held sideways: the full-screen plan leaves a band for the words
+    try{
+      if(st.prep){st.prep(); await wait(ZOOM_MS);}
+      if(gone(my)) return "moved on";
+      const el=st.el(); if(!el) throw new Error(`nothing to point at for "${st.id}"`);
+      into(el); await wait(0);
+      const aim=aimOf(st,el); caption(st,k,steps.length,false);
+      await spotTo(el,st,aim.el); if(gone(my)) return "moved on";
+      tour.el=el; await ghostTo(aim.pts[0]); if(gone(my)) return "moved on";
+      if(st.act){ markOn(aim.el,"aim"); tour.aim={x:aim.pts[0][0],y:aim.pts[0][1],el:aim.el,pts:aim.pts}; }
+      tour.onSpot&&tour.onSpot(el,st.id,"before",st.watch&&planBox(),tour.aim);
+      if(st.act){ tour.phase="aim"; tour.ok=true; return true; }
+      tour.ok=st.expect();
+    }catch(e){ if(!tour) return "ended"; tour.ok=e.message; }
+    tour.phase="done"; return tour.ok;
+  }
+  /* second half, on Next: the pointer presses (or drags the slider), the real page acts, the pointer drifts away, and the
+     light and the words move to what changed */
+  async function tourClick(){
+    const k=tour.k, st=tour.steps[k], my=tour.seq, aim=tour.aim, g=$("ghost"); tour.phase="busy";
+    try{
+      markOn(aim.el,"hit");
+      if(aim.pts[1]){ const s0=V.s0, s1=tourT; g.classList.add("down");
+        await glide(aim.pts[1],GHOST_MS,e=>slide(Math.round(s0+(s1-s0)*e))); g.classList.remove("down"); if(gone(my)) return "moved on";
+        markOn(aim.el,"hit"); st.act(); }
+      else { await press(); if(gone(my)) return "moved on"; st.act(); }
+      await wait(HOLD_MS); if(gone(my)) return "moved on";
+      ghostAway(); markOn(null); await wait(ZOOM_MS); if(gone(my)) return "moved on";
+      const el=(st.after&&st.after())||st.el()||tour.el;
+      if(el&&el.isConnected){ into(el); await wait(0); tour.el=el; caption(st,k,tour.steps.length,true); await spotTo(el,st);
+        if(gone(my)) return "moved on"; tour.onSpot&&tour.onSpot(el,st.id,"after",st.watch&&planBox(),null); }
+      tour.ok=st.expect();
+    }catch(e){ if(!tour) return "ended"; tour.ok=e.message; }
+    tour.phase="done"; return tour.ok;
+  }
+  function tourNext(){          // Next: the pointer clicks when it is waiting on something, else the next step; Done at the end
+    if(!tour) return Promise.resolve("no tour running");
+    if(tour.phase==="busy") return Promise.resolve("busy");
+    if(tour.phase==="aim") return tourClick();
+    if(tour.k>=tour.steps.length-1){ tourEnd(); return Promise.resolve(true); }
+    return tourGo(tour.k+1);
+  }
+  function tourBack(){          // Back: the page returns to how it was before the previous step, and that step plays again
+    if(!tour||tour.phase==="busy"||tour.k<=0) return Promise.resolve(tour?tour.ok:"no tour running");
+    const k=tour.k-1; restoreSnap(tour.snaps[k]); return tourGo(k);
+  }
+  function tourStart(o={}){
+    if(tour) tourEnd();
+    Store.set("tour.seen",true); $("helpBtn").classList.remove("new");
+    const saved=snap(); saved.log=LOG;
+    tour={k:-1,seq:0,phase:"busy",snaps:[],fast:!!o.fast,onSpot:o.onSpot||null,realSet:Store.set,steps:STEPS.filter(st=>!st.only||st.only.includes(layout())),saved};
+    LOG=LOG.slice(); Store.set=()=>{};                         // from here until the end nothing reaches storage
+    V.asOf=null; sel=null; D=null; pick=null; view="list"; q=""; $("q").value="";
+    document.documentElement.classList.toggle("nomotion",tour.fast);
+    spotR=null; ghostP=null; $("ghost").classList.remove("on"); $("tour").classList.add("on"); $("tour").setAttribute("aria-hidden","false"); render();
+    return tourGo(0);
+  }
+  function tourRestore(){ if(!tour||tour.restored) return; tour.restored=true; restoreSnap(tour.saved,true); }
+  function tourEnd(){ if(!tour) return; document.body.classList.remove("tourside"); tourRestore(); Store.set=tour.realSet; const y=tour.saved.y; tour.seq++; tour=null;
+    $("ghost").classList.remove("on","press","down"); markOn(null); cancelAnimationFrame(ghostAnim); ghostP=null;
+    $("tour").classList.remove("on"); $("tour").setAttribute("aria-hidden","true"); document.documentElement.classList.remove("nomotion"); scrollTo({top:y}); }
+  $("helpBtn").onclick=()=>tourStart();
+  if(!Store.get("tour.seen",false)) $("helpBtn").classList.add("new");   // the first visit: the button is marked, nothing opens by itself
+  $("tourNext").onclick=()=>tourNext();
+  $("tourBack").onclick=()=>tourBack();
+  $("tourSkip").onclick=()=>tourEnd();
+  addEventListener("keydown",e=>{ if(!tour) return;
+    if(e.key==="Escape"){e.stopImmediatePropagation();e.preventDefault();tourEnd();}
+    else if(e.key==="ArrowRight"){e.preventDefault();tourNext();}
+    else if(e.key==="ArrowLeft"){e.preventDefault();tourBack();} },true);
+  addEventListener("resize",()=>{ if(!tour||!tour.el||!tour.el.isConnected) return; const st=tour.steps[tour.k];
+    spotR=null; spotTo(tour.el,st,tour.phase==="aim"&&tour.aim?tour.aim.el:null);
+    if(tour.phase==="aim"){ const a=aimOf(st,tour.el); ghostP=a.pts[0]; $("ghost").style.transform=`translate(${ghostP[0]}px,${ghostP[1]}px)`; markOn(a.el,"aim"); tour.aim={x:a.pts[0][0],y:a.pts[0][1],el:a.el,pts:a.pts}; } });
+  window.TOUR={start:tourStart, go:tourGo, next:tourNext, back:tourBack, end:tourEnd, layout,
+    get steps(){return (tour?tour.steps:STEPS.filter(st=>!st.only||st.only.includes(layout()))).map(st=>st.id);},
+    get at(){return tour?{k:tour.k,id:tour.steps[tour.k]&&tour.steps[tour.k].id,ok:tour.ok,el:tour.el,phase:tour.phase,aim:tour.aim}:null;}};
   window.RES={state,openTable,tap,setSection,setTime,live,engine:Engine,model:EM};
   return {render, esc(){ if(pick){pick=null;render();} else if(D){D=null;sel=null;render();} else deselect(); }};
 })();

@@ -26,7 +26,6 @@ mkdirSync(DIST, { recursive: true });
 for (const [name, html] of Object.entries(buildPages(venue))) writeFileSync(join(DIST, name), html);
 const PAGE = "file://" + join(DIST, "reservations.html");
 const APP_PAGE = "file://" + join(DIST, "app.html");
-const APP_READY_MS = 8000;             // longest wait for both frames of app.html to load
 const APP_SLOT_STEP = 2;               // app.html is checked at every second slot
 
 const results = [];
@@ -257,51 +256,53 @@ const SESSION = await (async () => { const { ctx, page } = await open(WIDTHS[3])
   record("res-safety", `a guest name with HTML stays text; two pages on one browser see each other's bookings and cannot double-book or lose one; a stored log that breaks the law is kept and named in a warning; ${"after midnight the evening keeps its date while open"}`, f);
 }
 
-/* ---- 4. app.html: the plan shows the bookings running at the chosen time, the header counts the guests
-   present per section, at the bar and in total, and a table on the plan opens its reservation ---- */
+/* ---- 4. app.html: one page, the bookings with the plan built in. The plan shows the bookings running at the chosen
+   time, the strip over it counts the guests present per section and in total, a table on the plan opens its booking,
+   and a section box chooses the section for the plan and the list together ---- */
 {
   const f = []; let slots = 0;
   for (const wh of WIDTHS) {
     const { ctx, page, errs } = await open(wh, APP_PAGE), at = `@${wh[0]}`;
-    await page.waitForFunction(() => window.APP, null, { timeout: APP_READY_MS });
-    const S = await page.evaluate(() => APP.res.RES.model.S);
+    if (await page.evaluate(() => document.querySelectorAll("iframe").length)) f.push({ key: `app ${at} frames`, msg: `app ${at}: the page is made of frames, not one page` });
+    const S = await page.evaluate(() => RES.model.S);
     for (let s = 0; s < S; s += APP_SLOT_STEP) {
-      const r = await page.evaluate(s => { APP.res.RES.setTime(s); const st = APP.state(), R = APP.res.RES, L = R.live();
-        const pr = R.engine.present(R.model, L, st.date, s);
-        const shown = [...document.querySelectorAll("#now .sec")].map(b => [b.dataset.sec, +b.querySelector("b").textContent]);
-        const busyDrawn = [...APP.floor.document.querySelectorAll("#plan .t.busy")].map(g => g.dataset.id).sort();
-        const want = [...L.values()].filter(p => p.date === st.date && s >= p.start && s < p.start + p.len).flatMap(p => p.tables)
-          .filter(id => APP.floor.FLOOR.drawn.some(x => x.id === id)).sort();
-        const used = [...APP.floor.document.querySelectorAll("#plan .chair.used")].length;
-        const usedWant = want.reduce((a, id) => a + Math.min(pr.perTable[R.model.index[id]], APP.floor.FLOOR.drawn.find(x => x.id === id).chairs.length), 0);
-        return { shown, per: pr.perSection.map(x => [x.id, x.guests]), total: pr.total, busyDrawn, want, used, usedWant };
+      const r = await page.evaluate(s => { RES.setTime(s); const st = RES.state(), L = RES.live();
+        const pr = RES.engine.present(RES.model, L, st.date, s);
+        const shown = [...document.querySelectorAll("#here [data-hs]")].map(b => [b.dataset.hs, +b.querySelector("b").textContent]);
+        const drawn = new Set([...document.querySelectorAll("#plan .t")].map(g => g.dataset.id));
+        const busyDrawn = [...document.querySelectorAll("#plan .t.busy")].map(g => g.dataset.id).sort();
+        const want = [...L.values()].filter(p => p.date === st.date && s >= p.start && s < p.start + p.len).flatMap(p => p.tables).filter(id => drawn.has(id)).sort();
+        const used = document.querySelectorAll("#plan .chair.used").length;
+        const usedWant = want.reduce((a, id) => a + Math.min(pr.perTable[RES.model.index[id]], document.querySelectorAll(`#plan .t[data-id="${id}"] .chair`).length), 0);
+        return { shown, per: pr.perSection.map(x => x.guests), total: pr.total, busyDrawn, want, used, usedWant };
       }, s);
       slots++;
-      const byId = Object.fromEntries(r.shown);
-      r.per.forEach(([id, g]) => { if (byId[id] !== g) f.push({ key: `app ${at} ${s} ${id}`, msg: `app ${at} slot ${s}: ${id} shows ${byId[id]}, engine ${g}` }); });
-      if (byId["*"] !== r.total) f.push({ key: `app ${at} ${s} total`, msg: `app ${at} slot ${s}: total shows ${byId["*"]}, engine ${r.total}` });
-      if (r.per.reduce((a, x) => a + x[1], 0) !== r.total) f.push({ key: `app ${at} ${s} sum`, msg: `app ${at} slot ${s}: sections do not add up to the total` });
+      const byK = Object.fromEntries(r.shown);
+      r.per.forEach((g, k) => { if (byK[k] !== g) f.push({ key: `app ${at} ${s} ${k}`, msg: `app ${at} slot ${s}: section ${k} shows ${byK[k]}, engine ${g}` }); });
+      if (byK[""] !== r.total) f.push({ key: `app ${at} ${s} total`, msg: `app ${at} slot ${s}: All shows ${byK[""]}, engine ${r.total}` });
+      if (r.per.reduce((a, x) => a + x, 0) !== r.total) f.push({ key: `app ${at} ${s} sum`, msg: `app ${at} slot ${s}: sections do not add up to the total` });
       if (r.busyDrawn.join() !== r.want.join()) f.push({ key: `app ${at} ${s} busy`, msg: `app ${at} slot ${s}: plan marks ${r.busyDrawn} busy, bookings run at ${r.want}` });
       if (r.used !== r.usedWant) f.push({ key: `app ${at} ${s} chairs`, msg: `app ${at} slot ${s}: ${r.used} chairs marked used, ${r.usedWant} expected` });
     }
-    /* a busy table on the plan opens its reservation; a section box filters both panes */
-    const click = await page.evaluate(S => { APP.res.RES.setSection(null);   // a phone held sideways opens on a section; start from the whole floor
-      const busyAt = s => { APP.res.RES.setTime(s); return Object.keys(APP.state().busy).find(id => APP.floor.FLOOR.drawn.some(x => x.id === id)); };
+    /* a busy table on the plan opens its booking; a section box chooses the section; All clears it */
+    const click = await page.evaluate(S => { RES.setSection(null, false);
+      const drawn = new Set([...document.querySelectorAll("#plan .t")].map(g => g.dataset.id));
+      const busyAt = s => { RES.setTime(s); return Object.keys(RES.state().busy).find(id => drawn.has(id)); };
       let id = null; for (let s = 0; s < S && !id; s++) id = busyAt(s);
       if (!id) return "no booking on a drawn table at any time of the day";
-      APP.floor.document.querySelector(`#plan .t[data-id="${id}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true }));
-      if (!APP.state().selected.includes(id)) return `clicking ${id} on the plan did not open its reservation`;
-      const sec = APP.state().perSection.find(x => x.id === APP.floor.FLOOR.drawn.find(x => x.id === id).section.id).id;
-      document.querySelector(`#now [data-sec="${sec}"]`).click();
-      if (APP.state().section !== sec) return `section box ${sec} did not filter the list`;
-      if (APP.floor.document.querySelector(`#nav [data-s="${sec}"]`).getAttribute("aria-pressed") !== "true") return `section box ${sec} did not move the plan`;
-      document.querySelector('#now [data-sec="*"]').click(); return APP.state().section === null ? "" : "In total did not clear the section"; }, S);
+      document.querySelector(`#plan .t[data-id="${id}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      if (!RES.state().selected.includes(id)) return `clicking ${id} on the plan did not open its booking`;
+      const k = RES.model.sectionOf[RES.model.index[id]], sec = RES.state().perSection[k].id;
+      document.querySelector(`#here [data-hs="${k}"]`).click();
+      if (RES.state().section !== sec) return `section box ${sec} did not choose the section`;
+      if (document.querySelector(`#here [data-hs="${k}"]`).getAttribute("aria-pressed") !== "true") return `section box ${sec} is not marked chosen`;
+      document.querySelector('#here [data-hs=""]').click(); return RES.state().section === null ? "" : "All did not clear the section"; }, S);
     if (click) f.push({ key: `app ${at} click`, msg: `app ${at}: ${click}` });
     const o = await overflow(page); if (o) f.push({ key: `app ${at} overflow`, msg: `app ${at}: page ${o} px wide` });
     errs.forEach(e => f.push({ key: `app ${at} error`, msg: `app ${at}: ${e}` }));
     await ctx.close();
   }
-  record("app-join", `app.html at ${WIDTHS.length} widths, ${slots} times: plan marks exactly the running bookings and their chairs, header per section, bar and total equal sums over O, plan and list follow each other`, f);
+  record("app-join", `app.html at ${WIDTHS.length} widths, ${slots} times: one page, no frames; plan marks exactly the running bookings and their chairs; the boxes per section and All equal sums over O; a table opens its booking and a box chooses the section`, f);
 }
 
 await browser.close();
