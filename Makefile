@@ -8,10 +8,13 @@ check: test
 	node checks/docs.mjs
 	node checks/run.mjs
 	node checks/reservations.mjs
+	node checks/tutorial.mjs
 	node checks/run.mjs docs/example/venue.json
 	node checks/reservations.mjs docs/example/venue.json
+	node checks/tutorial.mjs docs/example/venue.json
 	node checks/run.mjs test/fixtures/minimal/venue.json
 	node checks/reservations.mjs test/fixtures/minimal/venue.json
+	node checks/tutorial.mjs test/fixtures/minimal/venue.json
 # Unit tests of the reservation engine (node --test).
 test:
 	node --test "test/*.test.mjs"

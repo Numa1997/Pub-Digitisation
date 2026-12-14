@@ -91,8 +91,8 @@ For a reader who likes symbols, the picture above is a small piece of linear alg
 
 ```
 venues/pub/venue.json ──► tools/build.mjs ──► dist/floor.html         (the map alone)
-   (all the data)            (the build)      dist/reservations.html  (the reservation app alone)
-                                              dist/app.html           (both on one screen)
+   (all the data)            (the build)      dist/reservations.html  (the bookings, with the plan built in)
+                                              dist/app.html           (the same page, titled with the venue's name)
 ```
 
 - **The venue file** `venues/pub/venue.json` holds everything about one venue: the drawing (walls, rooms,
@@ -101,8 +101,9 @@ venues/pub/venue.json ──► tools/build.mjs ──► dist/floor.html       
 - **Two engines** do the thinking and know nothing about any one venue:
   `src/engine/engine.mjs` (the reservation engine: the sheet O, the law, suggestions, guests present) and
   `src/floor/engine.mjs` (the floor engine: where each chair and bench is drawn).
-- **Three pages** draw what the engines return: `src/floor/floor.html`, `src/reservations/` (`core.js` and
-  `app.html`) and `src/app/shell.html`, which holds the other two side by side.
+- **Two pages** draw what the engines return: `src/floor/floor.html` (the plan alone, for a wall screen) and
+  `src/reservations/` (`core.js` and `app.html`: the bookings with their own plan). `reservations.html` and
+  `app.html` are built from the same page and differ only in their title; nothing is glued side by side.
 - **The build** `tools/build.mjs` pours the venue file, the engines, the pages and the two typefaces into each
   page, so that each page is one file that opens without a network.
 - **The checks** in `checks/` build the pages, open them in a browser at four screen widths, and test the law
@@ -127,9 +128,36 @@ The pages are not one layout squeezed smaller. Each kind of screen gets its own 
   limited by the width of the screen and a deep one by its height; one row on top costs little of either, so
   every table number stays at least 17 px.
 
-`app.html` follows the same rule: plan and bookings side by side when there is room (wider than 1000 px), the
-bookings alone with a "Floor plan" button below that; upright, that button asks to turn the phone first.
-The wheel anywhere on `app.html` moves the bookings, the part that runs long.
+Nothing lies on top of the plan: the floor page's table card is a strip under the section buttons and its
+totals open in the page above the plan (on a phone held sideways they are their own view, opened and closed by
+Totals). Choosing a table for a booking on a phone held sideways opens the full-screen plan on the section of the
+best table, with "Tap a highlighted table for …" and Cancel in the top row; "Key" there shows what the colours mean.
+
+### How to use: the tour
+
+"How to use" (a "?" on a phone) plays a tour of the bookings page over the real page, one element at a time: the
+page dims except that element, which a red edge marks, and a short text sits beside it, never on it. The light
+glides between elements on the same smootherstep as the camera (0.75 s) and the words rise in. Then a ghost
+pointer (an arrow on a desk, a soft touch dot on a phone) glides to what the step will click, on a slightly bowed
+path, slow at both ends, and a dashed red frame marks it; the words end with what Next will do. Press Next and the
+pointer clicks: it dips to 0.8 of its size and back while one ring spreads from its tip, the frame turns solid
+and lit, the real page acts, the pointer drifts down and to the left and fades so the result is not under it, and
+the light and the words move to what changed ("Step 9 of 14: clicked Save booking"). The next Next goes to the
+next step. On the time step the pointer drags the slider, and the clock runs along with it. In order it chooses a
+section, moves the clock, opens New booking for a sample party, opens the table choice, takes a table, saves, adds
+a guest, undoes, opens Timeline and hides the chairs. Back returns the page to how it was before the previous
+step and plays that step again. While the tour runs
+nothing is written to storage, and at the end the page is put back as it was, so the sample booking is gone. Skip,
+Esc, and the arrow keys work on every step. On the first visit the page asks once, in a small panel in the lower left
+corner that dims nothing and blocks nothing: "Show me how" starts the tour, "Skip, go to the page" (or Esc, or a
+press anywhere else on the page, which still does what it does) closes it. The answer is kept in the browser for
+this venue, so it is not asked again; adding `?tour=reset` to the address forgets it, to see the question again, and `?tour=off` opens the page
+without the question (for a wall screen); How to use plays the tour at any time, and until it has been seen
+the button carries a small dot. With reduced motion the light jumps and nothing rises in.
+
+The steps are data, so the same steps are a test: `checks/tutorial.mjs` plays them at every check size and fails
+when an element the tour points at is missing, hidden, off screen or covered, when its words cover a table of the
+plan, or when what a step does does not follow.
 
 ---
 
@@ -325,7 +353,7 @@ turned; a section tapped in the counts is the one the plan opens on once the pho
   Turning the phone reframes the current view.
 - **`startFrame`**: the view the page opens on: the whole floor, or on a phone held sideways the first section of
   the venue file with tables on the plan, because there the whole floor would make the table numbers too small to
-  read (about 5 px for the pub). The joined page opens its list on the same section. On a phone held sideways the
+  read (about 5 px for the pub). On a phone held sideways the
   page also puts its controls in one row and leaves out its title, so the plan keeps the height.
 - **`TOTALS`**: the seat totals per section and for the venue, from the floor engine; every number on the page
   comes from here.
@@ -338,8 +366,11 @@ turned; a section tapped in the counts is the one the plan opens on once the pho
   header line.
 - **`setOption`**: turns one of the three options on or off.
 - **`setTotals`**: opens or closes the totals table.
-- **`pick`**: selects a table and opens its card: shape, section, chairs, extra chairs, bench seats, flags.
-- **`FLOOR`**: what the page drew and counted, handed to the joined page and to the checks.
+- **`pick`**: selects a table and opens its card, a strip under the section buttons (never over the plan): shape,
+  section, chairs, extra chairs, bench seats, flags. On a desk the strip grows the buttons' sticky row; if the
+  picked table would end up under it, the page moves by what it grew.
+- **`CARD_CLEAR`**: the room, in pixels, kept between the card strip and a picked table under it.
+- **`FLOOR`**: what the page drew and counted, handed to the checks.
 
 ### `src/reservations/core.js`
 
@@ -471,22 +502,80 @@ Week, History), the map, the totals panel and the controls. All numbers come fro
   the smootherstep curve and **`step`** draws one frame of the move.
 - **`renderMap`**: the map at the chosen time, one column of O: taken, chosen, fitting, dimmed and soon-busy
   tables are marked by class.
-- **`render`**: redraws header, view and map, and tells a joined page what changed.
-- **`state`**: what the page shows now, for `app.html`: date, time, section, guests present per section and in
-  total, which tables are taken and by whom.
-- **`emit`**: sends `state` to the page that holds this one, after every change.
+- **`render`**: redraws header, view and map, and announces what changed.
+- **`renderHere`**: the strip over the plan: "Guests here at 19:30", then All and one box per section with its
+  guests at that time (sums over the guest matrix, as in Totals). A box chooses the section; the camera flies there.
+- **`pickOnMap`**: choosing a table on a phone: the plan fills the screen on the section of the best table.
+- **`flashClock`**: when the clock moves by itself (a booking or a new one opened at its own time), the clock
+  glows once, so the jump is seen.
+- **`state`**: what the page shows now: date, time, section, guests present per section and in total, which
+  tables are taken and by whom, whether a table is being chosen and which fit. The checks read it.
+- **`emit`**: sends `state` as an event after every change.
 - **`openTable`**: opens the booking running at a table now.
-- **`tap`**: a table tapped on the joined page's plan, treated as a tap on this page's own map: opens the booking
-  there, starts one at a free table, or takes the table being chosen.
-- **`embedded`**: true when the page sits inside `app.html`, which draws the plan in its own pane; the page then
-  shows no map and asks `app.html` to show its plan when a table is to be chosen.
+- **`tap`**: what a tap on a table of the plan does, for the tour and the checks: opens the booking there, starts
+  one at a free table, or takes the table being chosen.
+- **`layout`**: which of the three layouts is on: desk, phone upright or phone sideways.
+- **`q1`**: finds the first element that matches a selector.
+- **`openOpts`**, **`mapOpen`**: open or close the options fold and the full-screen plan, for the tour.
+- **`TOUR_SAMPLE`**, **`TOUR_N`**, **`TOUR_PAD`**, **`TOUR_GAP`**, **`TOUR_EDGE`**: the tour's invented party
+  (3 guests), the light's margin round an element, and the gap to the words and to the screen edge.
+- **`GHOST_MS`**, **`GHOST_BULGE`**, **`PRESS_MS`**, **`HOLD_MS`**, **`AWAY_PX`**, **`AWAY_MS`**, **`THUMB_PX`**:
+  the pointer's glide (1.1 s) and how far its path bows aside (9 % of the way), the press (0.45 s), the pause on
+  what it clicked (0.55 s), its drift away after a click (150 px left, 120 px down, over 1.2 s), and half the width
+  of the slider's knob, to aim at it.
+- **`STEPS`**: the tour's steps, as data: what each points at, its words, what it opens first, what the pointer
+  clicks (hit) and how to name it (what), what the click does (act), the words after it (result), and what must
+  follow (expect).
+- **`tourSec`**: the section the tour chooses: the first with a bookable table on the plan.
+- **`tourRid`**: the sample booking, once saved.
+- **`rowOf`**: the row of a booking in the list.
+- **`freeSlot`**: the first time from the clock on where the sample party finds a table.
+- **`slide`**: moves the time slider as a hand would.
+- **`wait`**: waits a while; in the checks' fast mode only until the next frame is drawn.
+- **`ss`**: smootherstep, s = 6u⁵ − 15u⁴ + 10u³: speed and acceleration are zero at both ends of every glide.
+- **`txt`**: reads words that may depend on the layout.
+- **`gone`**: true when the person moved on (Next, Back, Skip) while a step was still moving, so it stops.
+- **`secName`**: a section's name, for the words.
+- **`slotX`**: where on screen the slider's knob sits at a given time.
+- **`PAST`**, **`verb`**: whether the pointer clicks, drags or chooses (a list), and the same in the past tense.
+- **`caption`**: writes a step's words, before the click or after it, and makes them rise in.
+- **`overlap`**: the area two boxes share.
+- **`placeCap`**: places the words: among the places on screen near the element, the one that covers the
+  element least, then the plan least, then lies nearest. Inside it, **`cx`** and **`cy`** keep the words on
+  screen, **`box`** turns a frame into edges and **`cost`** scores a place.
+- **`planBox`**: where the plan is on screen, when it is shown.
+- **`spotTo`**: glides the light to an element, and to what the pointer will click when that lies outside it, on
+  smootherstep. Inside it, **`put`** sets the light's frame and **`step`** draws one frame of the glide.
+- **`glide`**: moves the pointer to a point on a path bowed aside by `GHOST_BULGE` of its length, the bow largest
+  halfway (4e(1 − e), e the eased time). Inside it, **`put`** places the pointer and **`step`** draws one frame.
+- **`ghostTo`**: shows the pointer (an arrow, or a touch dot on a phone) and glides it to a point.
+- **`press`**: the pointer's click: the dip and the ring.
+- **`ghostAway`**: after a click, the pointer drifts down-left and fades.
+- **`markOn`**: the red frame on what the pointer is about to click (dashed) or has clicked (solid, lit).
+- **`aimOf`**: where the pointer goes: the middle of what the step clicks; for the slider, its knob and then the new
+  time; with nothing to click, the element's lower right corner.
+- **`into`**: scrolls an element to the middle of the screen.
+- **`snap`**, **`restoreSnap`**: a copy of the book and the page's settings, and putting one back, for Back and for
+  the end of the tour.
+- **`tourGo`**: the first half of a step: what it needs opens, the light and the words move there, and the pointer
+  glides to what the step will click and waits. A step with nothing to click checks its result here.
+- **`tourClick`**: the second half, on Next: the pointer presses (or drags the slider), the page acts, the pointer
+  drifts away, the light and the words move to what changed, and the step's expected result is checked.
+- **`tourNext`**: what Next and the right arrow key do: click, or go to the next step, or end on Done.
+- **`tourBack`**: what Back and the left arrow key do: the page returns to before the previous step, which plays again.
+- **`tourStart`**: starts the tour: remembers the page, stops all writing to storage, opens the list.
+- **`tourRestore`**: puts back the book and the page as they were before the tour.
+- **`welcome`**: shows or hides the first visit's panel, the tour or straight to the page.
+- **`welcomeAnswer`**: keeps the answer, so the panel is not shown again, closes it, and starts the tour if asked.
+- **`TOUR.hurry`**: for the checks: plays the rest of a running tour without motion.
+- **`tourEnd`**: ends the tour (Done, Skip or Esc), puts everything back and lets storage be written again.
 - **`GROUPS`**, **`groupsHTML`**: the list in three groups, in the order a host needs them: seated now, coming,
   finished, each under a heading with its count of bookings and guests.
 - **`setView`**: switches the view, from the tabs on a desk or the list of views on a phone.
 - **`measure`**: measures the height of the header and of the phone's bottom bar, so that what sticks below the
   header (group headings, the map) and a row scrolled into view land just under it.
 - **`setSection`**, **`setTime`**: choose a section, choose a time. A section is remembered for the next visit,
-  except the one the joined page chooses by itself on a phone held sideways.
+  except one chosen by the page itself.
 - **`applyShow`**: applies the three show-or-hide options (chairs, extra chairs, seat counts) as classes.
 - **`act`**: what each button on a row does: guests up or down (the law decides whether the change is made or
   waits for a bigger table), move, keep, arrival, stay, choose table, cancel, save, discard.
@@ -495,32 +584,6 @@ Week, History), the map, the totals panel and the controls. All numbers come fro
 - **`knobs`**: the sizes a person can tune by eye when the page is opened with `?tune=1`: text size, row size,
   list width. Inside the tuner, **`mk`** makes a button, **`json`** collects the settings and **`store`** saves
   them.
-
-### `src/app/shell.html`
-
-The joined page `app.html`: the floor page and the reservation page side by side, and a header with the guests
-present per section, at the bar and in total. 1000 px wide or less, the bookings fill the page and the plan opens
-over them; on a phone the counts fold under "Present", and upright the plan asks to be turned first.
-
-- **`barSection`**: which section counts as "at the bar": the one marked `"bar": true` in the venue file, or none.
-- **`SIDE_BY_SIDE`**: the screen width above which plan and bookings stand side by side (wider than 1000 px).
-- **`withClass`**: marks each page, before it loads, as sitting inside `app.html`: the bookings page leaves the
-  plan to this page, and the plan shows a "List" button when it fills a phone.
-- **`FLOOR_CSS`**: how a taken table and its taken chairs look on the plan.
-- **`PAGES`**: the two pages, put in by the build.
-- **`$`**: finds an element by its id.
-- **`esc`**: makes a name safe to show.
-- **`ready`**: waits until a page has loaded and announced itself. Inside it, **`look`** checks once and tries
-  again a moment later.
-- **`paint`**: after every change in the reservation page: marks the taken tables on the plan and fills as
-  many of their chairs as there are guests (regular chairs first, then extra), then writes the header counts.
-  Inside it, **`box`** writes one count in the header.
-- **`showMap`**: opens or closes the plan over the bookings (narrower screens); a class on the page, nothing redrawn.
-- **`sideBySide`**: true when plan and bookings stand side by side.
-- **`forward`**, **`WHEEL_LINE_PX`**: one scroll for the whole app, as on any page. The bookings are what runs
-  long, so the mouse wheel over the plan or the header moves them too. Ctrl (the browser's zoom), the plan opened
-  full screen and the plan's own totals list are left alone. A wheel that counts in lines (Firefox) is turned
-  into pixels at 16 px a line.
 
 ### `tools/build.mjs`
 
@@ -537,6 +600,8 @@ The build: venue file and sources in, three self-contained pages out (`dist/`).
 - **`inlineModule`**: puts an engine into a page as one constant (`Engine`, `FloorEngine`), and refuses an
   engine that imports anything.
 - **`buildPages`**: makes `floor.html`, `reservations.html`, `app.html` and the `index.html` that links them.
+  `reservations.html` and `app.html` are the same page; `app.html` carries the venue's name as its title. Inside
+  it, **`bookings`** writes that page with a given title.
 
 ### `tools/legacy.mjs`
 
@@ -620,8 +685,9 @@ homework. Rectangles may be turned; circles are table tops.
 
 ### `checks/reservations.mjs`
 
-Drives the reservation page and the joined page like a person: every view at every width, the totals panel at
-every time, a booking, a move, two undos, history, the safety checks, and the joined page's marks and counts.
+Drives the reservation page like a person: every view at every width, the totals panel at every time, a
+booking, a move, two undos, history, the safety checks, and on `app.html` the plan's marks and the counts per
+section at every second time of the day.
 Like `checks/run.mjs` it takes another venue file: `node checks/reservations.mjs path/to/venue.json`. The safety
 checks: a hostile guest name stays text; two tabs cannot lose or double-book each other's bookings; a stored
 notebook that breaks the law is kept and named in a warning; after midnight the evening keeps its date.
@@ -639,7 +705,39 @@ notebook that breaks the law is kept and named in a warning; after midnight the 
   count, at least two chairs and an extra chair, where a party one too big for it still has another place to go.
   Inside its choice, **`big`** is a table's largest party.
 - **`p`**: makes one test booking (in the safety checks and the demo check).
-- **`busyAt`**: the joined-page check sets a time and finds a drawn table that is taken then.
+- **`busyAt`**: the `app.html` check sets a time and finds a drawn table that is taken then.
+
+### `checks/tutorial.mjs`
+
+Plays the tour as a test, in its fast mode (no motion), on `app.html` and `reservations.html` at 1440, 1100, 390
+and 844 px wide, by pressing Next as a person would. Where the pointer waits, the element under its tip must be the
+one it is about to click. Before and after each click, the element the tour points at must have a size, be shown,
+have its middle on screen and have nothing on top of it (the tour's own words included); on a desk the words must
+cover no table of the plan; the step's own expected result must follow; and after the tour the browser's storage
+must be as it was. Back is tried once: after the sample booking is saved, Back must take the booking out of the list
+again and return to Save, waiting for its click. Inside that test, **`rows`** counts the bookings in the list. Then it checks the faults the user saw: the floor page's table card and totals cover no table,
+and choosing a table on a phone held sideways opens the section of the best table with the instruction on top.
+
+- **`record`**: notes one check's summary and failures.
+- **`open`**: opens a page at one size, with motion switched off and the network shut.
+- **`probe`**: puts into the page the test of whether an element can be seen and used, and whether the pointer's
+  tip lies on what it is about to click. Inside it, **`name`** names an element in a failure message.
+- **`stored`**: the browser's storage as text, to compare before and after the tour.
+
+The check `welcome` opens each page at each size as a first visitor, four times. The panel must show with both
+buttons usable and no sideways overflow. Skip, Esc and a press elsewhere must each close it and leave nothing where it
+was, and a booking must then go through New booking and Save booking. "Show me how" must start the tour, which Next
+then takes to its end, and How to use must start it again. After a reload the panel must not come back. Inside it, **`bad`** notes one failure of that visit.
+
+### `checks/visitor.mjs`
+
+The checks open the pages with `?tour=off`, the link that never offers the tour, so the first visit's panel does not
+lie over what they test. Writing the stored answer before the page runs was tried and made the two-tab check flaky:
+the second tab sometimes read the browser's storage before the first tab's write had reached it.
+`checks/tutorial.mjs` opens the pages as a first visitor on purpose, to test the panel.
+
+- **`returning`**: makes every page the checks open get `?tour=off`; keeps the plain way to open a context as
+  `firstVisit`. Inside it, **`off`** adds the query to an address and **`wrap`** makes a page's `goto` use it.
 
 ### `checks/shots.mjs`
 

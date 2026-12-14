@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright";
+import { returning } from "./visitor.mjs";
 import { ROOT, DEFAULT_VENUE, loadVenue, readJSON, totals, sectionTotals } from "../tools/venue.mjs";
 import { makeVenue } from "../tools/make-venue.mjs";
 import { legacyLayout } from "../tools/legacy.mjs";
@@ -17,7 +18,7 @@ const WIDTHS = [[390, 844], [844, 390], [1100, 800], [1440, 900]];   // phone up
 const PAGES = ["floor.html", "reservations.html", "app.html"];
 const SETTLE_MS = 900;
 const WHEEL_STEPS = 25, WHEEL_PX = 300, WHEEL_GAP_MS = 40;   // 25 notches of a mouse wheel, 300 px each: more than any page here is long
-const WHEEL_AT = [0.25, 0.75];          // where the pointer is, as a fraction of the width: over the plan and over the list in app.html                 // time for a page to draw and finish its opening motion
+const WHEEL_AT = [0.25, 0.75];          // where the pointer is, as a fraction of the width: over the list and over the plan
 const RANDOM_BOOKINGS = 3000;          // size of the random booking set for the law
 const RANDOM_SEED = 20261213;
 const LAW_MIX = { cancel: .1, undo: .12, move: .3, combo: .4, every: 50, prefixStep: 7 };   // shares of each step kind; how often a state is kept
@@ -66,7 +67,7 @@ mkdirSync(DIST, { recursive: true });
 for (const [name, html] of Object.entries(buildPages(venue))) writeFileSync(join(DIST, name), html);
 const url = name => "file://" + join(DIST, name);
 
-const browser = await chromium.launch();
+const browser = returning(await chromium.launch());
 async function open(name, [w, h]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h } });
   const page = await ctx.newPage(), errs = [], external = [];
@@ -186,7 +187,7 @@ async function open(name, [w, h]) {
 
 /* ---- 8a. the wheel scrolls every page, like any web page, on a desk (1100 and 1440 px) ----
    The mouse wheel is turned over the left and over the right of the page, from the top each time. Whatever the
-   pointer is over, the page (in app.html: the bookings, the part that runs long) must move when there is more below,
+   pointer is over, the page must move when there is more below,
    and the last thing on the page must come into view whole: on the floor plan the lowest table, inside the plan's
    frame; on the bookings the last booking row. */
 {
@@ -203,7 +204,7 @@ async function open(name, [w, h]) {
   };
   for (const name of PAGES) for (const wh of WIDTHS.slice(2)) {
     const { ctx, page } = await open(name, wh), [w, h] = wh;
-    const target = name === "app.html" ? await (await page.$("#res")).contentFrame() : page;
+    const target = page;
     for (const [side, x] of [["left", w * WHEEL_AT[0]], ["right", w * WHEEL_AT[1]]]) {
       await target.evaluate(() => scrollTo(0, 0)); await page.mouse.move(x, h * 0.6);
       const before = await target.evaluate(last);
@@ -220,18 +221,15 @@ async function open(name, [w, h]) {
 }
 
 /* ---- 8b. table numbers readable on a phone held sideways, in every section ----
-   floor.html and app.html open on a section there, and so does the full-screen map of reservations.html; each section the user can choose is measured as shown:
+   floor.html opens on a section there, and so does the full-screen map of reservations.html and app.html (one page); each section the user can choose is measured as shown:
    the size on screen of every table number not dimmed, its font size in plan units times the plan's scale. */
 {
   const f = [], seen = [];
   const measure = fr => fr.evaluate(() => { const svg = document.getElementById("plan"), k = svg.getScreenCTM().a;
     return [...svg.querySelectorAll(".t:not(.off) .num")].map(t => ({ id: t.closest(".t").dataset.id, px: +t.getAttribute("font-size") * k })); });
-  for (const name of ["floor.html", "app.html"]) {
+  for (const name of ["floor.html"]) {
     const { ctx, page } = await open(name, WIDTHS[1]);
-    let fr = page, choose;
-    if (name === "app.html") { await page.waitForFunction(() => window.APP); await page.click("#mapBtn");   // the plan, full screen
-      fr = await (await page.$("#floor")).contentFrame(); choose = id => page.evaluate(id => APP.res.RES.setSection(id, false), id); }
-    else choose = id => page.evaluate(id => FLOOR.show(id), id);
+    const fr = page, choose = id => page.evaluate(id => FLOOR.show(id), id);
     const start = await fr.evaluate(() => FLOOR.startFrame()), ids = await fr.evaluate(() => [...document.querySelectorAll("#nav [data-s]")].map(b => b.dataset.s).filter(s => s !== "all"));
     if (start === "all" && ids.length) f.push({ key: `${name} opens on the whole floor`, msg: `${name} @${WIDTHS[1].join("x")} opens on the whole floor, not a section` });
     const worst = [];
@@ -244,10 +242,10 @@ async function open(name, [w, h]) {
     seen.push(`${name} opens on ${start}; smallest per section ${worst.join(", ")} px`);
     await ctx.close();
   }
-  /* reservations.html: its map, asked for on a phone held sideways, fills the screen on one section; the tables of that
+  /* reservations.html and app.html: the map, asked for on a phone held sideways, fills the screen on one section; the tables of that
      section are measured, and each must also lie whole inside the plan (a number cut at the edge is not read) */
-  {
-    const { ctx, page } = await open("reservations.html", WIDTHS[1]);
+  for (const name of ["reservations.html", "app.html"]) {
+    const { ctx, page } = await open(name, WIDTHS[1]);
     await page.click("#mapBtn");
     const worst = [];
     for (const sec of venue.sections) {
@@ -259,10 +257,10 @@ async function open(name, [w, h]) {
       if (!n.length) continue;
       const small = n.filter(x => x.px < READABLE_PX), cut = n.filter(x => x.cut), min = Math.min(...n.map(x => x.px));
       worst.push(`${sec.id} ${min.toFixed(1)}`);
-      if (small.length) f.push({ key: `reservations.html ${sec.id} small numbers`, msg: `reservations.html map @${WIDTHS[1].join("x")} section ${sec.id}: ${small.length} of ${n.length} table numbers under ${READABLE_PX} px (smallest ${min.toFixed(1)} px, table ${small.sort((a, b) => a.px - b.px)[0].id})` });
-      if (cut.length) f.push({ key: `reservations.html ${sec.id} cut`, msg: `reservations.html map @${WIDTHS[1].join("x")} section ${sec.id}: tables cut at the edge of the plan: ${cut.map(x => x.id).join(", ")}` });
+      if (small.length) f.push({ key: `${name} ${sec.id} small numbers`, msg: `${name} map @${WIDTHS[1].join("x")} section ${sec.id}: ${small.length} of ${n.length} table numbers under ${READABLE_PX} px (smallest ${min.toFixed(1)} px, table ${small.sort((a, b) => a.px - b.px)[0].id})` });
+      if (cut.length) f.push({ key: `${name} ${sec.id} cut`, msg: `${name} map @${WIDTHS[1].join("x")} section ${sec.id}: tables cut at the edge of the plan: ${cut.map(x => x.id).join(", ")}` });
     }
-    seen.push(`reservations.html full-screen map: smallest per section ${worst.join(", ")} px, no table cut at the edge`);
+    seen.push(`${name} full-screen map: smallest per section ${worst.join(", ")} px, no table cut at the edge`);
     await ctx.close();
   }
   record("floor-numbers", `table numbers at ${WIDTHS[1].join(" x ")} px (phone sideways), every section, at least ${READABLE_PX} px: ${seen.join("; ")}`, f);

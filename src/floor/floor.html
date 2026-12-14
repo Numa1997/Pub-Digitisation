@@ -38,21 +38,25 @@ nav button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 main{position:relative;margin:0 12px 12px;border:1.5px solid var(--line);border-radius:16px;background:var(--paper);overflow:hidden}
 svg{width:100%;height:100%;display:block;touch-action:manipulation}
 /*PLAN_CSS*/
-/* table card */
-#card{position:absolute;left:12px;top:12px;width:min(360px,calc(100% - 24px));background:var(--paper);border:1.5px solid var(--line);border-left:7px solid var(--green);border-radius:12px;
-  padding:12px 16px;box-shadow:0 10px 30px rgba(60,40,20,.16);opacity:0;transform:translateY(-14px);pointer-events:none;transition:transform var(--dur) var(--ease),opacity var(--dur) var(--ease)}
-#card.on{transform:none;opacity:1;pointer-events:auto}
-#card.right{left:auto;right:12px}
+/* the table card: a strip in the page's flow under the section buttons, never on top of the plan.
+   It opens by grid rows (0fr to 1fr) and its words rise in; the plan gives up the height. */
+#cardw{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--dur) var(--ease)}
+#cardw.on{grid-template-rows:1fr}
+#cardw>div{min-height:0;overflow:hidden}
+#card{margin:0 12px 10px;background:var(--paper);border:1.5px solid var(--line);border-left:7px solid var(--green);border-radius:12px;padding:8px 14px;
+  display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;opacity:0;transform:translateY(14px);transition:transform var(--rise) var(--ease),opacity var(--rise) var(--ease)}
+#cardw.on #card{opacity:1;transform:none;transition-delay:var(--lead)}
+#cardT{flex:1 1 300px;min-width:0}
 #card b{font:400 1.7em/1 "Instrument Serif",Georgia,serif;margin-right:8px}
-#card p{margin:6px 0 0;color:var(--mut)}
-#card .flag{color:var(--ink);font-size:.9em;border-top:1.5px solid var(--line);padding-top:6px}
-#card button{float:right;font:inherit;background:none;border:1.5px solid var(--line);border-radius:999px;padding:3px 12px;cursor:pointer;color:var(--ink);transition:border-color var(--hover) var(--ease)}
+#card p{display:inline;margin:0 0 0 10px;color:var(--mut)}
+#card .flag{color:var(--ink);font-size:.9em}
+#card button{order:2;font:inherit;background:none;border:1.5px solid var(--line);border-radius:999px;padding:3px 12px;cursor:pointer;color:var(--ink);transition:border-color var(--hover) var(--ease)}
 #card button:hover{border-color:var(--wood)}
 /* totals: opened by animating grid-template-rows from 0fr to 1fr */
-#sheet{position:absolute;left:12px;bottom:12px;width:min(470px,calc(100% - 24px));display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--dur) var(--ease)}
-#sheet.open{grid-template-rows:1fr}
+#sheet{margin:0 12px;max-width:640px;display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--dur) var(--ease)}
+#sheet.open{grid-template-rows:1fr;margin-bottom:12px}
 #sheet>div{min-height:0;overflow:hidden}
-#sheet .box{background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px rgba(60,40,20,.16);max-height:calc(100dvh - 190px);overflow:auto}
+#sheet .box{background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
 #sheet table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 #sheet th{font-weight:500;color:var(--mut);font-size:.8em;text-align:right;padding:0 6px 4px;border-bottom:1.5px solid var(--line)}
 #sheet th:first-child,#sheet td:first-child{text-align:left}
@@ -70,57 +74,50 @@ svg{width:100%;height:100%;display:block;touch-action:manipulation}
 .key svg{width:16px;height:14px;display:inline;vertical-align:-2px;margin-right:4px}
 /* "turn your phone": upright, the plan would be too small to read, so the page shows the counts and asks to be turned */
 #turn{display:none}
-nav .back{display:none}
 @media (max-width:760px) and (min-height:501px){
-  html:not(.inapp) body{overflow:auto;-webkit-tap-highlight-color:transparent}
-  html:not(.inapp) #app{height:auto;min-height:100dvh;display:block;padding-bottom:24px}
-  html:not(.inapp) header{padding:18px 16px 4px;display:block} html:not(.inapp) header h1{font-size:2.2em} html:not(.inapp) #tot{display:block;margin-top:6px}
-  html:not(.inapp) nav{display:none}
-  html:not(.inapp) main{display:contents}
-  html:not(.inapp) main>svg,html:not(.inapp) .key,html:not(.inapp) #card{display:none}
-  html:not(.inapp) #turn{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:center;margin:16px 16px 0;padding:16px;background:var(--paper);border:1.5px solid var(--line);border-left:7px solid var(--green);border-radius:12px}
-  html:not(.inapp) #turn svg{grid-row:span 2;width:56px;height:56px}
-  html:not(.inapp) #turn .ph{transform-origin:28px 28px;animation:turnIn var(--dur) var(--ease) .4s both}
-  html:not(.inapp) #turn b{font:400 1.45em/1.15 "Instrument Serif",Georgia,serif}
-  html:not(.inapp) #turn span{color:var(--mut);font-size:.92em}
+  body{overflow:auto;-webkit-tap-highlight-color:transparent}
+  #app{height:auto;min-height:100dvh;display:flex;flex-direction:column;padding-bottom:24px}
+  #turn{order:1} #sheet{order:2} #top{order:0}
+  header{padding:18px 16px 4px;display:block} header h1{font-size:2.2em} #tot{display:block;margin-top:6px}
+  nav{display:none}
+  main{display:contents}
+  main>svg,.key,#cardw{display:none}
+  #turn{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:center;margin:16px 16px 0;padding:16px;background:var(--paper);border:1.5px solid var(--line);border-left:7px solid var(--green);border-radius:12px}
+  #turn svg{grid-row:span 2;width:56px;height:56px}
+  #turn .ph{transform-origin:28px 28px;animation:turnIn var(--dur) var(--ease) .4s both}
+  #turn b{font:400 1.45em/1.15 "Instrument Serif",Georgia,serif}
+  #turn span{color:var(--mut);font-size:.92em}
   @keyframes turnIn{from{transform:rotate(0)}to{transform:rotate(-90deg)}}
-  html:not(.inapp) #sheet{position:static;width:auto;margin:16px 16px 0;grid-template-rows:1fr!important}
-  html:not(.inapp) #sheet .box{box-shadow:none;max-height:none;padding:6px 12px 12px}
-  html:not(.inapp) #sheet .row,html:not(.inapp) #sheet .all,html:not(.inapp) #sheet p{opacity:1;transform:none}
-  html:not(.inapp) #sheet td{padding:9px 6px} html:not(.inapp) #sheet td:first-child{font-size:1.4em}
+  #sheet{width:auto;max-width:none;margin:16px 16px 0;grid-template-rows:1fr!important}
+  #sheet .box{padding:6px 12px 12px}
+  #sheet .row,#sheet .all,#sheet p{opacity:1;transform:none}
+  #sheet td{padding:9px 6px} #sheet td:first-child{font-size:1.4em}
 }
 @media (max-height:500px) and (orientation:landscape){
   #app{grid-template-rows:auto minmax(0,1fr);grid-template-columns:auto minmax(0,1fr);grid-template-areas:"h n" "m m"}
+  #sheet{grid-area:m;align-self:start;z-index:3;margin:0 4px;max-width:520px} #sheet .box{max-height:calc(100dvh - 44px);overflow:auto}
   header{grid-area:h;padding:6px 12px 4px;gap:10px;align-items:center;flex-wrap:nowrap;overflow:hidden}
   header h1{font-size:1.35em;flex:0 0 auto} #tot{display:none}
-  nav{grid-area:n;padding:6px 12px 4px} main{grid-area:m;margin:0 6px 6px}
+  #top{grid-area:n;min-width:0} nav{padding:6px 12px 4px} main{grid-area:m;margin:0 6px 6px}
   nav{gap:4px 6px} nav button{padding:3px 10px;font-size:.85em} .key{font-size:.72em}
   /* one row of controls, so the plan keeps the height that table numbers need (the title is in the browser tab) */
   #app{grid-template-columns:minmax(0,1fr);grid-template-areas:"n" "m"} header{display:none}
+  #card{margin:0 4px 4px;padding:3px 10px;font-size:.9em} #card b{font-size:1.45em}
   nav{padding:4px 8px 3px;gap:3px 4px} nav button{padding:2px 8px;font-size:.78em} nav .rule{margin:2px 1px} main{margin:0 4px 4px}
   .key{display:none}   /* it would sit on the tables of a tight frame; the key shows upright and on wider screens */
-  #sheet .box{max-height:calc(100dvh - 70px)} #sheet{font-size:.88em}
+  #sheet .box{max-height:calc(100dvh - 40px)} #sheet{font-size:.88em}
 }
 @media (max-width:600px){header{padding:10px 12px 4px} header h1{font-size:1.7em} nav{padding:4px 12px 10px} main{margin:0 6px 6px}
-  .key{bottom:6px;right:6px;font-size:.75em} #sheet{left:6px;bottom:6px;width:calc(100% - 12px);font-size:.9em}}
-@media (max-height:500px) and (orientation:landscape){
-  html.inapp nav .back{display:inline-block;background:var(--wood);border-color:var(--wood);color:#fff}
-  html.inapp nav .rule{display:none} html.inapp nav{gap:3px} html.inapp nav button{padding:2px 7px}
-}
-/* a narrow pane on a desk (app.html beside the bookings): smaller buttons, so the controls take two rows, not three */
-@media (max-width:700px) and (min-height:501px){ html.inapp nav button{padding:5px 11px;font-size:.92em} html.inapp nav{gap:5px 6px} html.inapp nav .rule{display:none} }
+  .key{bottom:6px;right:6px;font-size:.75em} #sheet{font-size:.9em}}
 /* a desk: the page is an ordinary document. The plan takes the full width at the shape of the whole drawing, so nothing
    is cut at its edge; what does not fit under the header is below the fold, and the wheel scrolls the page there.
    The section buttons stay at the top while the page scrolls; the table card and the totals stay in view. */
 @media (min-width:761px) and (min-height:501px){
-  html:not(.inapp),html:not(.inapp) body{height:auto}
-  html:not(.inapp) body{overflow:visible}
-  html:not(.inapp) #app{height:auto;display:block;padding-bottom:12px}
-  html:not(.inapp) nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1.5px solid transparent}
-  html:not(.inapp) main{aspect-ratio:var(--plan-ar)}
-  html:not(.inapp) #card{position:fixed;top:auto;bottom:24px;left:24px} html:not(.inapp) #card.right{left:auto;right:24px}
-  html:not(.inapp) #sheet{position:fixed;left:24px;bottom:24px}
-  html:not(.inapp) #sheet .box{max-height:calc(100dvh - 140px)}
+  html,body{height:auto}
+  body{overflow:visible}
+  #app{height:auto;display:block;padding-bottom:12px}
+  #top{position:sticky;top:0;z-index:5;background:var(--bg)}
+  main{aspect-ratio:var(--plan-ar)}
 }
 @media (prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
 </style>
@@ -128,16 +125,16 @@ nav .back{display:none}
 <body>
 <div id="app">
   <header><h1 id="title">Floor plan</h1><span id="tot"></span></header>
-  <nav id="nav" aria-label="Sections and options"></nav>
+  <div id="top"><nav id="nav" aria-label="Sections and options"></nav>
+    <div id="cardw" aria-live="polite"><div><div id="card"><div id="cardT"></div><button id="cardX">Close</button></div></div></div></div>
+  <div id="sheet" aria-hidden="true"><div><div class="box"><table><thead><tr><th>Section</th><th>Places</th><th>Chairs</th><th>Extra</th><th>Up to</th><th>No count</th></tr></thead>
+    <tbody id="sheetRows"></tbody></table><p id="sheetNote"></p></div></div></div>
   <main><div id="turn"><svg viewBox="0 0 56 56" aria-hidden="true"><g class="ph"><rect x="17" y="5" width="22" height="46" rx="5" fill="#fbf7f0" stroke="#5a3a22" stroke-width="2.4"/><rect x="21" y="11" width="14" height="31" rx="1.5" fill="#d7e6dc"/><circle cx="28" cy="46.5" r="1.8" fill="#5a3a22"/></g></svg>
     <b>Turn your phone sideways to see the plan</b><span>It opens on one section, large enough to read every table number. Tap a section below to choose which.</span></div>
     <svg id="plan" class="fp" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Floor plan">
     </svg>
     <div class="key"><span><svg viewBox="0 0 16 14"><rect x="2" y="3" width="12" height="9" rx="2.5" fill="#1f5a3d"/><line x1="3" y1="2.5" x2="13" y2="2.5" stroke="#143f2a" stroke-width="2.4" stroke-linecap="round"/></svg>Chair</span>
       <span><svg viewBox="0 0 16 14"><rect x="2" y="3" width="12" height="9" rx="2.5" fill="url(#hatch)" stroke="#1f5a3d" stroke-dasharray="2 1.4"/></svg>Extra chair if needed</span></div>
-    <div id="sheet" aria-hidden="true"><div><div class="box"><table><thead><tr><th>Section</th><th>Places</th><th>Chairs</th><th>Extra</th><th>Up to</th><th>No count</th></tr></thead>
-      <tbody id="sheetRows"></tbody></table><p id="sheetNote"></p></div></div></div>
-    <div id="card"><button id="cardX">Close</button><div id="cardT"></div></div>
   </main>
 </div>
 <script>
@@ -160,6 +157,7 @@ const V = {
   framePadSideways: 0.32, // the same on a phone held sideways, where height is short: 4 units, just clear of the chairs (half a chair is 3.75)
   flyMs: 750,          // camera move between frames
 };
+const CARD_CLEAR = 12; // px kept between the table card strip and a picked table under it
 /* a phone held sideways: the same query as the compact layout in the CSS above. There the whole floor would make
    table numbers too small to read, so the page opens on one section; "Whole floor" stays one tap away. */
 const SIDEWAYS = "(orientation: landscape) and (max-height: 500px)";
@@ -230,10 +228,10 @@ function fly(to) { cancelAnimationFrame(anim); const from = cur.slice(), t0 = pe
 svg.setAttribute("viewBox", cur.join(" "));
 
 /* ---------- controls: sections, then the options; every control changes classes only ---------- */
-const nav = document.getElementById("nav"), card = document.getElementById("card"), cardT = document.getElementById("cardT"), sheet = document.getElementById("sheet");
+const nav = document.getElementById("nav"), card = document.getElementById("cardw"), top_ = document.getElementById("top"), cardT = document.getElementById("cardT"), sheet = document.getElementById("sheet");
 document.getElementById("title").textContent = "Floor plan";
 document.title = `${VENUE.name}: floor plan`;
-nav.innerHTML = [`<button class="back" data-back aria-label="Back to the bookings">List</button>`, `<button data-s="all">Whole floor</button>`, ...SECTIONS.filter(s => FRAME[s.id]).map(s => `<button data-s="${s.id}">${s.name}</button>`),
+nav.innerHTML = [`<button data-s="all">Whole floor</button>`, ...SECTIONS.filter(s => FRAME[s.id]).map(s => `<button data-s="${s.id}">${s.name}</button>`),
   `<span class="rule" aria-hidden="true"></span>`, ...OPTIONS.map(o => `<button class="opt" data-o="${o.id}" aria-pressed="true">${o.label}</button>`),
   `<button data-t="totals" aria-pressed="false" aria-controls="sheet">Totals</button>`].join("");
 let current = "all", picked = null;
@@ -265,15 +263,15 @@ function pick(x) {
   const benches = x.chairs.filter(c => c.bench).length;
   cardT.innerHTML = `<b>${t.id}</b>${shape}, ${x.section.name}<p>${seats}${benches ? ` ${benches} of the seats are on a bench against the wall.` : ""}</p>` +
     (t.flags ?? []).filter(f => FLAG_TEXT[f]).map(f => `<p class="flag">${FLAG_TEXT[f]}</p>`).join("");
-  const mr = svg.getBoundingClientRect(), tr = x.g.getBoundingClientRect();   // the card opens on the side away from the table
-  card.classList.toggle("right", tr.left + tr.width / 2 < mr.left + mr.width / 2);
   card.classList.add("on");
+  /* on a desk the strip grows the sticky top: if the table would end up under it, the page moves by what it grows */
+  setTimeout(() => { const t = x.g.getBoundingClientRect(), b = top_.getBoundingClientRect();
+    if (getComputedStyle(top_).position === "sticky" && t.top < b.bottom + CARD_CLEAR) scrollBy({ top: t.top - b.bottom - CARD_CLEAR, behavior: reduce ? "auto" : "smooth" }); }, reduce ? 0 : V.flyMs);
 }
 nav.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.s) { pick(null); show(b.dataset.s); }
   else if (b.dataset.o) setOption(b.dataset.o, b.getAttribute("aria-pressed") !== "true");
-  else if (b.dataset.t) setTotals(!sheet.classList.contains("open"));
-  else if ("back" in b.dataset) dispatchEvent(new CustomEvent("floor:back")); });   // app.html closes the full-screen plan
+  else if (b.dataset.t) setTotals(!sheet.classList.contains("open")); });
 rowsEl.addEventListener("click", e => { const r = e.target.closest("tr.row"); if (r && FRAME[r.dataset.sec]) { pick(null); show(r.dataset.sec); } });
 hits.addEventListener("click", e => { const h = e.target.closest(".hit"); if (h) show(h.dataset.s); });
 tg.addEventListener("click", e => { const gg = e.target.closest(".t"); if (gg) pick(byG.get(gg)); });
