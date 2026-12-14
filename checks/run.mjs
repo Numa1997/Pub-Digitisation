@@ -17,6 +17,7 @@ import { shapesOverlap, shapeSeg } from "./geometry.mjs";
 const WIDTHS = [[390, 844], [844, 390], [1100, 800], [1440, 900]];   // phone upright, phone sideways, tablet, desktop (px)
 const PAGES = ["floor.html", "reservations.html", "app.html"];
 const SETTLE_MS = 900;
+const STILL_FRAMES = 10;               // frames in a row with the plan's camera unchanged before table numbers are measured
 const WHEEL_STEPS = 25, WHEEL_PX = 300, WHEEL_GAP_MS = 40;   // 25 notches of a mouse wheel, 300 px each: more than any page here is long
 const WHEEL_AT = [0.25, 0.75];          // where the pointer is, as a fraction of the width: over the list and over the plan
 const RANDOM_BOOKINGS = 3000;          // size of the random booking set for the law
@@ -225,6 +226,10 @@ async function open(name, [w, h]) {
    the size on screen of every table number not dimmed, its font size in plan units times the plan's scale. */
 {
   const f = [], seen = [];
+  /* the camera has landed: the plan's viewBox has not changed for STILL_FRAMES frames in a row (a fixed wait was not
+     enough on a slow machine, where the 0.75 s flight can still be moving when the numbers are measured) */
+  const still = page => page.evaluate(n => new Promise(done => { const svg = document.getElementById("plan"); let last = null, same = 0, k = 0;
+    const tick = () => { const v = svg.getAttribute("viewBox"); same = v === last ? same + 1 : 0; last = v; if (same >= n || ++k > 600) done(); else requestAnimationFrame(tick); }; tick(); }), STILL_FRAMES);
   const measure = fr => fr.evaluate(() => { const svg = document.getElementById("plan"), k = svg.getScreenCTM().a;
     return [...svg.querySelectorAll(".t:not(.off) .num")].map(t => ({ id: t.closest(".t").dataset.id, px: +t.getAttribute("font-size") * k })); });
   for (const name of ["floor.html"]) {
@@ -234,7 +239,7 @@ async function open(name, [w, h]) {
     if (start === "all" && ids.length) f.push({ key: `${name} opens on the whole floor`, msg: `${name} @${WIDTHS[1].join("x")} opens on the whole floor, not a section` });
     const worst = [];
     for (const id of [start, ...ids.filter(s => s !== start)]) {
-      if (id !== start) { await choose(id); } await page.waitForTimeout(SETTLE_MS);
+      if (id !== start) { await choose(id); } await page.waitForTimeout(SETTLE_MS); await still(page);
       const n = await measure(fr), small = n.filter(x => x.px < READABLE_PX), min = Math.min(...n.map(x => x.px));
       worst.push(`${id} ${min.toFixed(1)}`);
       if (small.length) f.push({ key: `${name} ${id} small numbers`, msg: `${name} @${WIDTHS[1].join("x")} section ${id}: ${small.length} of ${n.length} table numbers under ${READABLE_PX} px (smallest ${min.toFixed(1)} px, table ${small.sort((a, b) => a.px - b.px)[0].id})` });
@@ -249,7 +254,7 @@ async function open(name, [w, h]) {
     await page.click("#mapBtn");
     const worst = [];
     for (const sec of venue.sections) {
-      await page.evaluate(id => RES.setSection(id, false), sec.id); await page.waitForTimeout(SETTLE_MS);
+      await page.evaluate(id => RES.setSection(id, false), sec.id); await page.waitForTimeout(SETTLE_MS); await still(page);
       const n = await page.evaluate(ids => { const svg = document.getElementById("plan"), k = svg.getScreenCTM().a, R = svg.getBoundingClientRect(), E = 0.5;
         return [...svg.querySelectorAll(".t")].filter(t => ids.includes(t.dataset.id)).map(t => { const b = t.querySelector(":scope > :not(.chair)").getBoundingClientRect();
           return { id: t.dataset.id, px: +t.querySelector(".num").getAttribute("font-size") * k, cut: b.left < R.left - E || b.right > R.right + E || b.top < R.top - E || b.bottom > R.bottom + E }; }); },
