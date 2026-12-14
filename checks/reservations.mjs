@@ -8,6 +8,7 @@
 import { join, resolve } from "node:path";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
+import { returning } from "./visitor.mjs";
 import { ROOT, DEFAULT_VENUE, loadVenue } from "../tools/venue.mjs";
 import { buildPages } from "../tools/build.mjs";
 
@@ -30,7 +31,7 @@ const APP_SLOT_STEP = 2;               // app.html is checked at every second sl
 
 const results = [];
 const record = (check, summary, failures) => results.push({ check, summary, failures });
-const browser = await chromium.launch();
+const browser = returning(await chromium.launch());
 
 async function open([w, h], url = PAGE, ctxIn = null) {
   const ctx = ctxIn ?? await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce" });

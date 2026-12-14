@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright";
+import { returning } from "./visitor.mjs";
 import { ROOT, DEFAULT_VENUE, loadVenue, readJSON, totals, sectionTotals } from "../tools/venue.mjs";
 import { makeVenue } from "../tools/make-venue.mjs";
 import { legacyLayout } from "../tools/legacy.mjs";
@@ -66,7 +67,7 @@ mkdirSync(DIST, { recursive: true });
 for (const [name, html] of Object.entries(buildPages(venue))) writeFileSync(join(DIST, name), html);
 const url = name => "file://" + join(DIST, name);
 
-const browser = await chromium.launch();
+const browser = returning(await chromium.launch());
 async function open(name, [w, h]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h } });
   const page = await ctx.newPage(), errs = [], external = [];

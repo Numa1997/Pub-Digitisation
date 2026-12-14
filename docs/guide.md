@@ -148,8 +148,12 @@ section, moves the clock, opens New booking for a sample party, opens the table 
 a guest, undoes, opens Timeline and hides the chairs. Back returns the page to how it was before the previous
 step and plays that step again. While the tour runs
 nothing is written to storage, and at the end the page is put back as it was, so the sample booking is gone. Skip,
-Esc, and the arrow keys work on every step. On the first visit the button carries a small dot; nothing opens by
-itself. With reduced motion the light jumps and nothing rises in.
+Esc, and the arrow keys work on every step. On the first visit the page asks once, in a small panel in the lower left
+corner that dims nothing and blocks nothing: "Show me how" starts the tour, "Skip, go to the page" (or Esc, or a
+press anywhere else on the page, which still does what it does) closes it. The answer is kept in the browser for
+this venue, so it is not asked again; adding `?tour=reset` to the address forgets it, to see the question again, and `?tour=off` opens the page
+without the question (for a wall screen); How to use plays the tour at any time, and until it has been seen
+the button carries a small dot. With reduced motion the light jumps and nothing rises in.
 
 The steps are data, so the same steps are a test: `checks/tutorial.mjs` plays them at every check size and fails
 when an element the tour points at is missing, hidden, off screen or covered, when its words cover a table of the
@@ -561,6 +565,9 @@ Week, History), the map, the totals panel and the controls. All numbers come fro
 - **`tourBack`**: what Back and the left arrow key do: the page returns to before the previous step, which plays again.
 - **`tourStart`**: starts the tour: remembers the page, stops all writing to storage, opens the list.
 - **`tourRestore`**: puts back the book and the page as they were before the tour.
+- **`welcome`**: shows or hides the first visit's panel, the tour or straight to the page.
+- **`welcomeAnswer`**: keeps the answer, so the panel is not shown again, closes it, and starts the tour if asked.
+- **`TOUR.hurry`**: for the checks: plays the rest of a running tour without motion.
 - **`tourEnd`**: ends the tour (Done, Skip or Esc), puts everything back and lets storage be written again.
 - **`GROUPS`**, **`groupsHTML`**: the list in three groups, in the order a host needs them: seated now, coming,
   finished, each under a heading with its count of bookings and guests.
@@ -716,6 +723,21 @@ and choosing a table on a phone held sideways opens the section of the best tabl
 - **`probe`**: puts into the page the test of whether an element can be seen and used, and whether the pointer's
   tip lies on what it is about to click. Inside it, **`name`** names an element in a failure message.
 - **`stored`**: the browser's storage as text, to compare before and after the tour.
+
+The check `welcome` opens each page at each size as a first visitor, four times. The panel must show with both
+buttons usable and no sideways overflow. Skip, Esc and a press elsewhere must each close it and leave nothing where it
+was, and a booking must then go through New booking and Save booking. "Show me how" must start the tour, which Next
+then takes to its end, and How to use must start it again. After a reload the panel must not come back. Inside it, **`bad`** notes one failure of that visit.
+
+### `checks/visitor.mjs`
+
+The checks open the pages with `?tour=off`, the link that never offers the tour, so the first visit's panel does not
+lie over what they test. Writing the stored answer before the page runs was tried and made the two-tab check flaky:
+the second tab sometimes read the browser's storage before the first tab's write had reached it.
+`checks/tutorial.mjs` opens the pages as a first visitor on purpose, to test the panel.
+
+- **`returning`**: makes every page the checks open get `?tour=off`; keeps the plain way to open a context as
+  `firstVisit`. Inside it, **`off`** adds the query to an address and **`wrap`** makes a page's `goto` use it.
 
 ### `checks/shots.mjs`
 

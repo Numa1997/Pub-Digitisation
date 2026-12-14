@@ -6,10 +6,12 @@
 // plan; and what the step does must follow (the step's own expected state). After the tour the stored book and the
 // page's settings are as they were. Then the layout faults the user saw: the table card and the totals of floor.html
 // cover no table of the plan, and choosing a table on a phone held sideways opens the section of the best table.
+// The other checks open the pages with ?tour=off (checks/visitor.mjs); this one also tests the first visit's panel.
 // It builds the venue's pages itself: the pub's into dist/, another venue's into dist/check/<venue id>/.
 import { join, resolve } from "node:path";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
+import { returning } from "./visitor.mjs";
 import { ROOT, DEFAULT_VENUE, loadVenue } from "../tools/venue.mjs";
 import { buildPages } from "../tools/build.mjs";
 
@@ -26,7 +28,7 @@ for (const [name, html] of Object.entries(buildPages(venue))) writeFileSync(join
 
 const results = [];
 const record = (check, summary, failures) => results.push({ check, summary, failures });
-const browser = await chromium.launch();
+const browser = returning(await chromium.launch());
 async function open(name, [w, h]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
   await ctx.route("**/*", r => /^(file|data|blob|about):/.test(r.request().url()) ? r.continue() : r.abort());
@@ -114,6 +116,67 @@ function probe() {
     await ctx.close();
   }
   record("tour", `the tour played with Next on ${seen.join(", ")}: every element it points at, before and after each click, is shown, on screen and uncovered; the pointer's tip lies on what it clicks; on a desk its words cover no table; each click's result follows; Back undoes a step; nothing is kept`, f);
+}
+
+/* ---- 1b. the first visit: a small panel asks once, the tour or straight to the page ----
+   A visitor with nothing stored sees the panel, with no sideways overflow. Skip, Esc and a press elsewhere on the page
+   each close it, leave nothing over the page, and the page works: a booking is made through New booking and Save.
+   After a reload it is not asked again. "Show me how" starts the tour, which then runs with Next to its end, and the
+   header's How to use starts it again. */
+{
+  const f = [], seen = [];
+  for (const name of PAGES) for (const wh of WIDTHS) {
+    const at = `${name} @${wh[0]}`;
+    for (const how of ["skip", "esc", "elsewhere", "go"]) {
+      const ctx = await browser.firstVisit({ viewport: { width: wh[0], height: wh[1] }, reducedMotion: "reduce" });
+      await ctx.route("**/*", r => /^(file|data|blob|about):/.test(r.request().url()) ? r.continue() : r.abort());
+      const page = await ctx.newPage(), errs = [], bad = (k, m) => f.push({ key: `${at} ${how} ${k}`, msg: `${at} (${how}): ${m}` });
+      page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error") errs.push(m.text()); });
+      await page.goto("file://" + join(DIST, name)); await page.waitForTimeout(SETTLE_MS);
+      await page.evaluate(probe);
+      const first = await page.evaluate(() => ({ why: document.getElementById("welcome").classList.contains("on")
+        ? __seen(document.getElementById("welGo")) || __seen(document.getElementById("welSkip")) : "the panel is not shown",
+        wide: document.documentElement.scrollWidth - innerWidth, box: document.getElementById("welcome").getBoundingClientRect().toJSON() }));
+      if (first.why) bad("shown", `first visit: ${first.why}`);
+      if (first.wide > 0) bad("overflow", `the page is ${first.wide} px wider than the screen with the panel open`);
+      if (how === "skip") await page.click("#welSkip");
+      else if (how === "esc") await page.keyboard.press("Escape");
+      else if (how === "elsewhere") await page.click("#dTitle");
+      else await page.click("#welGo");
+      await page.waitForTimeout(SETTLE_MS);
+      const after = await page.evaluate(b => ({ open: document.getElementById("welcome").classList.contains("on"), tour: TOUR.at && TOUR.at.k,
+        over: (e => e ? (e.closest("#welcome,#tour") ? e.closest("#welcome,#tour").id : "") : "")(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)) }), first.box);
+      if (after.open) bad("open", "the panel stayed open");
+      if (how === "go") {
+        if (after.tour !== 0) bad("tour", '"Show me how" did not start the tour at its first step');
+        const end = await page.evaluate(async () => { TOUR.hurry(); const done = new Set(); let ok = true, n = 0;
+          while (TOUR.at && n++ < 80) { if (TOUR.at.phase === "done") done.add(TOUR.at.id); if (TOUR.at.ok !== true && TOUR.at.ok !== null) ok = `${TOUR.at.id}: ${TOUR.at.ok}`; await TOUR.next(); }
+          return { ended: !TOUR.at, missed: TOUR.steps.filter(id => !done.has(id)), ok }; });
+        if (!end.ended) bad("end", "Next did not bring the tour to its end");
+        if (end.missed.length) bad("steps", `steps not finished: ${end.missed.join(", ")}`);
+        if (end.ok !== true) bad("step", end.ok);
+        await page.click("#helpBtn"); await page.waitForTimeout(SETTLE_MS);
+        if (await page.evaluate(() => !TOUR.at || TOUR.at.k !== 0)) bad("again", "How to use did not start the tour again");
+        await page.evaluate(() => TOUR.end());
+      } else {
+        if (after.tour !== null) bad("tour", "skipping started the tour");
+        if (after.over) bad("left", `#${after.over} still lies where the panel was`);
+        /* the page works: a booking through New booking and Save booking */
+        const made = await page.evaluate(async () => { document.getElementById("newBtn").click(); await new Promise(r => setTimeout(r, 50));
+          const n = document.getElementById("nName"); n.value = "Test party"; n.dispatchEvent(new Event("input", { bubbles: true }));
+          const save = document.querySelector('#focus [data-a="save"]'); if (!save || save.disabled) return "no Save booking to press";
+          save.click(); await new Promise(r => setTimeout(r, 50));
+          return [...live().values()].some(p => p.name === "Test party") || "Save booking made no booking"; });
+        if (made !== true) bad("book", made);
+      }
+      await page.reload(); await page.waitForTimeout(SETTLE_MS);
+      if (await page.evaluate(() => document.getElementById("welcome").classList.contains("on"))) bad("again", "the panel came back after a reload");
+      errs.forEach(e => bad("error", e));
+      await ctx.close();
+    }
+    seen.push(at);
+  }
+  record("welcome", `first visit on ${seen.join(", ")}: the panel shows, both buttons usable, no sideways overflow; Skip, Esc and a press elsewhere close it, leave nothing over the page and a booking can then be made; Show me how runs the tour to its end and How to use starts it again; after a reload it is not asked again`, f);
 }
 
 /* ---- 2. floor.html: the table card and the totals lie in the page, never on the plan ----

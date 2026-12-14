@@ -49,6 +49,7 @@ Another venue: `node tools/build.mjs path/to/venue.json out-dir`.
 | `checks/docs.mjs` | Checks the guide against the code and the example venue against the schema. |
 | `checks/reservations.mjs` | Drives the reservation page like a person, including the safety checks. |
 | `checks/tutorial.mjs` | Plays the "How to use" tour at every check size and fails if what it points at is hidden, covered or does not work. |
+| `checks/visitor.mjs` | Opens the pages in the checks with `?tour=off`, so the first visit's panel does not lie over them. |
 | `checks/geometry.mjs` | The overlap check's own geometry, apart from the floor engine. |
 | `checks/run.mjs` | All checks. `checks/known-failures.json` lists the failures that exist today and which step fixes them. |
 | `.github/workflows/` | `check.yml` runs the checks on every pull request; `pages.yml` publishes `dist/` from `main`. |

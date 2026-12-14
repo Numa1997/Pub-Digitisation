@@ -305,6 +305,16 @@ body[data-view=history] #rows{max-width:820px}
 #ghost.down svg,#ghost.down .dot{scale:.8}
 @keyframes press{0%,100%{scale:1}45%{scale:.8}}
 @keyframes ring{0%{opacity:.8;scale:.3}100%{opacity:0;scale:2.2}}
+/* the first visit: a choice, the tour or straight to the page */
+/* a small panel in the lower left corner, over the end of the list: no dimming, the page stays usable around it */
+#welcome{position:fixed;left:16px;bottom:calc(var(--footH) + 16px);z-index:60;width:min(360px,calc(100vw - 32px));display:none;
+  background:var(--card);border:var(--bw) solid var(--ink);border-radius:var(--r);padding:14px 16px 12px;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+#welcome.on{display:block}
+#welcome h3{margin:0 0 4px;font:400 1.5em/1.1 var(--serif),Georgia,serif}
+#welcome p{margin:0 0 10px} #welcome .later{color:var(--mut);font-size:.88em;margin:8px 0 0}
+#welcome .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px} #welcome .acts .btn{justify-content:center;text-align:center}
+#welcome.on>*{animation:rise var(--rise) var(--ease) both;animation-delay:calc(var(--k)*var(--stagger) + var(--rise-delay))}
+@media (max-height:500px){ #welcome{bottom:12px;left:12px;width:min(330px,calc(100vw - 24px));padding:10px 12px} #welcome p{display:none} }
 /* what the pointer is about to click (dashed), and what it clicked (solid, lit) */
 #tmark{position:fixed;left:0;top:0;width:0;height:0;border-radius:10px;pointer-events:none;opacity:0;border:2px dashed var(--red);transition:opacity .45s var(--ease),background-color .45s var(--ease)}
 #tmark.aim{opacity:1}
@@ -462,6 +472,11 @@ html.nomotion *,html.nomotion *::before,html.nomotion *::after{transition:none!i
   <div id="ghost"><svg viewBox="0 0 26 30" aria-hidden="true"><path d="M3 2 L3 24 L9 18.5 L13 27.5 L17 25.8 L13 17 L21 17 Z" fill="#fbf8f1" stroke="#211a13" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="dot"></span><span class="ring"></span></div>
   <div id="tcap" role="dialog" aria-label="How to use"><span class="k" id="tourK" style="--k:0"></span><h3 id="tourH" style="--k:1"></h3><p id="tourP" style="--k:2"></p><p class="hint" id="tourHint" style="--k:3"></p>
     <div class="acts" style="--k:4"><button class="btn" id="tourSkip">Skip</button><span class="grow"></span><button class="btn" id="tourBack">Back</button><button class="btn primary" id="tourNext">Next</button></div></div></div>
+<div id="welcome" role="dialog" aria-labelledby="welH">
+  <h3 id="welH" style="--k:0">New to this page?</h3>
+  <p style="--k:1">A short tour shows how to read the plan, book a table, change a booking and undo. A pointer makes each click when you press Next; nothing it does is kept.</p>
+  <div class="acts" style="--k:2"><button class="btn primary" id="welGo">Show me how</button><button class="btn" id="welSkip">Skip, go to the page</button></div>
+  <p class="later" id="welLater" style="--k:3"></p></div>
 <div id="pickPill"><span id="pickT"></span><button id="pickPX">Cancel</button></div>
 <div id="tuner"></div>
 <div id="toast"></div>
@@ -1180,7 +1195,19 @@ const App=(function(){
     $("ghost").classList.remove("on","press","down"); markOn(null); cancelAnimationFrame(ghostAnim); ghostP=null;
     $("tour").classList.remove("on"); $("tour").setAttribute("aria-hidden","true"); document.documentElement.classList.remove("nomotion"); scrollTo({top:y}); }
   $("helpBtn").onclick=()=>tourStart();
-  if(!Store.get("tour.seen",false)) $("helpBtn").classList.add("new");   // the first visit: the button is marked, nothing opens by itself
+  if(!Store.get("tour.seen",false)) $("helpBtn").classList.add("new");   // until the tour has been seen, its button is marked
+  /* the first visit asks once, in a small panel that blocks nothing: the tour, or straight to the page. Either answer
+     is kept for this venue, so it is not asked again. Esc, or a press anywhere else on the page, is Skip (and that
+     press still does what it does). ?tour=reset in the address forgets the answer, to see the question again. */
+  function welcome(on){ $("welcome").classList.toggle("on",on); if(!on) return;
+    $("welLater").textContent=`${layout()==="desk"?"How to use":"The ? button"}, at the top, plays the tour any time.`; }
+  function welcomeAnswer(go){ if(!$("welcome").classList.contains("on")) return; Store.set("welcome","answered"); welcome(false); if(go) tourStart(); }
+  $("welGo").onclick=()=>welcomeAnswer(true); $("welSkip").onclick=()=>welcomeAnswer(false);
+  addEventListener("pointerdown",e=>{ if(!e.target.closest("#welcome")) welcomeAnswer(false); },true);
+  addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("welcome").classList.contains("on")){e.stopImmediatePropagation();welcomeAnswer(false);} },true);
+  try{ if(new URLSearchParams(location.search).get("tour")==="reset"){ Store.set("welcome",null); Store.set("tour.seen",null); $("helpBtn").classList.add("new"); } }catch(e){}
+  let tourParam=null; try{ tourParam=new URLSearchParams(location.search).get("tour"); }catch(e){}
+  if(!Store.get("welcome",null)&&tourParam!=="off") welcome(true);   // ?tour=off: a link that never offers the tour (a wall screen, the checks)
   $("tourNext").onclick=()=>tourNext();
   $("tourBack").onclick=()=>tourBack();
   $("tourSkip").onclick=()=>tourEnd();
@@ -1192,6 +1219,7 @@ const App=(function(){
     spotR=null; spotTo(tour.el,st,tour.phase==="aim"&&tour.aim?tour.aim.el:null);
     if(tour.phase==="aim"){ const a=aimOf(st,tour.el); ghostP=a.pts[0]; $("ghost").style.transform=`translate(${ghostP[0]}px,${ghostP[1]}px)`; markOn(a.el,"aim"); tour.aim={x:a.pts[0][0],y:a.pts[0][1],el:a.el,pts:a.pts}; } });
   window.TOUR={start:tourStart, go:tourGo, next:tourNext, back:tourBack, end:tourEnd, layout,
+    hurry(){ if(tour){tour.fast=true; document.documentElement.classList.add("nomotion");} },   // the checks: the rest of a running tour without motion
     get steps(){return (tour?tour.steps:STEPS.filter(st=>!st.only||st.only.includes(layout()))).map(st=>st.id);},
     get at(){return tour?{k:tour.k,id:tour.steps[tour.k]&&tour.steps[tour.k].id,ok:tour.ok,el:tour.el,phase:tour.phase,aim:tour.aim}:null;}};
   window.RES={state,openTable,tap,setSection,setTime,live,engine:Engine,model:EM};
