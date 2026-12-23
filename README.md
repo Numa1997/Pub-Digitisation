@@ -23,7 +23,7 @@ You need Node.js 22. Once: `npm ci` (and `npx playwright install chromium` if no
 |---|---|
 | `make build` | Builds `dist/floor.html`, `dist/reservations.html`, `dist/app.html` and `dist/index.html`. |
 | `make check` | Runs the engine's unit tests, the docs checks, every check on the worked example venue, then builds the pub's pages and runs every check, one line per check. Exit code 1 on a new failure. |
-| `make test` | The unit tests alone (`node --test`): reservation engine and floor engine. |
+| `make test` | The unit tests alone (`node --test`): reservation engine, floor engine, and the backend on a local runtime. |
 | `make shots` | Screenshots of every page at every check width, in `shots/`. |
 
 Another venue: `node tools/build.mjs path/to/venue.json out-dir`.
@@ -82,4 +82,4 @@ fixed, the run fails until its entry is removed, so the list cannot go stale.
 
 `venue.json` keeps every value the user has not confirmed visibly flagged: `unconfirmed` lists them,
 `openQuestions` holds the questions, and tables carry `flags` (`seatsUnknown`, `notOnPlan`,
-`numberInferred`, `shapeUnconfirmed`). Booking data lives only in the browser (localStorage).
+`numberInferred`, `shapeUnconfirmed`). Booking data lives only in the browser (localStorage). `backend/` holds a tested server for them that is not deployed or used yet, see [backend/README.md](backend/README.md).

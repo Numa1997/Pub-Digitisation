@@ -1,0 +1,2 @@
+# Copy to backend/.dev.vars for local work; that file is ignored by git. This is Cloudflare's public test secret, which always passes.
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
