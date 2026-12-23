@@ -202,3 +202,23 @@ test("the build's inlined engine is the same engine", () => {
   assert.equal(ctx.Engine.law(m, new Map(), P("a", 3, ["500"])).ok, true);
   assert.equal(ctx.Engine.suggest(m, new Map(), { date: d0, start: 30, len: 8, n: 11 })[0].ids[0], "540");
 });
+
+test("suggestions: a single table before a combination, then no extra chairs, then the fewest empty seats", () => {
+  let seed = RANDOM_SEED;
+  const rnd = n => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+  const key = x => [x.ids.length, x.extraChairs > 0 ? 1 : 0, x.waste];
+  const before = (a, b) => a.reduce((d, v, k) => d || v - b[k], 0) <= 0;
+  let lists = 0;
+  for (let round = 0; round < 40; round++) {
+    const L = new Map(Array.from({ length: rnd(60) }, (_, i) => P(`r${i}`, 1, [M.ids[rnd(M.N)]], rnd(M.S - 8), 1 + rnd(8))).map(p => [p.rid, p]));
+    for (let q = 0; q < 25; q++) {
+      const n = 1 + rnd(10), start = rnd(M.S - 8), near = [M.ids[rnd(M.N)]];
+      const out = E.suggest(M, L, { date: d0, start, len: 8, n, near });
+      out.slice(1).forEach((x, i) => assert.ok(before(key(out[i]), key(x)), `${out[i].ids} before ${x.ids} for ${n}`));
+      const singles = M.ids.filter(id => E.law(M, L, { rid: null, n, date: d0, tables: [id], start, len: 8 }).ok);
+      assert.equal(out.filter(x => x.ids.length === 1).length, singles.length);
+      lists += out.length > 1;
+    }
+  }
+  assert.ok(lists > 500, "too few lists with something to order");
+});

@@ -186,7 +186,7 @@ const SESSION = await (async () => { const { ctx, page } = await open(WIDTHS[3])
     const { ctx, page, errs } = await open(WIDTHS[3]);
     await page.evaluate(({ X, name }) => { LOG = []; save(); commit({ name, n: 2, date: V.date, tables: [X], start: 0, len: 4 }); V.s0 = 4; render(); }, { X, name: HOSTILE_NAME });
     await page.locator(`#plan .t[data-id="${X}"]`).dispatchEvent("click");                    // free at slot 4: a draft at X starts
-    for (let k = 0; k < 2; k++) await page.click('.draft [data-a="t-"]');                     // back to slot 2: clashes with the hostile booking
+    await page.locator('.draft [data-a="at"][data-v="0"]').first().click();                    // back to slot 0: clashes with the hostile booking
     await page.waitForTimeout(SETTLE_MS);
     const r = await page.evaluate(() => ({ msg: document.querySelector(".draft .msg")?.textContent ?? "", imgs: document.querySelectorAll("img").length, pwned: !!window.__pwned }));
     if (!r.msg.includes("<img")) fail("name shown", `the clash message does not show the guest's name as text: "${r.msg}"`);
@@ -304,6 +304,47 @@ const SESSION = await (async () => { const { ctx, page } = await open(WIDTHS[3])
     await ctx.close();
   }
   record("app-join", `app.html at ${WIDTHS.length} widths, ${slots} times: one page, no frames; plan marks exactly the running bookings and their chairs; the boxes per section and All equal sums over O; a table opens its booking and a box chooses the section`, f);
+}
+
+/* ---- 5. steadiness and wording: the page keeps its width when a scrollbar is needed, one of a thing is never written in the
+   plural, and the new booking survives what a person does beside it ---- */
+{
+  const f = [], bars = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });   // real scrollbars, which take width
+  const ctx = await bars.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" }), page = await ctx.newPage();
+  await page.goto(PAGE + "?tour=off"); await page.waitForTimeout(SETTLE_MS);
+  const one = () => { LOG = []; save(); commit({ name: "Single", n: 1, date: V.date, tables: [RES.model.ids.find(id => RES.model.maxGuests[RES.model.index[id]] > 0)], start: 0, len: 2 }); };
+  /* a list longer than the plan beside it, in a window just tall enough to hold it: opening a booking then needs a scrollbar */
+  await page.evaluate(() => { LOG = []; save(); RES.model.ids.filter(id => RES.model.maxGuests[RES.model.index[id]] > 0).slice(0, 9)
+    .forEach((id, k) => commit({ name: `Party ${k}`, n: 1, date: V.date, tables: [id], start: 0, len: 2 })); render(); });
+  const height = await page.evaluate(() => Math.ceil(document.querySelector(".pane.list").getBoundingClientRect().bottom + scrollY) + 16);
+  await page.setViewportSize({ width: 1440, height }); await page.waitForTimeout(SETTLE_MS);
+  const wide = () => page.evaluate(() => [document.documentElement.clientWidth, document.documentElement.scrollHeight > innerHeight]);
+  const shut = await wide(); await page.click("#rows .row .who"); await page.waitForTimeout(SETTLE_MS * 3); const open_ = await wide();
+  if (!open_[1]) f.push("an opened booking did not make the page outgrow the window, so nothing was tested");
+  if (shut[0] !== open_[0]) f.push(`the page was ${shut[0]} px wide and is ${open_[0]} px once a scrollbar is needed`);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(`(${one})(); render()`);
+  for (const v of VIEWS) {
+    await page.click(`#views [data-v="${v}"]`); await page.waitForTimeout(SETTLE_MS);
+    const m = (await page.evaluate(() => document.body.innerText)).match(/(?<![\d:.])\b1 (bookings|guests|tables|seats|chairs)\b/);
+    if (m) f.push(`${v}: the page says "${m[0]}"`);
+  }
+  await page.click('#views [data-v="list"]');
+  await page.evaluate(() => { LOG = []; save(); render(); });
+  await page.click("#newBtn");
+  if (await page.locator('#focus .draft [data-a="walkin"]').count()) {   // a walk-in exists only on the working day, which the page opens on
+    await page.fill("#nName", "Kept name"); await page.click('#focus [data-a="n"][data-v="3"]');
+    await page.locator("#plan .t.fit").first().dispatchEvent("click"); await page.waitForTimeout(SETTLE_MS);
+    const kept = await page.evaluate(() => [document.getElementById("nName")?.value, document.querySelector('#focus [data-a="n"][aria-pressed="true"]')?.textContent]);
+    if (kept[0] !== "Kept name" || kept[1] !== "3") f.push(`after a tap on the plan the form holds ${JSON.stringify(kept)}`);
+    await page.evaluate(() => { LOG = []; save(); commit({ name: "Other", n: 2, date: V.date, tables: [RES.model.ids.find(id => RES.model.maxGuests[RES.model.index[id]] > 1)], start: 0, len: 2 }); render(); });
+    await page.click("#rows .row .who"); await page.click("#newBtn");
+    if (await page.inputValue("#nName").catch(() => "") !== "Kept name") f.push("an unfinished booking was lost when another one was opened");
+    await page.fill("#nName", ""); await page.click('#focus [data-a="walkin"]'); await page.waitForTimeout(SETTLE_MS);
+    if (await page.evaluate(() => live().size) !== 2) f.push("Seat now as walk-in did not book without a name");
+  }
+  await bars.close();
+  record("res-steady", "the page keeps its width when a scrollbar is needed; no view writes one booking, guest, table or seat in the plural; a plan tap and opening another booking keep the unfinished one; a walk-in needs no name", f.map(msg => ({ msg })));
 }
 
 await browser.close();

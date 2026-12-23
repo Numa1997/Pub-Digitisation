@@ -24,6 +24,7 @@ body{background:var(--bg);color:var(--ink);font:400 15px/1.4 "IBM Plex Sans",sys
 header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:14px 18px 6px;min-width:0}
 header h1{margin:0;font:400 2.1em/1 "Instrument Serif",Georgia,serif;letter-spacing:-.01em}
 #tot{color:var(--mut);min-width:0}
+header .home{margin-left:auto;align-self:center;display:inline-flex;padding:4px 8px;color:inherit;border:1.5px solid var(--line,currentColor);border-radius:8px}
 nav{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:6px 18px 12px;min-width:0}
 nav .rule{flex:0 0 1.5px;align-self:stretch;background:var(--line);margin:4px 4px}
 nav button{flex:0 0 auto;font:inherit;font-weight:500;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:7px 16px;cursor:pointer;
@@ -78,7 +79,7 @@ svg{width:100%;height:100%;display:block;touch-action:manipulation}
   body{overflow:auto;-webkit-tap-highlight-color:transparent}
   #app{height:auto;min-height:100dvh;display:flex;flex-direction:column;padding-bottom:24px}
   #turn{order:1} #sheet{order:2} #top{order:0}
-  header{padding:18px 16px 4px;display:block} header h1{font-size:2.2em} #tot{display:block;margin-top:6px}
+  header{padding:18px 16px 4px;display:block;position:relative} header .home{position:absolute;top:16px;right:16px} header h1{font-size:2.2em} #tot{display:block;margin-top:6px}
   nav{display:none}
   main{display:contents}
   main>svg,.key,#cardw{display:none}
@@ -124,7 +125,7 @@ svg{width:100%;height:100%;display:block;touch-action:manipulation}
 </head>
 <body>
 <div id="app">
-  <header><h1 id="title">Floor plan</h1><span id="tot"></span></header>
+  <header><h1 id="title">Floor plan</h1><span id="tot"></span><a class="home" href="index.html" aria-label="Front page" title="Front page"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg></a></header>
   <div id="top"><nav id="nav" aria-label="Sections and options"></nav>
     <div id="cardw" aria-live="polite"><div><div id="card"><div id="cardT"></div><button id="cardX">Close</button></div></div></div></div>
   <div id="sheet" aria-hidden="true"><div><div class="box"><table><thead><tr><th>Section</th><th>Places</th><th>Chairs</th><th>Extra</th><th>Up to</th><th>No count</th></tr></thead>

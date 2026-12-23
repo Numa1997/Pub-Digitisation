@@ -72,7 +72,7 @@ Another venue: `node tools/build.mjs path/to/venue.json out-dir`.
 10. `law-extra-chairs`: a party that needs the extra chairs of a free table is accepted.
 11. `docs-dictionary`: every function in the code has an entry in `docs/guide.md`, and every entry names a function that exists.
 12. `docs-example`: the worked example `docs/example/venue.json` satisfies the schema; checks 1 to 10 (not 2) and the reservation checks also run on it and on `test/fixtures/minimal/venue.json`.
-13. `checks/reservations.mjs`: `res-views`, `res-totals`, `res-session`, `res-safety` (a hostile guest name stays text; two tabs cannot lose each other's bookings; a stored log that breaks the law is named in a warning; after midnight the evening keeps its date) and `app-join`.
+13. `checks/reservations.mjs`: `res-views`, `res-totals`, `res-session`, `res-safety` (a hostile guest name stays text; two tabs cannot lose each other's bookings; a stored log that breaks the law is named in a warning; after midnight the evening keeps its date), `app-join` and `res-steady` (same page width with and without the need to scroll; no plural for one; the unfinished booking is kept; a walk-in needs no name).
 14. `checks/home.mjs`: `home-links`, `home-plan`, `home-law`, `home-story`, `home-totals`, `home-entry`, `home-scroll` and `home-still`, described at the top of the file.
 
 A failure listed in `checks/known-failures.json` shows as KNOWN and does not fail the run. Once it is
