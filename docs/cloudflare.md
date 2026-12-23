@@ -6,7 +6,7 @@ Each statement of fact carries a link, a file or a command. The links were read 
 
 ## In half a page
 
-**Where it stands.** The server program and the server version of the bookings pages are written and tested on a developer's computer (folder `backend/`, command `npm test`). The owner has said yes to a test system that only one person can reach. Nothing has been created in a Cloudflare account yet. The published pages on GitHub still keep their bookings in each browser.
+**Where it stands.** The server program and the server version of the bookings pages are written and tested on a developer's computer (folder `backend/`, command `npm test`). A test system is online on the owner's Cloudflare account, behind a sign-in for one person, with invented names only. The published pages on GitHub still keep their bookings in each browser.
 
 **What changes for the staff.** They open one address and sign in with a one-time code sent to their e-mail. A booking made on one screen appears on the others. If two people take the same table at once, the second is told why the booking was not saved. The pages need the internet, which the GitHub pages do not once they are open.
 
@@ -99,7 +99,7 @@ Only the guest's name and the optional note are stored, no telephone number or e
 | --- | --- | --- | --- |
 | 1 | done | Server program and server pages (C1, C2) | |
 | 2 | done | The owner said yes to the test system (U1, U9) | |
-| 3 | Claude | Database, Worker, sign-in wall, then open the address (C3, C4, C5) | step 2 |
+| 3 | done | Database, Worker, sign-in wall, address, first owner (C3, C4, C5) | |
 | 4 | owner | Sign in once with the e-mail code | step 3 |
 | 5 | Claude | Trial with invented names, a restore and a way-back exercise (C6) | step 4 |
 | 6 | owner | Plan, web address, staff list, legal points (U2, U3, U6, U7) | step 5 |
@@ -131,9 +131,9 @@ Only the guest's name and the optional note are stored, no telephone number or e
 | --- | --- | --- | --- | --- | --- |
 | C1, done | | The bookings page accepts a server store and shows why a change was refused | `npm test`, `make check` | revert the pull request | no |
 | C2, done | C1 | `npm run backend:site` makes the server copy of the pages, marked "Test system" | `backend/test/pages.test.mjs` | revert | no |
-| C3 | U1, U9 | Create the database `floor-plan` in the EU (`npx wrangler d1 create floor-plan --jurisdiction=eu`). The EU setting can only be chosen at creation | the database list shows it with EU | delete the empty database | yes |
-| C4 | C3, U4 | Release the Worker with its address switched off, add the sign-in wall, give the Worker the team name and application tag as secrets, then switch the address on | a request without sign-in shows only the sign-in, and `/api/version` equals the released version | disable the address | yes |
-| C5 | C4 | Enter the first owner directly in the database | `/api/me` after sign-in | delete the member row | yes |
+| C3, done | U1, U9 | Create the database `floor-plan` in the EU (`npx wrangler d1 create floor-plan --jurisdiction=eu`). The EU setting can only be chosen at creation | the database list shows it with EU | delete the empty database | yes |
+| C4, done | C3, U4 | Release the Worker with its address switched off, add the sign-in wall, give the Worker the team name and application tag as secrets, then switch the address on | a request without sign-in shows only the sign-in, and `/api/version` equals the released version | disable the address | yes |
+| C5, done | C4 | Enter the first owner directly in the database | `/api/me` after sign-in | delete the member row | yes |
 | C6 | C5 | Trial with invented names on two devices, one restore | the same booking on both | | yes |
 | C7 | C6, U6, U7 | Real use | first real booking | switch off, see below | yes |
 | C8 | C7, U8 | Public booking form on | a test booking from outside | set `PUBLIC_BOOKING` to `off` | yes |
@@ -174,7 +174,14 @@ The owner already runs a small private app behind the same kind of sign-in.
 
 | Date | Change | How to undo |
 | --- | --- | --- |
-| | Nothing has been changed yet. | |
+| 23 December 2026 | D1 database `floor-plan` created, EU | delete the database |
+| 23 December 2026 | Worker `floor-plan-backend` created, address and previews off | delete the Worker |
+| 23 December 2026 | Access application `floor-plan` on the Worker, one allow policy for one person, 24 h | delete the application (disable the address first) |
+| 23 December 2026 | Repository connected to Workers Builds, one trigger for the branch `online` | delete the trigger |
+| 23 December 2026 | Branch `online` created, first release: three database migrations, the server program and pages, the Durable Object | roll back, or delete the Worker |
+| 23 December 2026 | The two sign-in secrets set | delete them, the Worker then refuses everything |
+| 23 December 2026 | First owner entered in the database | delete the member row |
+| 23 December 2026 | Address switched on, previews off, build settings `D1_DATABASE_ID` and `WORKERS_DEV` set | disable the address, see below |
 
 ## How to switch it off within a minute
 

@@ -208,8 +208,9 @@ describe("the log", () => {
     assert.ok(accepted > 50 && refused > 5, `${accepted} accepted, ${refused} refused`);
   });
   test("nobody can rewrite it, not even with direct access to the database", async () => {
-    await Promise.all(["UPDATE events SET role = 'owner'", "DELETE FROM events", "UPDATE admin_log SET actor = 'x'", "DELETE FROM admin_log"].map(s =>
-      assert.rejects(b.sql(s), e => /append-only/.test((e.stdout ?? "") + (e.stderr ?? "") + e.message))));
+    /* one at a time: each statement is its own process on the same database file, and four at once can find it locked */
+    for (const s of ["UPDATE events SET role = 'owner'", "DELETE FROM events", "UPDATE admin_log SET actor = 'x'", "DELETE FROM admin_log"])
+      await assert.rejects(b.sql(s), e => /append-only/.test((e.stdout ?? "") + (e.stderr ?? "") + e.message));
   });
   test("it holds no name and no address", async () => {
     const text = JSON.stringify(await b.sql("SELECT * FROM events; SELECT * FROM admin_log"));
