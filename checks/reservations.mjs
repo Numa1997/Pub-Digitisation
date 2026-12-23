@@ -249,7 +249,7 @@ const SESSION = await (async () => { const { ctx, page } = await open(WIDTHS[3])
       return { date: V.date, today: today(), status: p ? statusOf(p) : "missing", slot: nowSlot(), afterNow: V.date }; });
     if (pastMidnight) {
       if (r.today !== E) fail("midnight day", `at 00:${mm} the working day is ${r.today}, expected the evening ${E}`);
-      if (r.status !== "seated") fail("midnight status", `at 00:${mm} the party of 23:00-closing shows as ${r.status}, expected seated`);
+      if (r.status !== "due") fail("midnight status", `at 00:${mm} the party of 23:00-closing shows as ${r.status}, expected due (nobody has marked it arrived)`);
       if (r.afterNow !== E) fail("midnight now", `Now at 00:${mm} jumps to ${r.afterNow}, expected ${E}`);
     } else if (r.status !== "done") fail("closed status", `after closing the evening's last party shows as ${r.status}, expected done`);
     await page.evaluate(() => { LOG = []; save(); }); await ctx.close();
@@ -367,6 +367,10 @@ const SESSION = await (async () => { const { ctx, page } = await open(WIDTHS[3])
 
   await fresh();
   const gone = await book("Ada", 2, now - 2, 2 * SPH);
+  const row = `#rows [data-r="${gone.rid}"]`, stateOf = () => page.textContent(`${row} .st`);
+  if (!/Late/.test(await stateOf())) f.push(`a party ${2 * M.slot} min past its time and not marked reads "${await stateOf()}"`);
+  await page.click(`${row} [data-a="came"]`);
+  if (await stateOf() !== "Seated now") f.push("“Arrived” does not seat the party");
   await page.click(`#rows [data-r="${gone.rid}"] [data-a="left"]`);
   const after = await page.evaluate(([rid]) => ({ len: live().get(rid).len, taken: Engine.occupancy(EM, live(), today()).filter((x, k) => k % EM.S === nowSlot() && x).length }), [gone.rid]);
   if (after.len !== 2 || after.taken !== 0) f.push(`“Guests left” gave length ${after.len} and ${after.taken} taken tables`);
@@ -394,8 +398,26 @@ const SESSION = await (async () => { const { ctx, page } = await open(WIDTHS[3])
   if (!await page.locator(`#rows [data-r="${soon.rid}"].open`).count()) f.push("Enter on a row does not open it");
   await page.fill("#q", "Zed"); await page.click(`#rows button.line[data-r="${far.rid}"]`);
   if (await page.evaluate(([d]) => window.RES.state().date !== d, [far.date])) f.push("a search result on another day does not go there");
+  /* no-show, a note with HTML in it, and a log written before these fields existed */
+  await fresh();
+  const miss = await book("Dee", 2, now - 2, 2 * SPH);
+  await page.click(`#rows [data-r="${miss.rid}"] [data-a="noshow"]`);
+  const gonewhy = await page.evaluate(() => [LOG[LOG.length - 1].why, noShows(today()).length, live().size]);
+  if (gonewhy.join() !== "noshow,1,0") f.push(`“No-show” left ${gonewhy}`);
+  await page.click("#undoBtn");
+  if (await page.evaluate(() => [live().size, noShows(today()).length].join()) !== "1,0") f.push("undo does not take a no-show back");
+  if (!await page.locator(`#rows [data-r="${miss.rid}"].open`).count()) await page.click(`#rows [data-r="${miss.rid}"] .time`);
+  await page.fill("#rNote", HOSTILE_NAME); await page.press("#rNote", "Tab");
+  const noted = await page.evaluate(([rid]) => [live().get(rid).note, !!window.__pwned, document.querySelectorAll("#rows img").length], [miss.rid]);
+  if (noted[0] !== HOSTILE_NAME || noted[1] || noted[2]) f.push(`a note with HTML in it is not kept as text: ${noted}`);
+  await page.fill("#rNote", ""); await page.press("#rNote", "Tab");
+  if (await page.evaluate(([rid]) => "note" in live().get(rid), [miss.rid])) f.push("an emptied note stays on the booking");
+  await page.evaluate(([now, len]) => { const p = { rid: "old1", name: "Old", n: 1, date: today(), tables: fits(live(), today(), now, len, 1, null)[0].ids, start: now, len };
+    localStorage.clear(); Store.set(LOG_KEY, [{ type: "book", p, at: new Date().toISOString() }]); }, [now, SPH]);
+  await page.goto(PAGE);
+  if (await page.evaluate(() => [live().size, BROKEN.length].join()) !== "1,0") f.push("a log without the new fields does not load unchanged");
   f.push(...errs); await ctx.close();
-  record("res-evening", "guests leaving free their table; a table booked later takes a shorter walk-in; a full house names the next free time; arrivals per slot; search finds other days; rows open by keyboard", f.map(msg => ({ msg })));
+  record("res-evening", "guests leaving free their table; a table booked later takes a shorter walk-in; a full house names the next free time; arrivals per slot; search finds other days; rows open by keyboard; arrived, late, no-show with undo; notes stay text; old logs load", f.map(msg => ({ msg })));
 }
 
 await browser.close();

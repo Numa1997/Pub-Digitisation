@@ -94,6 +94,9 @@ function demo(){
   if(mine.length>2){ const p=mine[1], to=drawnFits({date:p.date,start:p.start,len:p.len,n:p.n,ignore:p.rid}).find(x=>x.ids.join()!==p.tables.join());
     if(to){const q={...p,tables:to.ids}; L.set(q.rid,q); ev("move",{from:p,to:q});}
     const c=mine[mine.length-1]; L.delete(c.rid); ev("cancel",{p:c}); }
+  /* parties that came an hour ago or more are marked as here, later ones are still due */
+  const ns=nowSlot(), hour=Math.round(60/DELTA);
+  log.forEach(e=>{const p=e.type==="move"?e.to:e.p; if(p.date===days[0]&&p.start<=ns-hour){p.arrived=true; if(e.from) e.from.arrived=true;}});
   return log;}
 
 /* ---- shared actions used by every template ---- */
@@ -119,21 +122,31 @@ function validate(L,D){
 }
 /* a reservation id no other page or device will draw: time, then 48 random bits */
 const newRid=()=>"r"+Date.now().toString(36)+Array.from(crypto.getRandomValues(new Uint16Array(3)),x=>x.toString(36).padStart(4,"0")).join("");
+/* the two fields a booking carries only when there is something to say: arrived (the party is here) and a note
+   about the visit. Both are absent otherwise, so logs written before them load unchanged. */
+const NOTE_MAX=140;
+function extras(p,from){ const note=String(from.note||"").trim().slice(0,NOTE_MAX);
+  delete p.note; delete p.arrived; if(from.arrived) p.arrived=true; if(note) p.note=note; return p; }
 function commit(D){                       // book (new) or move (existing); returns the stored reservation or null
   sync(); const L=fold(LOG.length);
-  const p={rid:D.rid||newRid(),name:String(D.name).trim(),n:D.n,date:D.date,tables:[...D.tables],start:D.start,len:D.len};
+  const p=extras({rid:D.rid||newRid(),name:String(D.name).trim(),n:D.n,date:D.date,tables:[...D.tables],start:D.start,len:D.len},D);
   if(!validate(L,p).ok) return null;
   if(D.rid){const from=L.get(D.rid); if(!from) return null; if(JSON.stringify(from)!==JSON.stringify(p)) append({type:"move",from,to:p});}
   else append({type:"book",p});
   return p;
 }
-function cancelRes(rid){sync(); const p=fold(LOG.length).get(rid); if(p) append({type:"cancel",p}); return p;}
-/* finished, seated or upcoming, by the working day; while closed, before opening is upcoming and after closing is done */
+function cancelRes(rid,why){sync(); const p=fold(LOG.length).get(rid); if(p) append(why?{type:"cancel",p,why}:{type:"cancel",p}); return p;}
+/* the parties that never came on a day: cancellations marked so, and not taken back since */
+function noShows(date){ const back=new Set(LOG.filter(e=>Number.isInteger(e.undo)).map(e=>e.undo)); return LOG.filter((e,k)=>e.why==="noshow"&&e.p.date===date&&!back.has(k)); }
+/* finished, here, due or upcoming, by the working day; while closed, before opening is upcoming and after closing is done.
+   "Here" is what somebody has said (arrived); the clock alone only says that a party is due. */
 function statusOf(p){ const d=nowDay(); if(p.date<d.date) return "done"; if(p.date>d.date) return "upcoming";
-  const ns=d.slot>=0?d.slot:(clockNow().minutes>=OPEN?S:-1); if(ns>=p.start+p.len) return "done"; if(ns>=p.start) return "seated"; return "upcoming"; }
+  const ns=d.slot>=0?d.slot:(clockNow().minutes>=OPEN?S:-1); if(ns>=p.start+p.len) return "done"; if(p.arrived) return "seated"; if(ns>=p.start) return "due"; return "upcoming"; }
+/* minutes since the arrival time of a booking of the running day */
+const lateMinutes=p=>(clockNow().minutes-EM.open-p.start*DELTA+2880)%1440;
 function dayList(L,date){return [...L.values()].filter(p=>p.date===date).sort((a,b)=>a.start-b.start||a.name.localeCompare(b.name));}
 function peakOf(rho){let m=0,at=0;rho.forEach((v,s)=>{if(v>m){m=v;at=s;}});return {m,at};}
-function evLine(e){const p=e.type==="move"?e.to:e.p;return {sign:{book:"+",cancel:"−",move:"→"}[e.type],label:{book:"Booked",cancel:"Cancelled",move:"Moved"}[e.type],p,from:e.from};}
+function evLine(e){const p=e.type==="move"?e.to:e.p;return {sign:{book:"+",cancel:"−",move:"→"}[e.type],label:e.why==="noshow"?"No-show":{book:"Booked",cancel:"Cancelled",move:"Moved"}[e.type],p,from:e.from};}
 const clampS=s=>Math.max(0,Math.min(S-1,s));
 
 /* ---- stored bookings that break the law now (the venue file changed a seat count, or an old log): they are

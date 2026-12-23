@@ -425,8 +425,11 @@ floor engine and plan drawing (`FloorEngine`, `FloorDraw`), so this page draws t
 - **`validate`**: asks the law about a booking and returns the first reason in words; also requires a name.
 - **`newRid`**: a new booking number, from the clock and a random part, so two tabs never make the same one.
 - **`commit`**: saves a new booking or a change to one, as one line, if `validate` allows it.
+- **`extras`**: keeps the two optional fields, arrived and note, only when they say something.
 - **`cancelRes`**: cancels a booking (writes a "cancelled" line).
+- **`noShows`**: the bookings of a day marked as never come and not undone.
 - **`statusOf`**: upcoming, seated now, or finished, by the working day.
+- **`lateMinutes`**: minutes since the arrival time of a booking of the running day.
 - **`dayList`**: the bookings of one date, by time, then by name.
 - **`peakOf`**: the highest value in a row of numbers and where it is.
 - **`evLine`**: one notebook line in words: sign, label, booking.
@@ -617,6 +620,10 @@ Words, counts and the form of a booking:
 - **`offersHTML`**: when nothing fits, the buttons for the next free time and for a shorter stay.
 - **`otherDays`**: the search results found on other days than the one shown.
 - **`paceHTML`**: the arrivals strip: guests arriving in each quarter-hour of the next two hours.
+- **`stateText`**: the words under a name: due, late by so many minutes, seated, finished.
+- **`actsHTML`**: the buttons on a row: arrived, no-show, guests left.
+- **`btn`**: one of those buttons, with a spoken name that says whose it is.
+- **`noteHTML`**: the field for a note about the visit.
 - **`evText`**: one event of the history in words.
 - **`undo`**: takes back the last change, says which one and shows it.
 
@@ -800,6 +807,7 @@ notebook that breaks the law is kept and named in a warning; after midnight the 
 - **`x`**: one edge of one element, in whole pixels.
 - **`fresh`**: empties the book and sets the page to the present time, before each case of the evening check.
 - **`book`**: books the first table that fits, through the page's own save.
+- **`stateOf`**: the words under the name in one row, read by the evening check.
 
 ### `checks/tutorial.mjs`
 
