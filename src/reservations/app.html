@@ -580,7 +580,6 @@ const App=(function(){
   const PACE_SLOTS=2*SPH;                             // the arrivals strip looks this far ahead of the clock shown
   const OTHER_DAYS_SHOWN=8;                           // search results from days other than the one shown
   const LATE_MIN=15;                                  // minutes after the arrival time from which a party is late and may be a no-show
-  const WALK_IN="Walk-in";                            // the name a party without a booking is kept under
 
   /* ---- the venue: sections, tables, limits, all from venue.json through the engine ---- */
   const VT=Object.fromEntries(VENUE.tables.map(t=>[t.id,t]));
@@ -1117,7 +1116,7 @@ const App=(function(){
     if(!at){const sh=shorter(L,today(),s,len,D.n,want); if(sh){at=sh;len=sh.len;}}
     if(!at){toast(D.tables.length&&!D.auto?`Table ${D.tables.join(" + ")} is not free now for ${guests(D.n)} until ${hm(s+len)}.`:`No table for ${guests(D.n)} is free now until ${hm(s+len)}.`);return;}
     const cutTo=len<Math.min(D.len,S-s);
-    book({...D,name:WALK_IN,arrived:true,date:today(),start:s,len,tables:at.ids}); if(cutTo) toast(`Walk-in at table ${at.ids.join(" + ")} until ${hm(s+len)}: the table is booked after that.`); }
+    book({...D,name:WALK_IN,date:today(),start:s,len,tables:at.ids}); if(cutTo) toast(`Walk-in at table ${at.ids.join(" + ")} until ${hm(s+len)}: the table is booked after that.`); }
   /* one event of the log in words */
   const evText=e=>{const p=e.type==="move"?e.to:e.p; return e.type==="book"?`booked ${p.name}, table ${p.tables.join(" + ")}, ${hm(p.start)}`
     :e.type==="cancel"?`${e.why==="noshow"?"marked as no-show":"cancelled"} ${p.name}, table ${p.tables.join(" + ")}, ${hm(p.start)}`:`changed ${p.name}, ${diff(e.from,e.to)}`;};

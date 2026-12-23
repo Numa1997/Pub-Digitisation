@@ -96,7 +96,8 @@ function demo(){
     const c=mine[mine.length-1]; L.delete(c.rid); ev("cancel",{p:c}); }
   /* parties that came an hour ago or more are marked as here, later ones are still due */
   const ns=nowSlot(), hour=Math.round(60/DELTA);
-  log.forEach(e=>{const p=e.type==="move"?e.to:e.p; if(p.date===days[0]&&p.start<=ns-hour){p.arrived=true; if(e.from) e.from.arrived=true;}});
+  /* a move, as at the door: the server copy takes "arrived" from a change, not from a new booking */
+  [...L.values()].filter(p=>p.date===days[0]&&p.start<=ns-hour).forEach(p=>{const q={...p,arrived:true}; L.set(q.rid,q); ev("move",{from:p,to:q});});
   return log;}
 
 /* ---- shared actions used by every template ---- */
@@ -125,6 +126,7 @@ const newRid=()=>"r"+Date.now().toString(36)+Array.from(crypto.getRandomValues(n
 /* the two fields a booking carries only when there is something to say: arrived (the party is here) and a note
    about the visit. Both are absent otherwise, so logs written before them load unchanged. */
 const NOTE_MAX=140;
+const WALK_IN="Walk-in";                    // the name a party without a booking is kept under; it is here by definition
 function extras(p,from){ const note=String(from.note||"").trim().slice(0,NOTE_MAX);
   delete p.note; delete p.arrived; if(from.arrived) p.arrived=true; if(note) p.note=note; return p; }
 function commit(D){                       // book (new) or move (existing); returns the stored reservation or null
@@ -141,7 +143,7 @@ function noShows(date){ const back=new Set(LOG.filter(e=>Number.isInteger(e.undo
 /* finished, here, due or upcoming, by the working day; while closed, before opening is upcoming and after closing is done.
    "Here" is what somebody has said (arrived); the clock alone only says that a party is due. */
 function statusOf(p){ const d=nowDay(); if(p.date<d.date) return "done"; if(p.date>d.date) return "upcoming";
-  const ns=d.slot>=0?d.slot:(clockNow().minutes>=OPEN?S:-1); if(ns>=p.start+p.len) return "done"; if(p.arrived) return "seated"; if(ns>=p.start) return "due"; return "upcoming"; }
+  const ns=d.slot>=0?d.slot:(clockNow().minutes>=OPEN?S:-1); if(ns>=p.start+p.len) return "done"; if(p.arrived||p.name===WALK_IN) return "seated"; if(ns>=p.start) return "due"; return "upcoming"; }
 /* minutes since the arrival time of a booking of the running day */
 const lateMinutes=p=>(clockNow().minutes-EM.open-p.start*DELTA+2880)%1440;
 function dayList(L,date){return [...L.values()].filter(p=>p.date===date).sort((a,b)=>a.start-b.start||a.name.localeCompare(b.name));}
