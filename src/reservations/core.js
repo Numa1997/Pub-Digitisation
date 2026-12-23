@@ -58,7 +58,7 @@ function occupancy(live,date){
     for(const id of p.tables){const i=idx[id]; if(i===undefined) continue; for(let s=Math.max(0,p.start);s<p.start+p.len&&s<S;s++) who[i][s]=p;}}
   return {O,who};}
 /* ---- suggestions from the engine: {ids, waste, extraChairs}, best first ---- */
-const fits=(live,date,start,len,n,ignore)=>Engine.suggest(EM,live,{date,start,len,n,ignore}).filter(x=>x.ids.every(id=>idx[id]!==undefined));
+const fits=(live,date,start,len,n,ignore,near)=>Engine.suggest(EM,live,{date,start,len,n,ignore,near}).filter(x=>x.ids.every(id=>idx[id]!==undefined));
 /* undo appends the inverse event, if the law allows the state it brings back */
 function undoLast(){sync(); const k=Engine.undoTarget(LOG); if(k<0) return false; const inv={...Engine.inverse(LOG[k]),undo:k}, p=Engine.added(inv);
   if(p&&!Engine.law(EM,fold(LOG.length),p).ok) return false;
@@ -142,4 +142,5 @@ function startSlot(L){const n=nowSlot(); if(n>=0) return n; const first=dayList(
 const live=()=>fold(V.asOf===null?LOG.length:V.asOf);
 const frozen=()=>V.asOf!==null;
 function render(){checkLaw();App.render();}
-function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2400);}
+const TOAST_MS=4000;                       // a note stays long enough to read a full sentence
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),TOAST_MS);}

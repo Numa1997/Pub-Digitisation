@@ -196,8 +196,9 @@ It reads only the venue file and the event log; it draws nothing and stores noth
 
 - **`DAY_MINUTES`**: 1440, the minutes in a day, for opening hours that run past midnight.
 - **`DEFAULT_MIN_GUESTS`**: the smallest party a table takes when the venue file says nothing: 1.
-- **`SUGGEST_ORDER`**: how suggestions are ranked, most important first: fewer tables, no extra chair needed,
-  fewer empty chairs, the combination's priority from the venue file, then the order of the sections.
+- **`SUGGEST_ORDER`**: how suggestions are ranked, most important first: a single table before a combination, no
+  extra chairs before extra chairs, the fewest empty seats, a table the party already sits at, then the venue's
+  combination priority, its section order and the table number.
 - **`NO_PRIORITY`**: the rank given to a table or combination without a priority, so that listed priorities
   come first.
 - **`clockMinutes`**: turns a clock time such as `19:30` into minutes after midnight.
@@ -461,8 +462,8 @@ Week, History), the map, the totals panel and the controls. All numbers come fro
 - **`guests`**: "1 guest" or "4 guests".
 - **`inSec`**: true if a booking is in the chosen section.
 - **`nextFrame`**: runs something after the browser has drawn the next frame.
-- **`fitsFor`**: the tables that fit a booking, the ones next to its present tables first. Inside it,
-  **`near`** tells whether a suggestion keeps one of the present tables.
+- **`fitsFor`**: the tables that fit a booking, in the engine's order: a single table before a combination,
+  then no extra chairs, then the fewest empty seats; a table the party already sits at wins a tie.
 - **`diff`**: what a change changed, in words: "guests 4 → 6, table 210 → 240".
 - **`applyChange`**: makes one change to a live booking (guests, table, time or stay) as one "moved" line, if
   the law allows it.
@@ -471,15 +472,16 @@ Week, History), the map, the totals panel and the controls. All numbers come fro
 - **`select`**, **`deselect`**: open and close a booking's row.
 - **`markOpen`**: sets the open class on the chosen row only; the list is not redrawn, so the row rises in
   smoothly.
-- **`startDraft`**: starts a new booking with two guests at the chosen time.
+- **`startDraft`**: starts a new booking with two guests at the chosen time, or with the values handed in.
 - **`onTable`**: what a tap on a table does: choose it for the booking being placed, open the booking at it,
   or start a new booking there.
 - **`stp`**: draws a pair of − and + buttons around a value.
 - **`rowHTML`**: one booking's row: time, name, status, guest buttons, table, and the warning when more guests
   need a bigger table.
-- **`moreHTML`**: the part of a row that opens: arrival, stay, table, cancel, extra chairs used, and the row's
-  history.
-- **`draftHTML`**: the row of a new booking: name, guests, arrival, stay, the best tables, and Save.
+- **`moreHTML`**: the part of a row that opens: arrival by hour and minutes, stay, the other tables that fit,
+  extra chairs used, the row's history and Cancel. It is made when the row is opened.
+- **`draftHTML`**: the form of a new booking: name, one row of guest buttons (1 to 8, then − and +), arrival,
+  stay, the best tables, Seat now as walk-in, Discard and Save.
 - **`logHTML`**: the History view: every line of the notebook, newest first; a tap shows the book at that line.
 - **`lineHTML`**: one short line per booking, for the Floor view.
 - **`boardHTML`**: the Board view: upcoming, seated now, finished.
@@ -584,6 +586,49 @@ Week, History), the map, the totals panel and the controls. All numbers come fro
 - **`knobs`**: the sizes a person can tune by eye when the page is opened with `?tune=1`: text size, row size,
   list width. Inside the tuner, **`mk`** makes a button, **`json`** collects the settings and **`store`** saves
   them.
+
+Words, counts and the form of a booking:
+
+- **`many`**: a number with its word, singular for one: "1 booking", "2 bookings".
+- **`tallied`**: the same, with the number marked so that `tally` can count it up or down.
+- **`sum`**: the guests of a list of bookings added up.
+- **`choosing`**: whom a tap on a green table serves now: the booking being moved, the new one, or nobody.
+- **`lookAt`**: turns the page to a booking's day and, if the clock is outside its stay, to its arrival.
+- **`setAside`**: keeps a named, unfinished new booking when something else is opened.
+- **`newBooking`**: brings the kept booking back, or starts a fresh one.
+- **`chip`**: one choice as a button, marked when it is the chosen one.
+- **`arrivalHTML`**: the arrival as hour buttons and minute buttons; a full hour is pale.
+- **`inHour`**: the slot with the same minutes in another hour.
+- **`stayHTML`**: the − and + for the length of the stay.
+- **`tablesFor`**: the best tables as buttons; the one taken for the party is marked.
+- **`cut`**: splits a piece of the form into its controls, so that each rises in its turn.
+- **`more`**: wraps those controls and numbers them for the rise.
+- **`draftMsg`**: the line under the form: ready to save, or what is still missing.
+- **`measureBars`**: measures the header and the bar at the lower edge of a phone, so that the page leaves room for them.
+- **`book`**: saves the form as a booking, says so, and opens its row.
+- **`seatNow`**: books the party for the present time without a name, as a walk-in.
+- **`evText`**: one event of the history in words.
+- **`undo`**: takes back the last change, says which one and shows it.
+
+Making a change visible (all of it off when the device asks for reduced motion):
+
+- **`still`**: whether motion is off now.
+- **`news`**: the event made since the last drawing, also one from another tab.
+- **`keyOf`**: the name under which a row is found again after a redraw.
+- **`movers`**: the rows that may glide.
+- **`places`**: where each of them stands, and what it says, before a redraw.
+- **`view_`**: the view and day now drawn; rows only glide within one.
+- **`words`**: the time, guests and table that a row shows.
+- **`flow`**: lets rows glide from their old place to the new one and lights what changed.
+- **`near`**: whether a row is close enough to the screen to be worth moving.
+- **`lit`**: a short highlight on one element.
+- **`tally`**: counts numbers from the old value to the new one.
+- **`showOnPlan`**: after a change, lets the tables swell and the chairs fill in turn.
+- **`on`**: whether a booking is running at the time on the clock, so the plan can show it.
+- **`mid`**: the middle of a set of tables, where a moving party starts or ends.
+- **`travel`**: the number of guests moving across the plan from the old table to the new one.
+- **`focusKey`**: remembers which button had the keyboard's focus.
+- **`refocus`**: gives it back after a redraw.
 
 ### `tools/build.mjs`
 
@@ -708,6 +753,8 @@ notebook that breaks the law is kept and named in a warning; after midnight the 
   Inside its choice, **`big`** is a table's largest party.
 - **`p`**: makes one test booking (in the safety checks and the demo check).
 - **`busyAt`**: the `app.html` check sets a time and finds a drawn table that is taken then.
+- **`one`**: books a single guest, so that every view can be read for a wrong plural.
+- **`wide`**: the width the page has, and whether it needs a scrollbar.
 
 ### `checks/tutorial.mjs`
 

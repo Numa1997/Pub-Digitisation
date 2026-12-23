@@ -17,11 +17,11 @@
 /* ---- tunable constants ---- */
 const DAY_MINUTES = 1440;
 const DEFAULT_MIN_GUESTS = 1;            // smallest party a table or combination takes when the venue says nothing
-/* Order in which suggestions are ranked, most important first. Each key is a function of a candidate;
-   lower is better. "tables": fewer tables; "extra": needs no extra chair; "waste": empty regular chairs
-   (or chairs short, for a party using extra chairs); "priority": the combination's priority from the
-   venue file; "section": the order of sections in the venue file. */
-const SUGGEST_ORDER = ["tables", "extra", "waste", "priority", "section"];
+/* The rule of the suggestions, most important first, lower is better: a single table before any combination
+   ("tables"), then no extra chairs before extra chairs ("extra"), then the fewest empty seats ("waste"; for a
+   party using extra chairs, the chairs short), then the existing order: a table the party already sits at
+   ("near"), the combination's priority and the section order of the venue file, and the table number. */
+const SUGGEST_ORDER = ["tables", "extra", "waste", "near", "priority", "section"];
 const NO_PRIORITY = 1e6;                 // rank of a combination without a priority, and of single tables after the ones listed
 
 /* ---- the model made from one venue file ---- */
@@ -153,13 +153,14 @@ const clashesOf = (M, live, p) => bookingsOn(live, p.date, p.rid).flatMap(q => {
   return common.length && from < to ? [{ by: q, tables: common, from, to }] : []; });
 
 /* ---- suggestions: every single table and every listed combination that obeys the law, best first ---- */
-function suggest(M, live, { date, start, len, n, ignore = null }) {
+function suggest(M, live, { date, start, len, n, ignore = null, near = [] }) {
   const O = occupancy(M, live, date, ignore);
   const singles = M.ids.map((id, t) => ({ ids: [id], priority: NO_PRIORITY, section: M.sectionOf[t] }));
   const combos = M.combinations.map(x => ({ ids: x.ids, priority: x.priority, section: Math.min(...x.tables.map(t => M.sectionOf[t])) }));
   const rank = {
     tables: x => x.ids.length, extra: x => x.extraChairs > 0 ? 1 : 0, priority: x => x.priority, section: x => x.section,
     waste: x => x.extraChairs > 0 ? x.extraChairs : x.limits.chairs - n,
+    near: x => x.ids.some(id => near.includes(id)) ? 0 : 1,
   };
   return [...singles, ...combos]
     .map(x => ({ ...x, ...law(M, live, { rid: ignore, n, date, tables: x.ids, start, len }, O) }))

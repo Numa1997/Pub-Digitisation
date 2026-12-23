@@ -12,6 +12,9 @@
 *{box-sizing:border-box}
 html{scroll-padding-top:calc(var(--headH) + 52px);scroll-padding-bottom:var(--footH);-webkit-text-size-adjust:100%}
 html,body{margin:0}
+/* the scrollbar's track is there whether the page scrolls or not, so a card that opens never shifts the page sideways. A track,
+   not a reserved gutter: nothing can be painted into an empty gutter, and it left a bare strip beside the header */
+html{overflow-y:scroll;background:var(--bg)}
 :root{
   --font:"IBM Plex Sans"; --serif:"Instrument Serif";
   --bg:#ece5d8; --card:#fbf8f1; --ink:#211a13; --mut:#65574a; --line:#8f7c63; --soft:#e6dccb; --floor:#efe7d9;
@@ -46,9 +49,13 @@ select{background:var(--card);border:var(--bw) solid var(--line);border-radius:v
 .day{display:flex;align-items:center;gap:6px;min-width:0}
 .day h1{margin:0 6px;font:400 1.85em/1 var(--serif),Georgia,serif;white-space:nowrap;letter-spacing:-.005em}
 .day h1 span{color:var(--mut)}
+/* the date is also the way to any other day: a press opens the browser's calendar */
+#dTitle{position:relative;border-bottom:var(--bw) dotted var(--line);padding-bottom:2px;transition:border-color var(--dur-h) var(--ease)}
+#dTitle:hover{border-color:var(--ink)} #dTitle:focus-within{outline:2px solid var(--red);outline-offset:4px;border-radius:4px}
+#dPick{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;cursor:pointer}
 .day .btn{padding:6px 11px}
 .tot{color:var(--mut);margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.tot b{color:var(--ink);font-weight:600}
+.tot b.now{color:var(--ink);font-weight:600} .ty{font-weight:inherit}
 #q{background:var(--bg);border:var(--bw) solid var(--line);border-radius:999px;padding:8px 16px;width:220px;min-width:110px;max-width:260px;flex:1 1 140px;transition:border-color var(--dur-h) var(--ease),background var(--dur-h) var(--ease)}
 #q:focus{background:var(--card);border-color:var(--ink);outline:none}
 .tacts,.acts{display:flex;gap:8px}
@@ -83,7 +90,7 @@ nav.bar{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding:0 va
 .totals tr.sel td:first-child{color:var(--red);font-weight:600}
 .totals tfoot td{border-top:var(--bw) solid var(--line);border-bottom:0;font-weight:600}
 .totals .note{color:var(--mut);font-size:.84em;margin:0 0 10px;max-width:880px}
-.totals.open tbody tr{animation:rise var(--rise) var(--ease) both;animation-delay:calc(var(--k)*var(--stagger) + var(--rise-delay))}
+.totals.opening tbody tr{animation:rise var(--rise) var(--ease) both;animation-delay:calc(var(--k)*var(--stagger) + var(--rise-delay))}
 #totBtn,#optBtn{gap:8px;align-items:center} #totBtn{display:inline-flex}
 .chev{width:10px;height:10px;border-right:2.2px solid var(--wood);border-bottom:2.2px solid var(--wood);transform:rotate(45deg) translate(-2px,-2px);transition:transform var(--dur) var(--ease)}
 .open>.chev,[aria-expanded=true]>.chev{transform:rotate(-135deg) translate(-2px,-2px)}
@@ -144,11 +151,25 @@ main{display:grid;grid-template-columns:var(--listw) minmax(0,1fr);gap:var(--gap
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .ctl label{display:block;font-size:.8em;color:var(--mut);margin-bottom:4px}
 .ctl .stp b{min-width:76px;font-size:1.3em}
+/* one press for a number: guests, the hour, the minutes. A pale hour has no free table for the party */
+.ctl.wide{flex:1 1 100%;min-width:0}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:5px}
+.sugs .side{display:none} @media (max-height:500px){.sugs .side{display:inline-block}}
+.chips.short{display:flex} .chips.short button{min-width:46px}
+.party .chips{display:flex} .party .chips button{flex:1 1 0;min-width:0;max-width:52px}      /* 1 to 8, − and + in one row */
+.party .chips button[data-a="n-"]{margin-left:6px}
+.chips button{min-height:40px;padding:0 4px;border:var(--bw) solid var(--line);border-radius:calc(var(--r)*.8);background:var(--card);font:400 1.3em/1 var(--serif),Georgia,serif;transition:border-color var(--dur-h) var(--ease)}
+.chips button:hover:not(:disabled){border-color:var(--ink)}
+.chips button.full{border-style:dashed;color:var(--mut);background:transparent}
+.chips button:disabled{opacity:.3;cursor:default}
+.chips button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .sugs{display:flex;gap:6px;flex-wrap:wrap}
 .sugs .btn{padding:6px 11px;font:400 1.25em/1.1 var(--serif),Georgia,serif}
 .sugs .btn small{font:500 .55em var(--font),system-ui,sans-serif;color:var(--mut);margin-left:4px}
 .sugs .btn[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff} .sugs .btn[aria-pressed=true] small{color:#fff}
 .hist,.msg{flex-basis:100%;color:var(--mut);font-size:.86em}
+.draft .msg{flex:1 1 10em;align-self:center;font-size:.92em} .draft .more .acts{flex:0 1 auto;margin-left:auto;flex-wrap:wrap}
+.draft.named .walkin{display:none}
 .msg.bad{color:var(--ink);font-weight:600}
 .more .acts{flex-basis:100%;justify-content:flex-end}
 /* a narrow list (a phone, or the column beside the plan in app.html): two lines, the table on the right */
@@ -156,7 +177,8 @@ main{display:grid;grid-template-columns:var(--listw) minmax(0,1fr);gap:var(--gap
   .row .main{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"time who tchip" "time who stp";gap:8px 12px;padding:12px 12px}
   .row .main .time{grid-area:time;align-self:start} .row .main .who{grid-area:who;align-self:start} .row .main .tchip{grid-area:tchip;justify-self:end} .row .main .stp{grid-area:stp;justify-self:end}
   .row .main .tchip{height:calc(40px*var(--rs));min-width:64px}
-  .row.draft .main{grid-template-areas:"who who who" "time . tchip" "time . stp"}
+  .row.draft .main{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"who who who" "time . tchip"}
+  .row.draft .main .tchip{height:auto}
   .warn{margin:0 12px 12px} .more{padding:12px}
 }
 /* shared pieces of the other views */
@@ -247,17 +269,27 @@ body.hide-counts .seatline,body.hide-counts .cnts,body.hide-counts .tb .cnt{disp
 .here>span{color:var(--mut);font-size:.86em;margin-right:4px;white-space:nowrap}
 .here button{display:inline-flex;align-items:baseline;gap:6px;border:var(--bw) solid var(--line);border-radius:999px;background:var(--card);padding:2px 11px 3px;font-weight:500;font-size:.88em;
   transition:border-color var(--dur-h) var(--ease),background var(--dur-h) var(--ease),color var(--dur-h) var(--ease)}
-.here button b{font:400 1.45em/1 var(--serif),Georgia,serif}
+.here button b{font:400 1.45em/1 var(--serif),Georgia,serif;min-width:.95em;text-align:center}
 .here button:hover{border-color:var(--ink)}
 .here button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 /* the clock moved by itself (a booking or a new one was opened): it glows once, so the change is seen */
-.when b.flash,.scrub>b.flash{animation:flash 1.5s var(--ease)}
+.when b.flash,.scrub>b.flash,.lit{animation:flash 1.5s var(--ease)}
 @keyframes flash{0%,100%{background:transparent}25%,55%{background:var(--woodSoft)}}
 .mapHead{grid-area:head;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:var(--bw) solid var(--line);min-height:54px}
 .mapHead b{font-weight:600}
 .mapHead.pick{background:var(--redSoft)}
 #plan{grid-area:plan;min-height:0;width:100%;height:100%;padding:6px}
 /*PLAN_CSS*/
+/* a change in the bookings, seen on the plan: the table's edge swells once, its guests sit down one chair after
+   another, and a party that moves travels from its old table to the new one */
+#plan .t.touched .top{animation:touched calc(var(--dur)*2) var(--ease)}
+@keyframes touched{0%,100%{stroke-width:1.3}35%{stroke-width:7}}
+#plan .t.touched .seat{transition-delay:calc(var(--wait,0ms) + var(--j,0)*var(--stagger))}
+#token circle{fill:var(--fp-woodBusy);stroke:#fff8ec;stroke-width:1.4}
+#token text{font:400 13px "Instrument Serif",Georgia,serif;fill:#fff8ec;text-anchor:middle;dominant-baseline:central}
+#token{pointer-events:none}
+.leaving{position:absolute;pointer-events:none;margin:0!important;z-index:1}
+#rows,#lp{position:relative}
 .key{grid-area:key;display:flex;gap:14px;padding:0 14px 8px;font-size:.8em;color:var(--mut);flex-wrap:wrap}
 .key i{display:inline-block;width:14px;height:11px;border-radius:3px;border:1.5px solid var(--wood);margin-right:6px;vertical-align:-1px;background:var(--woodSoft)}
 .key i.b{background:var(--wood)} .key i.s{background:var(--red);border-color:var(--red)} .key i.d{border-style:dashed} .key i.f{background:var(--greenSoft);border-color:var(--green);border-width:2.5px}
@@ -348,6 +380,11 @@ html.nomotion *,html.nomotion *::before,html.nomotion *::after{transition:none!i
 @media (max-width:760px),(max-height:500px){
   :root{--gap:12px}
   .pane.map{display:none!important}
+  /* the new booking's buttons stay at the lower edge of the screen, where a thumb reaches them without scrolling */
+  .draft .more .acts{position:fixed;left:0;right:0;bottom:0;z-index:31;margin:0;flex-wrap:nowrap;justify-content:stretch;background:var(--card);border-top:2px solid var(--wood);
+    padding:8px var(--gap) calc(8px + env(safe-area-inset-bottom));animation:none}
+  .draft .more .acts .btn{flex:1 1 auto;padding:10px 8px;white-space:normal} .draft .more .acts .primary{flex-grow:2}
+  .draft .ctl .stp b{min-width:52px} .draft .chips.short button{min-width:38px}
   main{grid-template-columns:minmax(0,1fr)!important}
   #mapBtn{display:inline-block!important}
   #views,.tot{display:none} #viewSel{display:block}
@@ -387,7 +424,7 @@ html.nomotion *,html.nomotion *::before,html.nomotion *::after{transition:none!i
 /* phone upright: the header in two short rows, the actions in a bar under the thumb */
 @media (max-width:760px) and (min-height:501px){
   .top{padding:10px var(--gap) 8px;gap:8px}
-  .day{flex:1 1 100%} .day h1{order:-1;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;margin-left:0;font-size:1.75em}
+  .day{flex:1 1 calc(100% - 80px)} #helpBtn{padding:6px 12px} #viewSel,#q,#optBtn{order:1} .day h1{order:-1;flex:0 1 auto;margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;margin-left:0;font-size:1.75em}
   .top .grow{display:none} #viewSel{flex:0 0 auto} #q{flex:1 1 100px;width:auto;min-width:0}
   .tacts{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px var(--gap) calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:2px solid var(--wood);gap:8px}
   .tacts .btn{flex:1;padding:11px 10px} .tacts #newBtn{flex:2}
@@ -396,6 +433,7 @@ html.nomotion *,html.nomotion *::before,html.nomotion *::after{transition:none!i
   body.showMap #turn{opacity:1;visibility:visible;transition:opacity var(--dur) var(--ease),visibility 0s}
   body.showMap #turn .ph{transform:rotate(-90deg)}
   body.showMap .pane.map{display:none!important}
+  body.drafting .tacts{visibility:hidden}
 }
 /* phone held sideways: one header row, little height */
 @media (max-height:500px){
@@ -414,7 +452,7 @@ html.nomotion *,html.nomotion *::before,html.nomotion *::after{transition:none!i
 <div id="app">
   <div class="head" id="head">
   <header class="top">
-    <div class="day"><button class="btn" id="dPrev" aria-label="Previous day">‹</button><h1 id="dTitle"></h1><button class="btn" id="dNext" aria-label="Next day">›</button><button class="btn" id="dToday">Today</button></div>
+    <div class="day"><button class="btn" id="dPrev" aria-label="Previous day">‹</button><h1 id="dTitle"><span id="dText"></span><input type="date" id="dPick" aria-label="Go to a day" title="Go to a day"></h1><button class="btn" id="dNext" aria-label="Next day">›</button><button class="btn" id="dToday">Today</button></div>
     <span class="tot" id="tot"></span>
     <span class="grow"></span>
     <select id="viewSel" aria-label="View"></select>
@@ -492,6 +530,12 @@ const App=(function(){
   const ZOOM_PAD_FULL=14, ZOOM_MIN_FULL=160;            // the same on the full-screen map of a phone held sideways: tight, so numbers read
   const PHONE="(max-width: 760px), (max-height: 500px)";   // same query as the phone layouts in the CSS
   const MOTION=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const FLOW_MS=750, LEAVE_MS=450, FLOW_EASE="cubic-bezier(.65,0,.35,1)";   // --dur, --dur-h and --ease, for motion started here
+  const LIVE_MS=2200;                                 // how long a table keeps the marks of a change (its swell and its guests sitting down)
+  const TOKEN_R=11;                                   // the party that travels between two tables, in plan units
+  const QUICK_GUESTS=8;                               // party sizes with a button of their own; − and + reach the larger ones
+  const TABLES_SHOWN=6;                               // best tables offered as buttons
+  const WALK_IN="Walk-in";                            // the name a party without a booking is kept under
 
   /* ---- the venue: sections, tables, limits, all from venue.json through the engine ---- */
   const VT=Object.fromEntries(VENUE.tables.map(t=>[t.id,t]));
@@ -515,13 +559,15 @@ const App=(function(){
   PLAN.tables.addEventListener("click",e=>{const g=e.target.closest(".t"); if(g&&idx[g.dataset.id]!==undefined) onTable(idx[g.dataset.id]);});
   const lenTxt=l=>{const m=l*DELTA,h=Math.floor(m/60),r=m%60;return (h?h+" h":"")+(r?(h?" ":"")+r+" min":"");};
   const stamp=at=>new Date(at).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
-  const guests=n=>`${n} ${n===1?"guest":"guests"}`;
+  const many=(n,one,more=one+"s")=>`${n} ${n===1?one:more}`;            // "1 booking", "2 bookings"
+  const guests=n=>many(n,"guest");
+  const tallied=(key,n,one)=>`<b class="ty" data-tally="${key}">${n}</b> ${n===1?one:one+"s"}`;   // the same, its number followed by tally()
+  const sum=xs=>xs.reduce((a,p)=>a+p.n,0);
   const inSec=p=>secK===null||p.tables.some(id=>secOf(id)===secK);
   const nextFrame=f=>requestAnimationFrame(()=>requestAnimationFrame(f));
 
-  function fitsFor(L,t){                           // tables that fit t, the ones touching its current tables first
-    const F=fits(L,t.date,t.start,t.len,t.n,t.rid), cur=t.tables||[], near=x=>x.ids.some(id=>cur.includes(id))?0:1;
-    return F.map((x,i)=>({x,i})).sort((a,b)=>near(a.x)-near(b.x)||a.i-b.i).map(o=>o.x);
+  function fitsFor(L,t){                           // tables that fit t, by the engine's rule; its current tables count as near
+    return fits(L,t.date,t.start,t.len,t.n,t.rid,t.tables||[]);
   }
   function diff(a,b){const d=[];
     if(a.n!==b.n) d.push(`guests ${a.n} → ${b.n}`);
@@ -536,7 +582,12 @@ const App=(function(){
     if(JSON.stringify(from)!==JSON.stringify(to)) append({type:"move",from,to});
     return true;
   }
-  function target(L){ if(pick==="new") return {...D,rid:null}; const p=L.get(pick); return p?{...p,n:pend[pick]||p.n}:null; }
+  /* who a table is being chosen for: the booking whose table button was pressed, or the new booking while its form is open.
+     So with the form open the plan shows at once which tables fit, and a tap on one takes it. */
+  const choosing=()=>pick||(D?"new":null);
+  function target(L,who=choosing()){ if(who==="new") return {...D,rid:null}; const p=L.get(who); return p?{...p,n:pend[who]||p.n}:null; }
+  /* put the clock where the booking can be seen: its day, and its arrival unless it is running at the time shown */
+  function lookAt(p){ V.date=p.date; if(V.s0<p.start||V.s0>=p.start+p.len) V.s0=p.start; }
   function whyNot(L,t,id){                          // the law's first reason, for a tap on a table that does not fit
     const v=validate(L,{...t,tables:[id],name:t.name||"x"});
     if(v.ok) return `Table ${id} does not fit.`;
@@ -546,26 +597,36 @@ const App=(function(){
   }
   /* select a reservation: classes change, the list is not redrawn */
   function select(rid){const L=live(), p=L.get(rid); if(!p) return;
-    const day=p.date!==V.date; sel=rid; D=null; pick=null; V.date=p.date; V.s0=p.start;
-    if(view==="history"||day){view=view==="history"?"list":view; render(); return;}
+    const day=p.date!==V.date, had=!!D; setAside(); sel=rid; pick=null; lookAt(p);
+    if(view==="history"||day||had){view=view==="history"?"list":view; render(); return;}
     markOpen(); renderFocus(L); renderTop(L); renderMap(L); emit(L);
     const r=$("lp").querySelector(`#rows [data-r="${rid}"]`); r&&r.scrollIntoView({block:"nearest",behavior:MOTION?"smooth":"auto"});}
   function deselect(){const L=live();sel=null;pick=null;markOpen();renderFocus(L);renderMap(L);emit(L);}
   function markOpen(){document.querySelectorAll("#rows .row[data-r]").forEach(r=>{const on=r.dataset.r===sel, was=r.classList.contains("open");
     r.classList.toggle("open",on);
-    if(on&&!was){r.classList.add("opening");clearTimeout(r._t);r._t=setTimeout(()=>r.classList.remove("opening"),OPEN_MS);}});
+    const w=r.querySelector(".morew"); if(w) w.inert=!on;
+    if(on&&!was){const L=live(), p=L.get(sel), box=r.querySelector(".morei"); if(p&&box) box.innerHTML=moreHTML(L,p);
+      r.classList.add("opening");clearTimeout(r._t);r._t=setTimeout(()=>r.classList.remove("opening"),OPEN_MS);}});
     document.querySelectorAll("#rows .line[data-r]").forEach(r=>r.classList.toggle("on",r.dataset.r===sel));}
+  /* an unfinished booking is not lost when another one is opened: New booking brings it back */
+  let aside=null;
+  function setAside(){ if(D&&D.name.trim()){aside=D;toast(`The booking for ${D.name.trim()} is not saved yet. “New booking” brings it back.`);} D=null; }
+  function newBooking(){ if(D){const n=$("nName"); n&&n.focus(); return;}
+    const a=aside; aside=null; if(a){V.date=a.date;} startDraft(a||{}); }
   function startDraft(o){ if(frozen()){toast(RO);return;}
     D={rid:null,n:2,start:V.s0,len:DEFAULT_STAY,tables:[],name:"",auto:true,date:V.date,...o}; D.start=Math.max(0,Math.min(D.start,S-D.len)); V.s0=D.start;
-    sel="new"; pick=null; if(view==="history") view="list"; document.body.classList.remove("showMap"); render(); const n=$("nName"); n&&n.focus(); }
+    sel="new"; pick=null; if(view==="history") view="list"; document.body.classList.remove("showMap"); fresh=true; render(); fresh=false;
+    /* on a phone the keyboard would cover the form, so the name waits for a tap */
+    if(matchMedia(PHONE).matches) $("focus").scrollIntoView({block:"nearest"}); else {const n=$("nName"); n&&n.focus();} }
+  let fresh=false;                                    // the form is being opened by this drawing: its parts rise in
   function onTable(i){
     if(frozen()){toast(RO);return;}
     const L=live(), id=T[i].id;
-    if(pick){ const t=target(L); if(!t){pick=null;render();return;}
+    if(choosing()){ const who=choosing(), t=target(L); if(!t){pick=null;render();return;}
       const hit=fitsFor(L,t).find(x=>x.ids.includes(id));
       if(!hit){toast(whyNot(L,t,id));return;}
-      if(pick==="new"){D.tables=hit.ids;D.auto=false;}
-      else if(applyChange(pick,{tables:hit.ids,n:t.n})){delete pend[pick];toast(`${t.name} is now at table ${hit.ids.join(" + ")}.`);}
+      if(who==="new"){D.tables=hit.ids;D.auto=false;}
+      else if(applyChange(who,{tables:hit.ids,n:t.n})){delete pend[who];lookAt(t);toast(`${t.name} is now at table ${hit.ids.join(" + ")}.`);}
       pick=null; document.body.classList.remove("showMap"); render(); return; }
     const p=occupancy(L,V.date).who[i][V.s0];
     if(p){document.body.classList.remove("showMap");select(p.rid);return;}
@@ -575,6 +636,20 @@ const App=(function(){
 
   /* ---------- one row per reservation ---------- */
   const stp=(a,val,cap2,lo,hi)=>`<div class="stp"><button data-a="${a}-" aria-label="less" ${lo?"disabled":""}>−</button><b>${val}${cap2?`<small>${cap2}</small>`:""}</b><button data-a="${a}+" aria-label="more" ${hi?"disabled":""}>+</button></div>`;
+  /* choices as buttons: v the value, on the chosen one. Hours and minutes come from the venue's own slots */
+  const chip=(a,v,t,on,cls="",dis=false)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${on}" class="${cls}" ${dis?"disabled":""}>${t}</button>`;
+  const HOURS=(()=>{const m=new Map(); for(let s=0;s<S;s++){const h=hm(s).slice(0,2); m.has(h)||m.set(h,[]); m.get(h).push(s);} return [...m].map(([h,slots])=>({h,slots}));})();
+  /* the arrival, chosen by hour and then by minutes. free(s): can the party come at slot s? */
+  function arrivalHTML(start,len,free){
+    const at=HOURS.find(x=>x.slots.includes(start)), mm=hm(start).slice(3), last=S-len;
+    const inHour=x=>x.slots.find(s=>hm(s).slice(3)===mm&&s<=last)??x.slots.filter(s=>s<=last).pop();   // the same minutes in another hour
+    return `<div class="ctl wide"><label>Arrival</label><div class="chips">${HOURS.map(x=>{const s=inHour(x), ok=x.slots.some(s=>s<=last&&free(s));
+        return chip("at",s??"",x.h,x===at,ok?"":"full",s===undefined);}).join("")}</div></div>`+
+      (at.slots.length>1?`<div class="ctl"><label>Minutes</label><div class="chips short">${at.slots.map(s=>chip("at",s,hm(s).slice(2),s===start,s<=last&&free(s)?"":"full",s>last)).join("")}</div></div>`:"");
+  }
+  const stayHTML=(start,len)=>`<div class="ctl"><label>Stay</label>${stp("l",lenTxt(len),"",len<=STAY_STEP,start+len+STAY_STEP>S)}</div>`;
+  /* tables to choose from, best first; the ones now taken for the party are marked */
+  const tablesFor=(F,ids)=>F.slice(0,TABLES_SHOWN).map(x=>`<button class="btn" data-a="to" data-ids="${x.ids.join(",")}" aria-pressed="${x.ids.join()===ids.join()}">${x.ids.join(" + ")}${x.extraChairs?`<small class="xtra">+${many(x.extraChairs,"chair")}</small>`:""}</button>`).join("");
   function rowHTML(L,p){
     const open=sel===p.rid, st=statusOf(p), pn=pend[p.rid], n=pn||p.n, l=lim(p.tables);
     let warn="";
@@ -587,37 +662,40 @@ const App=(function(){
       <div class="who"><b>${esc(p.name)}</b><span class="st"><i></i>${{upcoming:"Upcoming",seated:"Seated now",done:"Finished"}[st]}</span></div>
       ${stp("n",n,n===1?"guest":"guests",n<=1,n>=MAXPARTY)}
       <button class="tchip ${pick===p.rid?"on":""}" data-a="table" title="Change table"><small>table</small>${p.tables.join(" + ")}</button>
-      </div>${warn}<div class="morew"><div class="morei">${moreHTML(p)}</div></div></article>`;
+      </div>${warn}<div class="morew" ${open?"":"inert"}><div class="morei">${open?moreHTML(L,p):""}</div></div></article>`;
   }
-  function moreHTML(p){
+  function moreHTML(L,p){                             // made when a booking is opened, not for every closed row
     const hist=LOG.filter(e=>ridOf(e)===p.rid).map(e=>e.type==="book"?`Booked ${stamp(e.at)}`:e.type==="move"?`Changed ${stamp(e.at)} (${diff(e.from,e.to)})`:`Cancelled ${stamp(e.at)}`).join(". ");
-    const v=validate(live(),p), x=v.ok&&v.extraChairs?`<div class="hist xtra">Uses ${v.extraChairs} extra ${v.extraChairs===1?"chair":"chairs"}.</div>`:"";
-    const parts=[`<div class="ctl"><label>Arrival</label>${stp("t",hm(p.start),"",p.start<=0,p.start+p.len>=S)}</div>`,
-      `<div class="ctl"><label>Stay</label>${stp("l",lenTxt(p.len),"",p.len<=STAY_STEP,p.start+p.len+STAY_STEP>S)}</div>`,
-      `<div class="ctl"><label>Table</label><button class="btn" data-a="table">${pick===p.rid?"Tap a highlighted table…":"Change on the map"}</button></div>`,
-      `<span class="grow"></span>`,`<button class="btn danger" data-a="cancel">Cancel booking</button>`,x,`<div class="hist">${hist}</div>`];
-    return `<div class="more">${parts.filter(Boolean).map((h,k)=>h.replace(/^<(\w+) class="/,`<$1 style="--k:${k}" class="`)).join("")}</div>`;
+    const v=validate(L,p), x=v.ok&&v.extraChairs?`<div class="hist xtra">Uses ${many(v.extraChairs,"extra chair")}.</div>`:"";
+    const F=fitsFor(L,p), own=F.filter(x=>x.ids.join()===p.tables.join()), rest=F.filter(x=>x.ids.join()!==p.tables.join());
+    const parts=[...cut(arrivalHTML(p.start,p.len,s=>validate(L,{...p,start:s}).ok)),stayHTML(p.start,p.len),
+      `<div class="ctl wide tabs"><label>Table${rest.length?`: ${many(rest.length,"other choice")} for ${guests(p.n)}, best first`:""}</label><div class="sugs">${tablesFor([...own,...rest],p.tables)}<button class="btn plain" data-a="map">${pick===p.rid?"Tap a green table":"Choose on the plan"}</button></div></div>`,
+      x,`<div class="hist">${hist}</div>`,`<span class="grow"></span>`,`<button class="btn danger" data-a="cancel">Cancel booking</button>`];
+    return more(parts);
   }
+  const cut=h=>h.split(/(?=<div class="ctl)/);         // the controls in a piece of HTML, one by one, so that each rises in its turn
+  const more=parts=>`<div class="more">${parts.filter(Boolean).map((h,k)=>h.replace(/^<(\w+) class="/,`<$1 style="--k:${k}" class="`)).join("")}</div>`;
   function draftHTML(L){
-    const v=validate(L,D), F=fits(L,D.date,D.start,D.len,D.n,null).slice(0,6), key=D.tables.join(",");
-    return `<article class="row open draft" data-r="new"><div class="main" style="cursor:default">
+    const v=validate(L,D), F=fits(L,D.date,D.start,D.len,D.n,null), named=!!D.name.trim(), can=nowSlot()>=0&&D.date===today();
+    const quick=Math.min(QUICK_GUESTS,MAXPARTY);      // the count is written in the label when no button shows it
+    const parts=[`<div class="ctl wide party"><label>Guests${D.n>quick?`: ${D.n}`:""}</label><div class="chips">${Array.from({length:quick},(_,k)=>chip("n",k+1,k+1,D.n===k+1)).join("")}<button data-a="n-" aria-label="one guest less" ${D.n<=1?"disabled":""}>−</button><button data-a="n+" aria-label="one guest more" ${D.n>=MAXPARTY?"disabled":""}>+</button></div></div>`,
+      ...cut(arrivalHTML(D.start,D.len,s=>fits(L,D.date,s,D.len,D.n,null).length>0)),stayHTML(D.start,D.len),
+      `<div class="ctl wide tabs"><label>${F.length?`${many(F.length,"choice")} of table for ${guests(D.n)} at ${hm(D.start)}, best first`:"Table"}</label><div class="sugs">${F.length?tablesFor(F,D.tables)+`<button class="btn plain side" data-a="map">Choose on the plan</button>`:`<span class="msg bad">No free table fits ${guests(D.n)} at ${hm(D.start)}. Pale hours are full too.</span>`}</div></div>`,
+      `<div class="msg ${v.bad?"bad":""}">${draftMsg(v,can)}</div>`,
+      `<div class="acts"><button class="btn" data-a="discard">Discard</button>${can?`<button class="btn walkin" data-a="walkin">Seat now as walk-in</button>`:""}<button class="btn primary" data-a="save" ${v.ok?"":"disabled"}>Save booking</button></div>`];
+    return `<article class="row open draft ${fresh?"opening":""} ${named?"named":""}" data-r="new"><div class="main" style="cursor:default">
       <div class="time"><b>${hm(D.start)}</b><span>to ${hm(D.start+D.len)}</span></div>
       <div class="who"><input id="nName" placeholder="Name of the guest" value="${esc(D.name)}" autocomplete="off"><span class="st">New booking, ${shortDate(D.date)}</span></div>
-      ${stp("n",D.n,D.n===1?"guest":"guests",D.n<=1,D.n>=MAXPARTY)}
       <button class="tchip ${pick==="new"?"on":""}" data-a="table"><small>table</small>${D.tables.length?D.tables.join(" + "):"none"}</button>
-      </div><div class="morew"><div class="morei"><div class="more">
-      <div class="ctl"><label>Arrival</label>${stp("t",hm(D.start),"",D.start<=0,D.start+D.len>=S)}</div>
-      <div class="ctl"><label>Stay</label>${stp("l",lenTxt(D.len),"",D.len<=STAY_STEP,D.start+D.len+STAY_STEP>S)}</div>
-      <div class="ctl"><label>Best tables for ${D.n}, or tap the map</label><div class="sugs">${F.length?F.map(x=>`<button class="btn" data-a="sug" data-ids="${x.ids.join(",")}" aria-pressed="${x.ids.join(",")===key}">${x.ids.join(" + ")}${x.extraChairs?`<small class="xtra">+${x.extraChairs} chair</small>`:""}</button>`).join(""):`<span class="msg bad">No free table fits ${guests(D.n)} at ${hm(D.start)}.</span>`}</div></div>
-      <div class="msg ${v.bad?"bad":""}">${v.ok?`Ready to save.${v.extraChairs?` <span class="xtra">Uses ${v.extraChairs} extra ${v.extraChairs===1?"chair":"chairs"}.</span>`:""}`:esc(v.msg)}</div>
-      <div class="acts"><button class="btn" data-a="discard">Discard</button><button class="btn primary" data-a="save" ${v.ok?"":"disabled"}>Save booking</button></div>
-      </div></div></div></article>`;
+      </div><div class="morew"><div class="morei">${more(parts)}</div></div></article>`;
   }
+  /* what the new booking still needs, or that it is ready */
+  const draftMsg=(v,can)=>v.ok?`Ready to save.${v.extraChairs?` <span class="xtra">Uses ${many(v.extraChairs,"extra chair")}.</span>`:""}`:v.bad||D.name.trim()?esc(v.msg):can?"Add a name to save.":esc(v.msg);
   /* the list in three groups, in the order a host needs them: here now, coming, gone */
   const GROUPS=[["seated","Seated now"],["upcoming","Coming"],["done","Finished"]];
   function groupsHTML(L,items){
     return GROUPS.map(([k,t])=>{const xs=items.filter(p=>statusOf(p)===k); if(!xs.length) return "";
-      return `<h3 class="grp ${k}"><i></i>${t}<span>${xs.length} ${xs.length===1?"booking":"bookings"}, ${guests(xs.reduce((a,p)=>a+p.n,0))}</span></h3>`+xs.map(p=>rowHTML(L,p)).join("");}).join("");
+      return `<h3 class="grp ${k}"><i></i>${t}<span>${tallied("g."+k,xs.length,"booking")}, ${tallied("gn."+k,sum(xs),"guest")}</span></h3>`+xs.map(p=>rowHTML(L,p)).join("");}).join("");
   }
   function logHTML(){
     const K=LOG.length, k0=frozen()?V.asOf:K;
@@ -633,13 +711,13 @@ const App=(function(){
   function boardHTML(L,list){
     const cols=[["upcoming","Upcoming"],["seated","Seated now"],["done","Finished"]];
     return `<div class="board">${cols.map(([k,t])=>{const xs=list.filter(p=>statusOf(p)===k);
-      return `<div><h3 class="sec">${t}<span>${xs.length} bookings, ${guests(xs.reduce((a,p)=>a+p.n,0))}</span></h3>${xs.map(p=>rowHTML(L,p)).join("")||`<div class="empty">None</div>`}</div>`;}).join("")}</div>`;
+      return `<div><h3 class="sec">${t}<span>${tallied("b."+k,xs.length,"booking")}, ${tallied("bn."+k,sum(xs),"guest")}</span></h3>${xs.map(p=>rowHTML(L,p)).join("")||`<div class="empty">None</div>`}</div>`;}).join("")}</div>`;
   }
   const visibleSecs=()=>SECS.filter(s=>secK===null||s.k===secK);
   function timelineHTML(who,fitSet){
     let h=`<div class="tlwrap"><div class="tl"><div class="tlh"><span></span><div>${Array.from({length:Math.ceil(S/SPH)},(_,k)=>`<span style="left:${100*k*SPH/S}%">${k?hm(k*SPH):""}</span>`).join("")}</div></div>`;
     for(const sc of visibleSecs()){const ids=sc.ids.filter(id=>idx[id]!==undefined).sort(byNum), bk=ids.filter(id=>who[idx[id]].some(x=>x)).length;
-      h+=`<h3 class="sec" data-fold="${sc.id}">${folded.has(sc.id)?"+":"–"} ${esc(sc.name)}<span>${ids.length} tables, ${bk} booked${folded.has(sc.id)?". Folded, tap to open":""}</span></h3>`;
+      h+=`<h3 class="sec" data-fold="${sc.id}">${folded.has(sc.id)?"+":"–"} ${esc(sc.name)}<span>${many(ids.length,"table")}, ${bk} booked${folded.has(sc.id)?". Folded, tap to open":""}</span></h3>`;
       if(folded.has(sc.id)) continue;
       for(const id of ids){const i=idx[id];let bars="",s=0;
         while(s<S){ if(who[i][s]){const p=who[i][s];let e=s;while(e<S&&who[i][e]===p)e++;
@@ -669,7 +747,7 @@ const App=(function(){
       const now=placed.filter(id=>who[idx[id]][V.s0]).length, bk=placed.filter(id=>list.some(p=>p.tables.includes(id))).length;
       h+=`<section class="tsec ${closed.has(sc.id)?"closed":""}" data-sec="${sc.id}">
         <button class="tsh" data-sec-t="${sc.id}" aria-expanded="${!closed.has(sc.id)}"><span class="chev" aria-hidden="true"></span><b>${esc(sc.name)}</b>
-        <span class="tss">${ids.length} tables<span class="cnts">, ${cp.chairs} seats<span class="xtra">${cp.extra?` and ${cp.extra} extra chairs`:""}</span>${cp.unknown?`, ${cp.unknown} without a seat count`:""}</span></span>
+        <span class="tss">${many(ids.length,"table")}<span class="cnts">, ${many(cp.chairs,"seat")}<span class="xtra">${cp.extra?` and ${many(cp.extra,"extra chair")}`:""}</span>${cp.unknown?`, ${cp.unknown} without a seat count`:""}</span></span>
         <span class="tsn"><i class="nf">${placed.length-now} free now</i>${now?`<i class="nb">${now} taken</i>`:""}${bk?`<i class="nk">${bk} booked today</i>`:""}</span></button>
         <div class="tsb"><div class="tsi"><div class="tgrid">${ids.map((id,k)=>{
           const t=VT[id], i=idx[id];
@@ -692,29 +770,29 @@ const App=(function(){
   function weekHTML(L){
     const d0=new Date(V.date+"T12:00:00"), mon=addDays(V.date,-((d0.getDay()+6)%7));
     return `<div class="week">${Array.from({length:7},(_,k)=>addDays(mon,k)).map(d=>{const xs=dayList(L,d).filter(inSec), dt=new Date(d+"T12:00:00");
-      return `<div class="wcol ${d===V.date?"cur":""}"><button class="wh" data-day="${d}"><b>${dt.toLocaleDateString("en-GB",{weekday:"short"})} ${dt.getDate()}${d===today()?", today":""}</b><span>${xs.length} bookings, ${guests(xs.reduce((a,p)=>a+p.n,0))}</span></button>${xs.map(lineHTML).join("")}</div>`;}).join("")}</div>`;
+      return `<div class="wcol ${d===V.date?"cur":""}"><button class="wh" data-day="${d}"><b>${dt.toLocaleDateString("en-GB",{weekday:"short"})} ${dt.getDate()}${d===today()?", today":""}</b><span>${many(xs.length,"booking")}, ${guests(sum(xs))}</span></button>${xs.map(lineHTML).join("")}</div>`;}).join("")}</div>`;
   }
 
   /* ---------- totals: sums over the venue file and over G, the guest matrix ---------- */
   function totalsHTML(L){
     const cap=Engine.capacity(EM), pr=Engine.present(EM,L,V.date,V.s0);
-    const row=(s,k)=>`<tr class="${secK===k?"sel":""}" style="--k:${k}"><td>${esc(s.name)}</td><td class="num">${s.tables}</td><td class="num">${s.chairs}</td><td class="num xtra">${s.extra}</td><td class="num">${s.maxGuests}</td><td class="num">${pr.perSection[k].guests}</td></tr>`;
+    const row=(s,k)=>`<tr class="${secK===k?"sel":""}" style="--k:${k}"><td>${esc(s.name)}</td><td class="num">${s.tables}</td><td class="num">${s.chairs}</td><td class="num xtra">${s.extra}</td><td class="num">${s.maxGuests}</td><td class="num"><span data-tally="t.${k}">${pr.perSection[k].guests}</span></td></tr>`;
     const unk=cap.venue.unknown;
     return `<table><thead><tr><th>Section</th><th>Tables</th><th>Chairs</th><th class="xtra">Extra chairs</th><th>Most guests</th><th>Present at ${hm(V.s0)}</th></tr></thead>
       <tbody>${cap.sections.map(row).join("")}</tbody>
-      <tfoot><tr><td>Venue</td><td class="num">${cap.venue.tables}</td><td class="num">${cap.venue.chairs}</td><td class="num xtra">${cap.venue.extra}</td><td class="num">${cap.venue.maxGuests}</td><td class="num">${pr.total}</td></tr></tfoot></table>
-      <p class="note">Most guests = chairs + extra chairs, or less where the venue file sets a table's largest party.${unk?` ${unk} tables have no seat count yet and count as 0.`:""} Present = guests of the bookings running at ${hm(V.s0)} on ${shortDate(V.date)}, each party spread over its tables.</p>`;
+      <tfoot><tr><td>Venue</td><td class="num">${cap.venue.tables}</td><td class="num">${cap.venue.chairs}</td><td class="num xtra">${cap.venue.extra}</td><td class="num">${cap.venue.maxGuests}</td><td class="num"><span data-tally="t.all">${pr.total}</span></td></tr></tfoot></table>
+      <p class="note">Most guests = chairs + extra chairs, or less where the venue file sets a table's largest party.${unk?` ${many(unk,"table")} without a seat count yet ${unk===1?"counts":"count"} as 0.`:""} Present = guests of the bookings running at ${hm(V.s0)} on ${shortDate(V.date)}, each party spread over its tables.</p>`;
   }
 
   /* ---------- drawing ---------- */
   function renderTop(L){
     const list=dayList(L,V.date), pr=Engine.present(EM,L,V.date,V.s0), fz=frozen();
     const dt=new Date(V.date+"T12:00:00");
-    $("dTitle").innerHTML=`<span class="lo">${dt.toLocaleDateString("en-GB",{weekday:"long"})}</span><span class="sh">${dt.toLocaleDateString("en-GB",{weekday:"short"})}</span> <span><b class="lo" style="font-weight:400">${dt.toLocaleDateString("en-GB",{day:"numeric",month:"long"})}</b><b class="sh" style="font-weight:400">${dt.toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</b></span>`;
+    $("dPick").value=V.date; $("dText").innerHTML=`<span class="lo">${dt.toLocaleDateString("en-GB",{weekday:"long"})}</span><span class="sh">${dt.toLocaleDateString("en-GB",{weekday:"short"})}</span> <span><b class="lo" style="font-weight:400">${dt.toLocaleDateString("en-GB",{day:"numeric",month:"long"})}</b><b class="sh" style="font-weight:400">${dt.toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</b></span>`;
     $("dToday").disabled=V.date===today();
     const here=secK===null?pr.total:pr.perSection[secK].guests;
-    $("tot").innerHTML=`${list.length} bookings, ${guests(list.reduce((a,p)=>a+p.n,0))}. <b>${here}</b> present at ${hm(V.s0)}${secK===null?"":` in ${esc(SECS[secK].name)}`}`;
-    $("newBtn").disabled=fz; $("undoBtn").disabled=fz||Engine.undoTarget(LOG)<0;
+    $("tot").innerHTML=`${tallied("day",list.length,"booking")}, ${tallied("dayn",sum(list),"guest")}. <b class="now" data-tally="now.${secK}">${here}</b> present at ${hm(V.s0)}${secK===null?"":` in ${esc(SECS[secK].name)}`}`;
+    $("newBtn").disabled=fz; {const k=Engine.undoTarget(LOG); $("undoBtn").disabled=fz||k<0; $("undoBtn").title=k<0?"Nothing to undo":`Undo: ${evText(LOG[k])}`;}
     $("tNow").textContent=hm(V.s0); $("tPrev").disabled=V.s0<=0; $("tNext").disabled=V.s0>=S-1; flashClock();
     $("secSel").value=$("mapSec").value=secK===null?"":String(secK);
     $("totIn").innerHTML=totalsHTML(L);
@@ -732,7 +810,7 @@ const App=(function(){
     $("lawWarn").classList.toggle("on",BROKEN.length>0);
     $("lawWarn").innerHTML=BROKEN.length?`<b>${BROKEN.length} stored ${BROKEN.length===1?"booking breaks":"bookings break"} the rules of this venue now. Move or cancel ${BROKEN.length===1?"it":"them"}:</b><ul>${BROKEN.map(x=>`<li>${esc(brokenText(x))}</li>`).join("")}</ul>`:"";
     $("banner").classList.toggle("on",frozen()); if(frozen()) $("bannerT").textContent=`You are looking at the book as it was after change ${V.asOf} of ${LOG.length}. Nothing can be edited here.`;
-    const t=pick?target(L):null, fitSet=t?new Set(fitsFor(L,t).flatMap(x=>x.ids)):null;
+    const t=target(L), fitSet=t?new Set(fitsFor(L,t).flatMap(x=>x.ids)):null;
     const rows=$("rows"), ae=document.activeElement, had=ae&&ae.id==="nName", pos=had?ae.selectionStart:0, top=rows.scrollTop, left=rows.scrollLeft;
     renderFocus(L);
     const qq=q.trim().toLowerCase(), match=p=>!qq||p.name.toLowerCase().includes(qq)||p.tables.some(x=>x.includes(qq));
@@ -767,7 +845,7 @@ const App=(function(){
     vbAnim=requestAnimationFrame(step);
   }
   function renderMap(L){
-    const {O,who}=occupancy(L,V.date), t=pick?target(L):null, fitSet=t?new Set(fitsFor(L,t).flatMap(x=>x.ids)):null;
+    const {O,who}=occupancy(L,V.date), t=target(L), fitSet=t?new Set(fitsFor(L,t).flatMap(x=>x.ids)):null;
     const selP=sel==="new"?D:(sel?L.get(sel):null), selIds=new Set(selP&&selP.date===V.date&&V.s0>=selP.start&&V.s0<selP.start+selP.len?selP.tables:[]);
     const target_=sectionBox(secK); if(!vbNow||target_.join()!==(renderMap.last||"")){renderMap.last=target_.join();camera(target_);}
     let free=0, shown=0; const pr=Engine.present(EM,L,V.date,V.s0);
@@ -783,47 +861,111 @@ const App=(function(){
       const k=p?pr.perTable[tIdx(tb.id)]:0, order=[...d.chairEls.filter(c=>!c.classList.contains("ex")),...d.chairEls.filter(c=>c.classList.contains("ex"))];
       order.forEach((c,j)=>c.classList.toggle("used",j<k));
       if(d.cnt){d.cnt.classList.toggle("who",!!p); d.cnt.textContent=p?(p.name.length>9?p.name.slice(0,8)+"…":p.name):cntText[i];}});
-    const mh=$("mapHead"); mh.classList.toggle("pick",!!t); document.querySelector(".pane.map").classList.toggle("picking",!!t);
+    const mh=$("mapHead"); mh.classList.toggle("pick",!!t); document.querySelector(".pane.map").classList.toggle("picking",!!pick&&!!t);
     renderHere(pr);
-    mh.innerHTML=t?`<span><b>Tap a highlighted table</b> for ${esc(t.name||"the new booking")}, ${guests(t.n)}, ${hm(t.start)} to ${hm(t.start+t.len)}</span><span class="grow"></span><button class="btn" id="pickX">Cancel</button>`
+    mh.innerHTML=t?`<span><b>Tap a highlighted table</b> for ${esc(t.name||"the new booking")}, ${guests(t.n)}, ${hm(t.start)} to ${hm(t.start+t.len)}</span><span class="grow"></span>${pick?`<button class="btn" id="pickX">Cancel</button>`:""}`
                :`<span><b>Floor at ${hm(V.s0)}</b>${secK===null?"":`, ${esc(SECS[secK].name)}`}: ${free} of ${shown} bookable tables free</span>`;
-    if(t) $("pickX").onclick=()=>{pick=null;render();};
+    if(pick&&t) $("pickX").onclick=()=>{pick=null;render();};
     $("clock").textContent=hm(V.s0); $("slot").max=S-1; $("slot").value=V.s0;
     const mapOn=getComputedStyle(document.querySelector(".pane.map")).display!=="none";
-    $("pickPill").classList.toggle("on",!!t&&!mapOn);
+    $("pickPill").classList.toggle("on",!!pick&&!!t&&!mapOn);
     if(t) $("pickT").textContent=`Choosing a table for ${t.name||"the new booking"}. Tap a highlighted table, or open the map.`;
     $("mapBtn").textContent=document.body.classList.contains("showMap")?"List":"Map";
   }
   /* guests here at the chosen time, per section: sums over the guest matrix, as in Totals */
   function renderHere(pr){
-    $("here").innerHTML=`<span>Guests here at ${hm(V.s0)}</span><button data-hs="" aria-pressed="${secK===null}">All <b>${pr.total}</b></button>`+
-      SECS.map(s=>`<button data-hs="${s.k}" aria-pressed="${secK===s.k}">${esc(s.name)} <b>${pr.perSection[s.k].guests}</b></button>`).join("");
+    $("here").innerHTML=`<span>Guests here at ${hm(V.s0)}</span><button data-hs="" aria-pressed="${secK===null}">All <b data-tally="h.all">${pr.total}</b></button>`+
+      SECS.map(s=>`<button data-hs="${s.k}" aria-pressed="${secK===s.k}">${esc(s.name)} <b data-tally="h.${s.k}">${pr.perSection[s.k].guests}</b></button>`).join("");
   }
   /* choosing a table on the plan: on a desk the plan is beside the list; on a phone it fills the screen, framed on the
      section of the best table, so the highlighted tables are large enough to tap */
   function pickOnMap(L){
     if(!matchMedia(PHONE).matches) return;
-    const t=target(L), f=t&&fitsFor(L,t)[0], k=f?secOf(f.ids[0]):null;
+    const t=target(L,pick), f=t&&fitsFor(L,t)[0], k=f?secOf(f.ids[0]):null;
     if(k!==null&&k!==undefined) secK=k;
     document.body.classList.add("showMap");
   }
   let lastS=null, ownTime=false;
   function flashClock(){ if(lastS!==null&&V.s0!==lastS&&!ownTime) ["clock","tNow"].forEach(id=>{const b=$(id); b.classList.remove("flash"); void b.offsetWidth; b.classList.add("flash");});
     lastS=V.s0; ownTime=false; }
+  let measureBars=()=>{};
   function render(){
     const L=live();
     if(sel&&sel!=="new"&&!L.has(sel)) sel=null;
     if(pick&&pick!=="new"&&!L.has(pick)) pick=null;
     if(frozen()){D=null;pick=null;if(sel==="new")sel=null;}
     if(D){D.date=V.date; if(D.auto){const f=fits(L,D.date,D.start,D.len,D.n,null);D.tables=f.length?f[0].ids:[];}}
-    renderTop(L); renderMain(L); renderMap(L); emit(L);
+    const was=places(), ev=news(), act_=focusKey();
+    renderTop(L); renderMain(L); renderMap(L); refocus(act_);
+    document.body.classList.toggle("drafting",!!D); measureBars();
+    tally(!!ev); flow(was); if(ev) showOnPlan(ev); emit(L);
   }
+  /* ---------- cause and effect: what a drawing changed is moved from its old place to the new one ----------
+     Every drawing puts the final page there at once; these functions only play the way to it, so a press during a
+     motion, a reload or reduced motion all end on the same picture. */
+  const still=()=>!MOTION||(tour&&tour.fast);
+  let seenLog=null, seenAt="", savedAs=null;          // events already shown; the view and day last drawn; the id a saved form became
+  function news(){ const k=LOG.length, ev=seenLog!==null&&k>seenLog&&!frozen()?LOG[k-1]:null; seenLog=k; return ev; }   // the event since the last drawing, also from another tab
+  const keyOf=e=>(e.closest("#focus")?"f:":"")+(e.dataset.r||e.className);
+  const movers=()=>[...document.querySelectorAll("#focus [data-r],#rows>.row,#rows>.line,#rows>.grp,#rows .bk,.board .row")];
+  /* where each booking stands on the screen, and what its row says, before a drawing */
+  function places(){ if(still()) return null;
+    return {at:view_(),rows:new Map(movers().map(e=>[keyOf(e),{e,r:e.getBoundingClientRect(),t:words(e)}]))}; }
+  const view_=()=>`${document.body.dataset.view}|${seenAt}`;
+  const words=e=>[".time b",".main .stp b",".tchip"].map(q=>{const x=e.querySelector(q); return x?x.textContent:"";});
+  function flow(was){
+    seenAt=V.date; const id=savedAs; savedAs=null; if(!was||was.at!==view_()) return;   // another view or day: nothing to follow
+    const old=was.rows, near=r=>r.bottom>-innerHeight&&r.top<2*innerHeight, now=new Set();
+    movers().forEach(e=>{const k=keyOf(e), o=old.get(id&&k===id?"f:new":k)||old.get(k), r=e.getBoundingClientRect(); now.add(k); if(id&&k===id) now.add("f:new");
+      if(!near(r)&&!(o&&near(o.r))) return;
+      if(!o){ e.animate([{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:FLOW_MS,easing:FLOW_EASE}); return; }
+      const dx=o.r.left-r.left, dy=o.r.top-r.top;
+      if(Math.abs(dx)+Math.abs(dy)>1) e.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:"none"}],{duration:FLOW_MS,easing:FLOW_EASE});
+      const w=words(e); [".time b",".main .stp b",".tchip"].forEach((q,j)=>{if(o.t[j]&&w[j]&&o.t[j]!==w[j]) lit(e.querySelector(q));}); });
+    /* a booking that went away fades where it stood while the others close the gap */
+    old.forEach((o,k)=>{ if(now.has(k)||!o.r.height||!near(o.r)||o.e.matches(".grp,.bk")) return;
+      const box=$("lp").getBoundingClientRect(), c=o.e.cloneNode(true); c.removeAttribute("data-r"); c.setAttribute("aria-hidden","true"); c.inert=true; c.classList.add("leaving");
+      c.querySelectorAll("[id]").forEach(x=>x.removeAttribute("id"));
+      Object.assign(c.style,{left:o.r.left-box.left+"px",top:o.r.top-box.top+"px",width:o.r.width+"px",height:o.r.height+"px",overflow:"hidden"}); $("lp").append(c);
+      c.animate([{opacity:1},{opacity:0}],{duration:LEAVE_MS,easing:FLOW_EASE,fill:"forwards"}).finished.finally(()=>c.remove()); });
+  }
+  function lit(e){ if(!e) return; e.classList.remove("lit"); void e.offsetWidth; e.classList.add("lit"); setTimeout(()=>e.classList.remove("lit"),2*FLOW_MS); }
+  /* the counts: after a change in the bookings a number runs from its old value to the new one and glows; when only the
+     clock or the section changed it is simply the new number */
+  const counted={};
+  function tally(changed){ document.querySelectorAll("[data-tally]").forEach(b=>{const k=b.dataset.tally, to=+b.textContent, from=counted[k]; counted[k]=to;
+      if(!changed||from===undefined||from===to||still()) return;
+      lit(b); const t0=performance.now(), step=t=>{const u=Math.min(1,Math.max(0,(t-t0)/FLOW_MS)); b.textContent=Math.round(from+(to-from)*ss(u)); if(u<1&&b.isConnected) requestAnimationFrame(step);};
+      b.textContent=from; requestAnimationFrame(step); }); }
+  /* the plan: the tables of the changed booking swell, chairs fill or empty one by one, a moved party travels */
+  function showOnPlan(ev){
+    const a=ev.type==="move"?ev.from:ev.type==="cancel"?ev.p:null, b=ev.type==="move"?ev.to:ev.type==="book"?ev.p:null, on=p=>p&&p.date===V.date&&V.s0>=p.start&&V.s0<p.start+p.len;
+    if(still()||(!on(a)&&!on(b))) return;
+    const away=on(a)&&on(b)&&a.tables.join()!==b.tables.join(), mid=p=>{const c=p.tables.map(id=>T[idx[id]]).filter(Boolean); return c.length?[c.reduce((x,t)=>x+t.cx,0)/c.length,c.reduce((x,t)=>x+t.cy,0)/c.length]:null;};
+    new Set([...(on(a)?a.tables:[]),...(on(b)?b.tables:[])]).forEach(id=>{const d=PLAN.byId[id]; if(!d) return;
+      d.g.style.setProperty("--wait",away&&b.tables.includes(id)?FLOW_MS+"ms":"0ms"); d.g.classList.remove("touched"); void d.g.getBoundingClientRect(); d.g.classList.add("touched");
+      clearTimeout(d.g._t); d.g._t=setTimeout(()=>d.g.classList.remove("touched"),LIVE_MS); });
+    const p0=away&&mid(a), p1=away&&mid(b); if(p0&&p1) travel(p0,p1,b.n);
+  }
+  let tokenAnim=0;
+  function travel(p0,p1,n){                            // the party on its way: its number of guests, on the plan's own scale
+    cancelAnimationFrame(tokenAnim); const old=$("token"); old&&old.remove();
+    svg.insertAdjacentHTML("beforeend",`<g id="token"><circle r="${TOKEN_R}"/><text>${n}</text></g>`); const g=$("token"), t0=performance.now();
+    const step=t=>{const u=Math.min(1,Math.max(0,(t-t0)/FLOW_MS)), e=ss(u); g.setAttribute("transform",`translate(${p0[0]+(p1[0]-p0[0])*e} ${p0[1]+(p1[1]-p0[1])*e})`);
+      if(u<1) tokenAnim=requestAnimationFrame(step); else g.remove();};
+    step(t0);
+  }
+  /* a drawing makes the buttons anew: the one that had the keyboard's focus gets it back */
+  function focusKey(){const b=document.activeElement, r=b&&b.closest&&b.closest("#lp [data-r]"); if(!r||!b.dataset.a) return null;
+    return {q:`#lp [data-r="${r.dataset.r}"] [data-a="${b.dataset.a}"]`,v:b.dataset.v,ids:b.dataset.ids};}
+  function refocus(k){ if(!k||(document.activeElement&&document.activeElement!==document.body)) return;
+    const b=[...document.querySelectorAll(k.q)].find(x=>x.dataset.v===k.v&&x.dataset.ids===k.ids); b&&b.focus({preventScroll:true}); }
   /* what the page shows now, for a page that holds this one (app.html): an event after every change */
   function state(L=live()){
     const pr=Engine.present(EM,L,V.date,V.s0), busy={};
     L.forEach(p=>{ if(p.date===V.date&&V.s0>=p.start&&V.s0<p.start+p.len) p.tables.forEach(id=>busy[id]={rid:p.rid,name:p.name,n:p.n,guests:pr.perTable[tIdx(id)]}); });
     const sp=sel==="new"?D:(sel?L.get(sel):null);
-    const t=pick?target(L):null, fit=t?[...new Set(fitsFor(L,t).flatMap(x=>x.ids))]:[];
+    const t=target(L), fit=t?[...new Set(fitsFor(L,t).flatMap(x=>x.ids))]:[];
     return {date:V.date, slot:V.s0, time:hm(V.s0), section:secK===null?null:SECS[secK].id,
       perSection:pr.perSection.map(x=>({id:x.id,name:x.name,guests:x.guests})), total:pr.total, busy, selected:sp?sp.tables.slice():[],
       picking:!!t, fit};
@@ -845,26 +987,44 @@ const App=(function(){
     const L=live();
     if(rid==="new"){ if(!D) return;
       if(a==="n-") D.n=Math.max(1,D.n-1); if(a==="n+") D.n=Math.min(MAXPARTY,D.n+1);
-      if(a==="t-") D.start=Math.max(0,D.start-1); if(a==="t+") D.start=Math.min(S-D.len,D.start+1);
       if(a==="l-") D.len=Math.max(STAY_STEP,D.len-STAY_STEP); if(a==="l+") D.len=Math.min(S-D.start,D.len+STAY_STEP);
-      if(a==="table"){pick=pick==="new"?null:"new"; if(pick) pickOnMap(L);}
-      if(a==="sug"){D.tables=b.dataset.ids.split(",");D.auto=false;}
+      if(a==="n") D.n=+b.dataset.v; if(a==="at") D.start=+b.dataset.v;
+      if(a==="table"||a==="map"){pick=pick==="new"?null:"new"; if(pick) pickOnMap(L);}
+      if(a==="to"){D.tables=b.dataset.ids.split(",");D.auto=false;pick=null;}
+      if(a==="walkin"){seatNow(L);return;}
       if(a==="discard"){D=null;sel=null;pick=null;render();return;}
-      if(a==="save"){const r=commit(D); if(r){toast(`Saved. ${r.name}, ${guests(r.n)}, table ${r.tables.join(" + ")}, ${hm(r.start)}.`);D=null;pick=null;sel=r.rid;V.s0=r.start;} render(); return;}
+      if(a==="save"){book(D); return;}
       V.s0=D.start; render(); return; }
     const p=L.get(rid); if(!p) return;
     if(a==="n+"||a==="n-"){const cur=pend[rid]||p.n, n=Math.max(1,Math.min(MAXPARTY,cur+(a==="n+"?1:-1))), l=lim(p.tables);
       // the stepper asks the law: within the table's limits the change is made, outside them it waits for a new table
       if(n>=l.min&&n<=l.max){delete pend[rid]; if(n!==p.n) applyChange(rid,{n});} else pend[rid]=n;
-      V.s0=p.start;}
-    if(a==="swap"){const ids=b.dataset.ids.split(","); if(applyChange(rid,{n:pend[rid]||p.n,tables:ids})){delete pend[rid];toast(`${p.name} is now at table ${ids.join(" + ")}.`);} V.s0=p.start;}
+      lookAt(p);}
+    if(a==="swap"||a==="to"){const ids=b.dataset.ids.split(","); if(applyChange(rid,{n:pend[rid]||p.n,tables:ids})){delete pend[rid];if(ids.join()!==p.tables.join()) toast(`${p.name} is now at table ${ids.join(" + ")}.`);} pick=null; lookAt(p);}
     if(a==="keep") delete pend[rid];
-    if(a==="t-"||a==="t+"){const s=p.start+(a==="t+"?1:-1); if(s>=0&&s+p.len<=S&&applyChange(rid,{start:s})) V.s0=s;}
+    if(a==="at"){const s=+b.dataset.v; if(applyChange(rid,{start:s})) lookAt({...p,start:s});}
     if(a==="l-"||a==="l+"){const l=p.len+(a==="l+"?STAY_STEP:-STAY_STEP); if(l>=STAY_STEP&&p.start+l<=S) applyChange(rid,{len:l});}
-    if(a==="table"){sel=rid;D=null;pick=pick===rid?null:rid;V.s0=p.start;V.date=p.date; if(pick) pickOnMap(L);}
-    if(a==="cancel"){cancelRes(rid);delete pend[rid];toast(`Cancelled ${p.name}. “Undo” brings it back.`);sel=null;pick=null;}
+    /* upright a phone draws no plan: the table button opens the booking on its list of tables instead */
+    if(a==="table"&&layout()==="up"){setAside();sel=rid;pick=null;lookAt(p);render();const t=q1(`#lp [data-r="${rid}"] .tabs`);t&&t.scrollIntoView({block:"nearest",behavior:MOTION?"smooth":"auto"});return;}
+    if(a==="table"||a==="map"){setAside();sel=rid;pick=pick===rid?null:rid;lookAt(p); if(pick) pickOnMap(L);}
+    if(a==="cancel"){lookAt(p);cancelRes(rid);delete pend[rid];toast(`Cancelled ${p.name}. “Undo” brings it back.`);sel=null;pick=null;}
     render();
   }
+  function book(d){ const r=commit(d); if(!r){render();return;}
+    toast(`Saved. ${r.name}, ${guests(r.n)}, table ${r.tables.join(" + ")}, ${hm(r.start)}.`); D=null; pick=null; sel=savedAs=r.rid; V.s0=r.start; render();
+    const row=q1(`#rows [data-r="${r.rid}"]`); row&&row.scrollIntoView({block:"nearest",behavior:MOTION?"smooth":"auto"}); }
+  /* a party at the door: booked from now, at the chosen table if that is free now, else at the best one; no name needed */
+  function seatNow(L){ const s=nowSlot(), len=Math.min(D.len,S-s), F=fits(L,today(),s,len,D.n,null), own=F.find(x=>x.ids.join()===D.tables.join());
+    const at=!D.auto&&D.tables.length?own:own||F[0];
+    if(!at){toast(D.tables.length&&!D.auto?`Table ${D.tables.join(" + ")} is not free now for ${guests(D.n)} until ${hm(s+len)}.`:`No table for ${guests(D.n)} is free now until ${hm(s+len)}.`);return;}
+    book({...D,name:WALK_IN,date:today(),start:s,len,tables:at.ids}); }
+  /* one event of the log in words */
+  const evText=e=>{const p=e.type==="move"?e.to:e.p; return e.type==="book"?`booked ${p.name}, table ${p.tables.join(" + ")}, ${hm(p.start)}`
+    :e.type==="cancel"?`cancelled ${p.name}, table ${p.tables.join(" + ")}, ${hm(p.start)}`:`changed ${p.name}, ${diff(e.from,e.to)}`;};
+  /* Undo says what it took back, and shows it: the day, the time and the booking it touched */
+  function undo(){ const k=Engine.undoTarget(LOG), was=k<0?null:LOG[k];
+    if(!undoLast()){toast("That undo would double-book a table or leave a party without enough chairs, so it was refused.");render();return;}
+    const inv=LOG[LOG.length-1], p=Engine.added(inv)||inv.p; if(!D){sel=Engine.added(inv)?p.rid:null;} lookAt(p); toast(`Taken back: ${evText(was)}.`); render(); }
   const RO="This is a past view. Go back to now to make changes.";
   $("lp").addEventListener("click",e=>{
     const ev=e.target.closest("[data-k]"); if(ev){const k=+ev.dataset.k;V.asOf=k===LOG.length?null:k;render();return;}
@@ -880,16 +1040,20 @@ const App=(function(){
     const lane=e.target.closest("[data-lane]");
     if(lane){const i=+lane.dataset.lane; if(pick){onTable(i);return;} if(frozen()){toast(RO);return;}
       if(!known(T[i].id)){toast(`Table ${T[i].id} has no seat count yet, so it cannot be booked.`);return;}
-      const r=lane.getBoundingClientRect(); startDraft({tables:[T[i].id],auto:false,start:clampS(Math.floor((e.clientX-r.left)/r.width*S))}); return; }
+      const r=lane.getBoundingClientRect(); startDraft({...(D||{}),tables:[T[i].id],auto:false,start:clampS(Math.floor((e.clientX-r.left)/r.width*S))}); return; }
     const tc=e.target.closest("[data-tc]"); if(tc) onTable(+tc.dataset.tc);
   });
   $("lp").addEventListener("input",e=>{ if(e.target.id!=="nName"||!D) return; D.name=e.target.value;
     const v=validate(live(),D), s=$("lp").querySelector('[data-a="save"]'), m=$("lp").querySelector(".draft .msg");
-    if(s) s.disabled=!v.ok; if(m){m.textContent=v.ok?"Ready to save.":v.msg;m.className="msg"+(v.bad?" bad":"");} });
+    const can=nowSlot()>=0&&D.date===today(); e.target.closest(".draft").classList.toggle("named",!!D.name.trim());
+    if(s) s.disabled=!v.ok; if(m){m.innerHTML=draftMsg(v,can);m.classList.toggle("bad",!!v.bad);} });
   $("lp").addEventListener("keydown",e=>{ if(e.target.id==="nName"&&e.key==="Enter"){const s=$("lp").querySelector('[data-a="save"]'); if(s&&!s.disabled) s.click();} });
   const day=k=>{V.date=k===0?today():addDays(V.date,k);sel=sel==="new"?"new":null;pick=null;render();};
   $("dPrev").onclick=()=>day(-1); $("dNext").onclick=()=>day(1); $("dToday").onclick=()=>day(0);
-  $("newBtn").onclick=()=>startDraft({});
+  /* the date opens the browser's calendar; a day chosen there is shown at once */
+  $("dPick").onclick=()=>{try{$("dPick").showPicker();}catch(e){}};   // a browser without showPicker opens it on its own
+  $("dPick").onchange=e=>{const d=e.target.value; if(!d) return; V.date=d; sel=sel==="new"?"new":null; pick=null; render();};
+  $("newBtn").onclick=newBooking;
   $("q").oninput=e=>{q=e.target.value;render();};
   const setView=v=>{view=v;document.body.classList.remove("showMap");Store.set("view",view);render();};
   document.querySelectorAll("#views button").forEach(b=>b.onclick=()=>setView(b.dataset.v));
@@ -903,8 +1067,8 @@ const App=(function(){
   $("optBtn").onclick=()=>{const o=!$("optw").classList.contains("open");$("optw").classList.toggle("open",o);$("optBtn").setAttribute("aria-expanded",o);};
   $("tPrev").onclick=()=>setTime(V.s0-1); $("tNext").onclick=()=>setTime(V.s0+1);
   document.querySelectorAll("#show button").forEach(b=>b.onclick=()=>{show[b.dataset.show]=!show[b.dataset.show];Store.set("show",show);applyShow();});
-  $("totBtn").onclick=()=>{const o=!$("totals").classList.contains("open");$("totals").classList.toggle("open",o);$("totBtn").setAttribute("aria-expanded",o);};
-  $("undoBtn").onclick=()=>{toast(undoLast()?"Undone.":"That undo would break the law (a table double-booked or a party that no longer fits), so it was refused.");render();};
+  $("totBtn").onclick=()=>{const t=$("totals"), o=!t.classList.contains("open"); t.classList.toggle("opening",o); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("opening"),OPEN_MS+SECS.length*45);$("totals").classList.toggle("open",o);$("totBtn").setAttribute("aria-expanded",o);};
+  $("undoBtn").onclick=undo;
   $("bannerB").onclick=()=>{V.asOf=null;render();};
   $("slot").oninput=e=>setTime(+e.target.value);
   $("nowBtn").onclick=()=>{const n=nowSlot();V.date=today();setTime(n>=0&&n<S?n:0);};
@@ -912,14 +1076,18 @@ const App=(function(){
   $("mapX").onclick=$("turnX").onclick=()=>{document.body.classList.remove("showMap");pick=null;render();};
   /* the header's height, for what sticks below it (group headings, the map) and for scrolling a row into view under it */
   {const root=document.documentElement.style, head=$("head"), acts=$("tacts");
-   const measure=()=>{root.setProperty("--headH",head.offsetHeight+"px");
-     root.setProperty("--footH",getComputedStyle(acts).position==="fixed"?acts.offsetHeight+"px":"0px");};
+   const measure=()=>{root.setProperty("--headH",head.getBoundingClientRect().height+"px");   // exact: a rounded height leaves the page a fraction taller than the window
+    
+     const bar=[document.querySelector(".draft .more .acts"),acts].find(x=>x&&getComputedStyle(x).position==="fixed");   // the new booking's buttons take the bar's place
+     root.setProperty("--footH",bar?bar.offsetHeight+"px":"0px");};
+   measureBars=measure;
    new ResizeObserver(measure).observe(head); new ResizeObserver(measure).observe(acts); measure();}
   $("pickPX").onclick=()=>{pick=null;render();};
   $("here").onclick=e=>{const b=e.target.closest("[data-hs]"); if(!b) return; secK=b.dataset.hs===""?null:+b.dataset.hs; Store.set("section",secK); render();};
   $("keyBtn").onclick=()=>{const on=document.body.classList.toggle("keyOn"); $("keyBtn").setAttribute("aria-pressed",on);};
   addEventListener("resize",()=>{renderMap.last=null;renderMap(live());});
   $("trk").insertAdjacentHTML("afterbegin",Array.from({length:Math.ceil(S/SPH)},(_,k)=>`<span style="left:${100*(k*SPH+.5)/S}%">${hm(k*SPH).slice(0,2)}</span>`).join(""));
+  PLAN.drawn.forEach(d=>[...d.chairEls].sort((a,b)=>a.classList.contains("ex")-b.classList.contains("ex")).forEach((c,j)=>c.style.setProperty("--j",j)));   // the order guests sit down in
   applyShow();
   /* ---------- "How to use": the tour ----------
      Each step is data: what it points at (el), what it says, what it opens first (prep), what it then does on the real
@@ -976,20 +1144,27 @@ const App=(function(){
       text:"The list groups the day: here now, coming, finished. Tap a booking to open it; its table turns red on the plan.",
       expect:()=>(view==="list"&&secK===null)||"the list is not showing every section"},
     {id:"new", el:()=>$("newBtn"), title:"New booking",
-      text:"New booking opens a form at the top of the list: the name, the guests with − and +, the arrival and how long they stay.",
-      what:"New booking", result:`The form is open at the top of the list. The tour filled in "${TOUR_SAMPLE}" and ${TOUR_N} guests.`,
-      act:()=>{$("newBtn").click(); const n=$("nName"); n.value=TOUR_SAMPLE; n.dispatchEvent(new Event("input",{bubbles:true})); q1('#focus [data-a="n+"]').click();},
+      text:"New booking opens a form at the top of the list.",
+      what:"New booking", result:`The form is open. The tour typed the name "${TOUR_SAMPLE}".`,
+      act:()=>{$("newBtn").click(); const n=$("nName"); n.value=TOUR_SAMPLE; n.dispatchEvent(new Event("input",{bubbles:true}));},
       after:()=>q1("#focus .row"),
-      expect:()=>(D&&D.name===TOUR_SAMPLE&&D.n===TOUR_N)||"the form did not open with the sample party"},
+      expect:()=>(D&&D.name===TOUR_SAMPLE)||"the form did not open with the sample name"},
+    {id:"party", el:()=>q1("#focus .party"), title:"Guests and hour",
+      text:"Press the number of guests; − and + reach bigger parties. Under it, press the hour, then the minutes and how long they stay. A pale hour is full.",
+      hit:()=>q1(`#focus [data-a="n"][data-v="${TOUR_N}"]`), what:()=>`${TOUR_N} guests`,
+      result:()=>`The booking is for ${TOUR_N} guests at ${hm(D.start)}.`,
+      act:()=>q1(`#focus [data-a="n"][data-v="${TOUR_N}"]`).click(), after:()=>q1("#focus .row"),
+      expect:()=>(D&&D.n===TOUR_N)||"the number of guests was not taken"},
     {id:"best", el:()=>q1("#focus .sugs")||q1("#focus .row"), title:"The best tables",
-      text:()=>"The tables that suit the party best are offered here. "+(layout()==="up"?"Tap one to take it.":"Tap one, or press the table button and tap a table on the plan."),
-      hit:()=>q1(layout()==="up"?'#focus [data-a="sug"]':'#focus [data-a="table"]'),
-      what:()=>layout()==="up"?"the first table offered":"the table button",
-      result:()=>layout()==="up"?`Table ${D.tables.join(" + ")} is taken for the party.`:"Every table that fits the party is now marked green on the plan.",
-      act:()=>q1(layout()==="up"?'#focus [data-a="sug"]':'#focus [data-a="table"]').click(),
-      after:()=>layout()==="up"?q1("#focus .row"):$("mapHead"),
-      expect:()=>layout()==="up"?((D&&D.tables.length>0)||"no table offered for the sample party"):((pick==="new"&&state().fit.length>0)||"no table is marked to choose from")},
-    {id:"pick", watch:true, only:["desk","side"], el:()=>$("mapHead"), title:"Tap a green table",
+      text:()=>"The tables that fit are offered here, the best first and already chosen. "+({desk:"They are also green on the plan. Tap another one to take it.",up:"Tap another one to take it.",
+        side:"Choose on the plan shows them on the map."})[layout()],
+      hit:()=>layout()==="side"?q1('#focus [data-a="map"]'):q1('#focus [data-a="to"][aria-pressed="false"]')||q1('#focus [data-a="to"]'),
+      what:()=>layout()==="side"?"Choose on the plan":"another table offered",
+      result:()=>layout()==="side"?"The plan is open and every table that fits is green.":`Table ${D.tables.join(" + ")} is taken for the party.`,
+      act:()=>q1(layout()==="side"?'#focus [data-a="map"]':q1('#focus [data-a="to"][aria-pressed="false"]')?'#focus [data-a="to"][aria-pressed="false"]':'#focus [data-a="to"]').click(),
+      after:()=>layout()==="side"?$("mapHead"):q1("#focus .row"),
+      expect:()=>layout()==="side"?((pick==="new"&&state().fit.length>0)||"no table is marked to choose from"):((D&&D.tables.length>0)||"no table offered for the sample party")},
+    {id:"pick", watch:true, only:["desk","side"], prep:()=>{ if(layout()==="desk"&&!pick) q1("#focus [data-a=\"table\"]").click(); }, el:()=>$("mapHead"), title:"Tap a green table",
       text:()=>"Tap a green table to take it"+(layout()==="side"?"; the plan opened on the section with the best one":"")+". Cancel leaves the table as it was.",
       hit:()=>{const f=state().fit[0]; return f&&PLAN.byId[f]?PLAN.byId[f].g:null;},
       what:()=>`table ${state().fit[0]}`, result:()=>`Table ${tourTable} is taken for the party. The green marks are gone.`,
@@ -1049,13 +1224,13 @@ const App=(function(){
   /* the words go beside the light: below, above, right or left, whichever has room and covers least of what the step
      changes (the plan, when it is on screen); with no room beside it, the screen edge away from its middle */
   const overlap=(a,r)=>r?Math.max(0,Math.min(a[0]+a[2],r.right)-Math.max(a[0],r.left))*Math.max(0,Math.min(a[1]+a[3],r.bottom)-Math.max(a[1],r.top)):0;
-  function placeCap(b,avoid){
+  function placeCap(b,avoid,aim){
     const c=$("tcap"), w=c.offsetWidth, h=c.offsetHeight, vw=innerWidth, vh=innerHeight, E=TOUR_EDGE, G=TOUR_GAP;
     const cx=x=>Math.max(E,Math.min(vw-w-E,x)), cy=y=>Math.max(E,Math.min(vh-h-E,y));
     const xs=[cx(b[0]),b[0]+b[2]+G,b[0]-G-w,E,vw-w-E], ys=[b[1]+b[3]+G,b[1]-G-h,cy(b[1]),E,vh-h-E];
     const box=a=>({left:a[0],top:a[1],right:a[0]+a[2],bottom:a[1]+a[3]}), self=box(b), mid=[b[0]+b[2]/2,b[1]+b[3]/2];
-    /* every place on screen near the light: covering the element costs most, covering the plan next, distance least */
-    const cost=([x,y])=>1e6*overlap([x,y,w,h],self)+1e3*overlap([x,y,w,h],avoid)+Math.hypot(x+w/2-mid[0],y+h/2-mid[1]);
+    /* every place on screen near the light: covering what the pointer clicks costs most, then the element, then the plan, distance least */
+    const cost=([x,y])=>1e9*overlap([x,y,w,h],aim)+1e6*overlap([x,y,w,h],self)+1e3*overlap([x,y,w,h],avoid)+Math.hypot(x+w/2-mid[0],y+h/2-mid[1]);
     const o=xs.flatMap(x=>ys.map(y=>[x,y])).filter(([x,y])=>x>=E-.5&&y>=E-.5&&x+w<=vw-E+.5&&y+h<=vh-E+.5)
       .reduce((m,o)=>!m||cost(o)<cost(m)?o:m,null)||[cx(b[0]),b[1]+b[3]/2<vh/2?vh-h-E:E];
     c.style.transform=`translate(${Math.round(o[0])}px,${Math.round(o[1])}px)`;
@@ -1066,7 +1241,7 @@ const App=(function(){
     const r={left:Math.min(a_.left,b_.left),top:Math.min(a_.top,b_.top),right:Math.max(a_.right,b_.right),bottom:Math.max(a_.bottom,b_.bottom)}, vw=innerWidth, vh=innerHeight, x0=Math.max(2,r.left-TOUR_PAD), y0=Math.max(2,r.top-TOUR_PAD);
     const to=[x0,y0,Math.min(vw-2,r.right+TOUR_PAD)-x0,Math.min(vh-2,r.bottom+TOUR_PAD)-y0], spot=$("spot"), from=spotR||to;
     const put=b=>{spot.style.transform=`translate(${b[0]}px,${b[1]}px)`; spot.style.width=b[2]+"px"; spot.style.height=b[3]+"px";};
-    placeCap(to,st&&st.watch?planBox():null); cancelAnimationFrame(spotAnim);
+    placeCap(to,st&&st.watch?planBox():null,also&&also.getBoundingClientRect()); cancelAnimationFrame(spotAnim);
     return new Promise(done=>{
       if(!MOTION||tour.fast||!spotR){spotR=to; put(to); done(); return;}
       const t0=performance.now();
