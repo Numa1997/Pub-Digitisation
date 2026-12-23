@@ -7,7 +7,7 @@ import { returning } from "./visitor.mjs";
 import { ROOT } from "../tools/venue.mjs";
 
 const WIDTHS = [[390, 844], [844, 390], [1100, 800], [1440, 900]];
-const PAGES = ["floor.html", "reservations.html", "app.html"];
+const PAGES = ["index.html", "floor.html", "reservations.html", "app.html"];
 const SETTLE_MS = 1200, SCALE = 2;   // device pixel ratio of the pictures
 const out = process.argv[2] ?? join(ROOT, "shots");
 mkdirSync(out, { recursive: true });
