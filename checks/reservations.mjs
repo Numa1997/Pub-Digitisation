@@ -314,14 +314,20 @@ const SESSION = await (async () => { const { ctx, page } = await open(WIDTHS[3])
   await page.goto(PAGE + "?tour=off"); await page.waitForTimeout(SETTLE_MS);
   const one = () => { LOG = []; save(); commit({ name: "Single", n: 1, date: V.date, tables: [RES.model.ids.find(id => RES.model.maxGuests[RES.model.index[id]] > 0)], start: 0, len: 2 }); };
   /* a list longer than the plan beside it, in a window just tall enough to hold it: opening a booking then needs a scrollbar */
-  await page.evaluate(() => { LOG = []; save(); RES.model.ids.filter(id => RES.model.maxGuests[RES.model.index[id]] > 0).slice(0, 9)
-    .forEach((id, k) => commit({ name: `Party ${k}`, n: 1, date: V.date, tables: [id], start: 0, len: 2 })); render(); });
+  await page.evaluate(() => { LOG = []; save(); const ids = RES.model.ids.filter(id => RES.model.maxGuests[RES.model.index[id]] > 0);
+    for (let k = 0; k < 9; k++) commit({ name: `Party ${k}`, n: 1, date: V.date, tables: [ids[k % ids.length]], start: 2 * Math.floor(k / ids.length), len: 2 }); render(); });
   const height = await page.evaluate(() => Math.ceil(document.querySelector(".pane.list").getBoundingClientRect().bottom + scrollY) + 16);
   await page.setViewportSize({ width: 1440, height }); await page.waitForTimeout(SETTLE_MS);
-  const wide = () => page.evaluate(() => [document.documentElement.clientWidth, document.documentElement.scrollHeight > innerHeight]);
+  /* what a person sees of the width: the bar's own width, the header's right end, and where the content's edges stand */
+  const wide = () => page.evaluate(() => { const x = (q, side) => Math.round(document.querySelector(q).getBoundingClientRect()[side]);
+    return { bar: innerWidth - document.documentElement.clientWidth, gap: document.documentElement.clientWidth - x(".head", "right"),
+      edges: [x("#dPrev", "left"), x("#newBtn", "right"), x("main", "left"), x(".pane.map", "right")].join(), long: document.documentElement.scrollHeight > innerHeight }; });
   const shut = await wide(); await page.click("#rows .row .who"); await page.waitForTimeout(SETTLE_MS * 3); const open_ = await wide();
-  if (!open_[1]) f.push("an opened booking did not make the page outgrow the window, so nothing was tested");
-  if (shut[0] !== open_[0]) f.push(`the page was ${shut[0]} px wide and is ${open_[0]} px once a scrollbar is needed`);
+  if (shut.long || !open_.long) f.push("the page was not short with the booking closed and long with it open, so nothing was tested");
+  if (shut.bar) f.push(`a page that fits the window shows a scrollbar track ${shut.bar} px wide`);
+  if (!open_.bar) f.push("a page longer than the window shows no scrollbar");
+  if (shut.edges !== open_.edges) f.push(`the content moves when the scrollbar comes: edges ${shut.edges} become ${open_.edges}`);
+  if (shut.gap || open_.gap) f.push(`the header stops ${shut.gap} and ${open_.gap} px before the window's edge`);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.evaluate(`(${one})(); render()`);
   for (const v of VIEWS) {
@@ -344,7 +350,7 @@ const SESSION = await (async () => { const { ctx, page } = await open(WIDTHS[3])
     if (await page.evaluate(() => live().size) !== 2) f.push("Seat now as walk-in did not book without a name");
   }
   await bars.close();
-  record("res-steady", "the page keeps its width when a scrollbar is needed; no view writes one booking, guest, table or seat in the plural; a plan tap and opening another booking keep the unfinished one; a walk-in needs no name", f.map(msg => ({ msg })));
+  record("res-steady", "a scrollbar is there only when needed, the content does not move when it comes, and the header reaches the edge; no view writes one booking, guest, table or seat in the plural; a plan tap and opening another booking keep the unfinished one; a walk-in needs no name", f.map(msg => ({ msg })));
 }
 
 await browser.close();

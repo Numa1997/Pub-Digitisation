@@ -12,9 +12,11 @@
 *{box-sizing:border-box}
 html{scroll-padding-top:calc(var(--headH) + 52px);scroll-padding-bottom:var(--footH);-webkit-text-size-adjust:100%}
 html,body{margin:0}
-/* the scrollbar's track is there whether the page scrolls or not, so a card that opens never shifts the page sideways. A track,
-   not a reserved gutter: nothing can be painted into an empty gutter, and it left a bare strip beside the header */
-html{overflow-y:scroll;background:var(--bg)}
+/* a scrollbar is shown only when the page needs one, and nothing moves sideways when it comes or goes: while there is
+   none, its width (--sb, measured) is kept free at the right of the content. --keep is that width or nothing; 100% is
+   the width the page has. The header keeps the room inside, so its background and line reach the window's edge */
+:root{--sb:0px; --keep:max(0px, var(--sb) - (100vw - 100%))}
+html{background:var(--bg)}
 :root{
   --font:"IBM Plex Sans"; --serif:"Instrument Serif";
   --bg:#ece5d8; --card:#fbf8f1; --ink:#211a13; --mut:#65574a; --line:#8f7c63; --soft:#e6dccb; --floor:#efe7d9;
@@ -44,7 +46,8 @@ button:active:not(:disabled){opacity:.72}
 .sh{display:none}                       /* the short form of a label, shown on a phone */
 select{background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--r);padding:7px 10px;font-weight:500}
 /* ---------- the header: date, actions, views and options; it stays at the top while the page scrolls ---------- */
-.head{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:2px solid var(--wood)}
+.head{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:2px solid var(--wood);padding-right:var(--keep)}
+.totals,main{margin-right:var(--keep)}
 .top{display:flex;align-items:center;gap:10px;padding:12px var(--gap) 10px;flex-wrap:wrap}
 .day{display:flex;align-items:center;gap:6px;min-width:0}
 .day h1{margin:0 6px;font:400 1.85em/1 var(--serif),Georgia,serif;white-space:nowrap;letter-spacing:-.005em}
@@ -890,6 +893,9 @@ const App=(function(){
   function flashClock(){ if(lastS!==null&&V.s0!==lastS&&!ownTime) ["clock","tNow"].forEach(id=>{const b=$(id); b.classList.remove("flash"); void b.offsetWidth; b.classList.add("flash");});
     lastS=V.s0; ownTime=false; }
   let measureBars=()=>{};
+  function scrollbarWidth(){                           // 0 where scrollbars lie over the page, as on phones
+    const d=document.body.appendChild(document.createElement("div")); d.style.cssText="position:absolute;top:0;width:50px;height:50px;overflow:scroll;visibility:hidden";
+    document.documentElement.style.setProperty("--sb",d.offsetWidth-d.clientWidth+"px"); d.remove(); }
   function render(){
     const L=live();
     if(sel&&sel!=="new"&&!L.has(sel)) sel=null;
@@ -1086,7 +1092,8 @@ const App=(function(){
   $("pickPX").onclick=()=>{pick=null;render();};
   $("here").onclick=e=>{const b=e.target.closest("[data-hs]"); if(!b) return; secK=b.dataset.hs===""?null:+b.dataset.hs; Store.set("section",secK); render();};
   $("keyBtn").onclick=()=>{const on=document.body.classList.toggle("keyOn"); $("keyBtn").setAttribute("aria-pressed",on);};
-  addEventListener("resize",()=>{renderMap.last=null;renderMap(live());});
+  scrollbarWidth();                                     // again on a resize: a zoom changes it
+  addEventListener("resize",()=>{scrollbarWidth();renderMap.last=null;renderMap(live());});
   $("trk").insertAdjacentHTML("afterbegin",Array.from({length:Math.ceil(S/SPH)},(_,k)=>`<span style="left:${100*(k*SPH+.5)/S}%">${hm(k*SPH).slice(0,2)}</span>`).join(""));
   PLAN.drawn.forEach(d=>[...d.chairEls].sort((a,b)=>a.classList.contains("ex")-b.classList.contains("ex")).forEach((c,j)=>c.style.setProperty("--j",j)));   // the order guests sit down in
   applyShow();
