@@ -353,6 +353,51 @@ const SESSION = await (async () => { const { ctx, page } = await open(WIDTHS[3])
   record("res-steady", "a scrollbar is there only when needed, the content does not move when it comes, and the header reaches the edge; no view writes one booking, guest, table or seat in the plural; a plan tap and opening another booking keep the unfinished one; a walk-in needs no name", f.map(msg => ({ msg })));
 }
 
+/* ---- an evening at the door: guests who leave, a full house, a table booked later, a search for another day ---- */
+{
+  const f = [], { page, ctx, errs } = await open([1100, 800]);
+  const M = await page.evaluate(() => ({ S: window.RES.model.S, open: window.RES.model.open, slot: window.RES.model.slotMinutes }));
+  const SPH = Math.round(60 / M.slot), now = Math.floor(M.S * 0.4), at = new Date("2026-03-04T00:00:00");
+  at.setMinutes(M.open + now * M.slot + 1);
+  await page.clock.setFixedTime(at);
+  const fresh = async () => { await page.evaluate(() => { localStorage.clear(); }); await page.goto(PAGE); await page.evaluate(() => { LOG = []; save(); render(); window.RES.setTime(nowSlot()); }); };
+  /* book the first table that takes n at start, by the page's own commit */
+  const book = (name, n, start, len, day = 0) => page.evaluate(([name, n, start, len, day]) => { const date = addDays(today(), day), x = fits(live(), date, start, len, n, null)[0];
+    const p = x && commit({ name, n, date, tables: x.ids, start, len }); render(); return p; }, [name, n, start, len, day]);
+
+  await fresh();
+  const gone = await book("Ada", 2, now - 2, 2 * SPH);
+  await page.click(`#rows [data-r="${gone.rid}"] [data-a="left"]`);
+  const after = await page.evaluate(([rid]) => ({ len: live().get(rid).len, taken: Engine.occupancy(EM, live(), today()).filter((x, k) => k % EM.S === nowSlot() && x).length }), [gone.rid]);
+  if (after.len !== 2 || after.taken !== 0) f.push(`“Guests left” gave length ${after.len} and ${after.taken} taken tables`);
+
+  await fresh();
+  const later = await book("Bo", 2, now + SPH, 2 * SPH);
+  await page.evaluate(([id]) => window.RES.tap(id), [later.tables[0]]);
+  const cut = await page.textContent(".draft .msg");
+  await page.click('.draft [data-a="walkin"]');
+  const walk = await page.evaluate(() => [...live().values()].find(p => p.name === "Walk-in"));
+  if (!walk || walk.len !== SPH) f.push(`a walk-in at a table booked in an hour got ${walk ? walk.len + " slots" : "nothing"} (the form said: ${cut})`);
+
+  await fresh();
+  await page.evaluate(([now, len]) => { for (const id of EM.ids) commit({ name: "Full", n: 1, date: today(), tables: [id], start: now, len }); render(); }, [now, SPH]);
+  await page.click("#newBtn");
+  const next = page.locator('.draft .offer', { hasText: "Next free" });
+  if (!await next.count()) f.push("a full house offers no next free time");
+  else { await next.click(); if (!await page.locator(".draft .sugs [data-a=to]").count()) f.push("the next free time offered has no table"); }
+
+  await fresh();
+  const soon = await book("Cy", 3, now + 1, 2 * SPH), far = await book("Zed", 2, now, 2 * SPH, 1);
+  const bar = await page.locator(".paceg button:not([disabled]) b").allTextContents();
+  if (bar.join() !== "3") f.push(`arrivals strip shows "${bar.join()}" for one party of 3`);
+  await page.focus(`#rows [data-r="${soon.rid}"] .time`); await page.keyboard.press("Enter");
+  if (!await page.locator(`#rows [data-r="${soon.rid}"].open`).count()) f.push("Enter on a row does not open it");
+  await page.fill("#q", "Zed"); await page.click(`#rows button.line[data-r="${far.rid}"]`);
+  if (await page.evaluate(([d]) => window.RES.state().date !== d, [far.date])) f.push("a search result on another day does not go there");
+  f.push(...errs); await ctx.close();
+  record("res-evening", "guests leaving free their table; a table booked later takes a shorter walk-in; a full house names the next free time; arrivals per slot; search finds other days; rows open by keyboard", f.map(msg => ({ msg })));
+}
+
 await browser.close();
 
 let bad = 0;

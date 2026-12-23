@@ -127,6 +127,17 @@ main{display:grid;grid-template-columns:var(--listw) minmax(0,1fr);gap:var(--gap
 .time b{display:block;font:400 calc(1.85em*var(--rs))/1 var(--serif),Georgia,serif}
 .time span{font-size:.82em;color:var(--mut)}
 .who{min-width:0}
+.btn.act{display:block;margin-top:6px;min-height:44px;padding:4px 14px}
+.row .time[tabindex]:focus-visible,.fp .t:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn.offer{min-height:44px}
+.pace{padding:0 2px 12px;color:var(--mut)}
+.pace b{color:var(--ink)}
+.paceg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;margin-top:6px}
+.paceg button{display:grid;grid-template-rows:24px 18px auto;justify-items:center;align-items:end;min-height:64px;padding:2px 0;border:var(--bw) solid var(--line);border-radius:var(--r);background:var(--card);color:var(--mut)}
+.paceg button:disabled{opacity:.55;cursor:default}
+.paceg i{width:60%;height:calc(var(--h)*24px);background:var(--green);border-radius:3px 3px 0 0}
+.paceg small{font-size:.75em}
+body.drafting .pace{display:none !important}
 .who>b{display:block;font-weight:600;font-size:calc(1.08em*var(--rs));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .st{font-size:.84em;color:var(--mut);display:flex;align-items:center;gap:6px}
 .st i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--mut);display:inline-block}
@@ -189,6 +200,8 @@ main{display:grid;grid-template-columns:var(--listw) minmax(0,1fr);gap:var(--gap
 h3.sec{margin:16px 2px 10px;font:400 1.5em/1.1 var(--serif),Georgia,serif;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap} h3.sec:first-child{margin-top:0}
 h3.sec span{font:400 .58em var(--font),system-ui,sans-serif;color:var(--mut)} h3.sec[data-fold]{cursor:pointer}
 .line{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 10px;border-radius:calc(var(--r)*.6);cursor:pointer;transition:background var(--dur-h) var(--ease)}
+.line{width:100%;min-height:44px;border:0;background:none;font:inherit;color:inherit;text-align:left}
+.line small{font:500 .6em var(--font),system-ui,sans-serif;color:var(--mut)}
 .line:hover{background:var(--soft)} .line.on{background:var(--redSoft);outline:var(--bw) solid var(--red)}
 .line b{font:400 1.35em/1 var(--serif),Georgia,serif} .line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .line em{font-style:normal;color:var(--mut);white-space:nowrap} .line i{font:400 1.2em/1.2 var(--serif),Georgia,serif;font-style:normal;border:var(--bw) solid var(--line);border-radius:calc(var(--r)*.5);padding:0 6px;white-space:nowrap}
@@ -452,6 +465,21 @@ html.nomotion *,html.nomotion *::before,html.nomotion *::after{transition:none!i
   *,*::before,*::after{transition:none!important;animation:none!important}
   html{scroll-behavior:auto}
 }
+/* ---------- every control is a target of 44 px, at every size ---------- */
+html body button,html body select,html body .btn,html body input:not([type=checkbox]){min-height:44px}
+html body button,html body .btn{min-width:44px}
+html body .stp button,html body .chips button,html body .seg button{min-height:44px;min-width:44px}
+html body a.home{min-height:44px;min-width:44px}
+html body .draft .chips button,html body .draft .chips.short button{min-width:44px}
+html body #tot{color:var(--ink)}
+/* finished bookings step back by colour, not by fading, so their text keeps 4.5 : 1 */
+html body .row.done,html body .line.done{opacity:1;background:var(--bg);color:var(--mut)}
+html body .row.done .tchip,html body .row.done .stp{color:var(--mut);background:var(--bg)}
+/* a phone held sideways: every pixel of height is plan, so a control keeps its drawn size and its 44 px target reaches past it */
+@media (orientation:landscape) and (max-height:500px){
+  html body.showMap .pane.map button{min-height:0 !important;min-width:0 !important;position:relative} html body.showMap .pane.map button::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+  html body.showMap .pane.map select{margin-block:0 !important} html body.showMap .pane.map .scrub input{margin-block:-12px !important} html body.showMap .pane.map .scrub{padding-block:2px}
+}
 </style>
 <div id="app">
   <div class="head" id="head">
@@ -489,6 +517,7 @@ html.nomotion *,html.nomotion *::before,html.nomotion *::after{transition:none!i
         <div class="seg" id="sort"><button data-s="time">Time</button><button data-s="name">Name</button><button data-s="table">Table</button><button data-s="guests">Guests</button></div></div>
       <div class="banner warn" id="lawWarn" role="alert"></div>
       <div class="banner" id="banner"><span id="bannerT"></span><button class="btn" id="bannerB">Back to now</button></div>
+      <div id="pace" class="pace"></div>
       <div id="focus"></div>
       <div id="rows"></div>
     </section>
@@ -539,6 +568,9 @@ const App=(function(){
   const TOKEN_R=11;                                   // the party that travels between two tables, in plan units
   const QUICK_GUESTS=8;                               // party sizes with a button of their own; − and + reach the larger ones
   const TABLES_SHOWN=6;                               // best tables offered as buttons
+  const MIN_STAY=SPH;                                 // the shortest stay offered when the chosen one does not fit
+  const PACE_SLOTS=2*SPH;                             // the arrivals strip looks this far ahead of the clock shown
+  const OTHER_DAYS_SHOWN=8;                           // search results from days other than the one shown
   const WALK_IN="Walk-in";                            // the name a party without a booking is kept under
 
   /* ---- the venue: sections, tables, limits, all from venue.json through the engine ---- */
@@ -618,7 +650,10 @@ const App=(function(){
   function newBooking(){ if(D){const n=$("nName"); n&&n.focus(); return;}
     const a=aside; aside=null; if(a){V.date=a.date;} startDraft(a||{}); }
   function startDraft(o){ if(frozen()){toast(RO);return;}
-    D={rid:null,n:2,start:V.s0,len:DEFAULT_STAY,tables:[],name:"",auto:true,date:V.date,...o}; D.start=Math.max(0,Math.min(D.start,S-D.len)); V.s0=D.start;
+    D={rid:null,n:2,start:V.s0,len:DEFAULT_STAY,tables:[],name:"",auto:true,date:V.date,why:"",...o}; D.start=Math.max(0,Math.min(D.start,S-D.len)); V.s0=D.start;
+    if(!D.auto&&D.tables.length){const L=live(), v=Engine.law(EM,L,{...D,rid:null}), c=v.reasons.find(r=>r.code==="taken");
+      const sh=c&&shorter(L,D.date,D.start,D.len,D.n,D.tables);
+      if(sh){D.len=sh.len;D.why=`Stay cut to ${lenTxt(sh.len)}: ${c.clashes[0].by.name} has table ${D.tables.join(" + ")} from ${hm(c.clashes[0].from)}.`;}}
     sel="new"; pick=null; if(view==="history") view="list"; document.body.classList.remove("showMap"); fresh=true; render(); fresh=false;
     /* on a phone the keyboard would cover the form, so the name waits for a tap */
     if(matchMedia(PHONE).matches) $("focus").scrollIntoView({block:"nearest"}); else {const n=$("nName"); n&&n.focus();} }
@@ -662,8 +697,8 @@ const App=(function(){
         (best?`<button class="btn primary" data-a="swap" data-ids="${best.ids.join(",")}">Move to table ${best.ids.join(" + ")}</button><button class="btn" data-a="table">Choose on the map</button>`:`<span>No free table fits ${pn} at ${hm(p.start)}.</span>`)+
         `<button class="btn" data-a="keep">Keep ${p.n}</button></div>`;}
     return `<article class="row ${open?"open":""} ${st} ${pn?"pending":""}" data-r="${p.rid}"><div class="main">
-      <div class="time"><b>${hm(p.start)}</b><span>to ${hm(p.start+p.len)}</span></div>
-      <div class="who"><b>${esc(p.name)}</b><span class="st"><i></i>${{upcoming:"Upcoming",seated:"Seated now",done:"Finished"}[st]}</span></div>
+      <div class="time" tabindex="0" role="button" aria-expanded="${open}" aria-label="${hm(p.start)}, ${esc(p.name)}: open the booking"><b>${hm(p.start)}</b><span>to ${hm(p.start+p.len)}</span></div>
+      <div class="who"><b>${esc(p.name)}</b><span class="st"><i></i>${{upcoming:"Upcoming",seated:"Seated now",done:"Finished"}[st]}</span>${st==="seated"&&!frozen()?`<button class="btn act" data-a="left" aria-label="Guests left: free table ${p.tables.join(" + ")}">Guests left</button>`:""}</div>
       ${stp("n",n,n===1?"guest":"guests",n<=1,n>=MAXPARTY)}
       <button class="tchip ${pick===p.rid?"on":""}" data-a="table" title="Change table"><small>table</small>${p.tables.join(" + ")}</button>
       </div>${warn}<div class="morew" ${open?"":"inert"}><div class="morei">${open?moreHTML(L,p):""}</div></div></article>`;
@@ -679,12 +714,24 @@ const App=(function(){
   }
   const cut=h=>h.split(/(?=<div class="ctl)/);         // the controls in a piece of HTML, one by one, so that each rises in its turn
   const more=parts=>`<div class="more">${parts.filter(Boolean).map((h,k)=>h.replace(/^<(\w+) class="/,`<$1 style="--k:${k}" class="`)).join("")}</div>`;
+  /* the longest stay shorter than len, but at least MIN_STAY, that still finds a table from s; with ids: that table */
+  function shorter(L,date,s,len,n,ids){
+    for(let l=Math.min(len-STAY_STEP,S-s);l>=MIN_STAY;l-=STAY_STEP){const x=fits(L,date,s,l,n,null).find(x=>!ids||x.ids.join()===ids.join()); if(x) return {len:l,ids:x.ids};}
+    return null;
+  }
+  /* what to tell a guest when nothing fits: the next time of the day that does, and a shorter stay from the time asked */
+  function offersHTML(L){
+    let next=D.start+1; while(next+D.len<=S&&!fits(L,D.date,next,D.len,D.n,null).length) next++;
+    const sh=shorter(L,D.date,D.start,D.len,D.n);
+    return (next+D.len<=S?`<button class="btn offer" data-a="at" data-v="${next}">Next free: ${hm(next)}</button>`:"")+
+      (sh?`<button class="btn offer" data-a="short" data-v="${sh.len}">Stay ${lenTxt(sh.len)}, table ${sh.ids.join(" + ")}</button>`:"");
+  }
   function draftHTML(L){
     const v=validate(L,D), F=fits(L,D.date,D.start,D.len,D.n,null), named=!!D.name.trim(), can=nowSlot()>=0&&D.date===today();
     const quick=Math.min(QUICK_GUESTS,MAXPARTY);      // the count is written in the label when no button shows it
     const parts=[`<div class="ctl wide party"><label>Guests${D.n>quick?`: ${D.n}`:""}</label><div class="chips">${Array.from({length:quick},(_,k)=>chip("n",k+1,k+1,D.n===k+1)).join("")}<button data-a="n-" aria-label="one guest less" ${D.n<=1?"disabled":""}>−</button><button data-a="n+" aria-label="one guest more" ${D.n>=MAXPARTY?"disabled":""}>+</button></div></div>`,
       ...cut(arrivalHTML(D.start,D.len,s=>fits(L,D.date,s,D.len,D.n,null).length>0)),stayHTML(D.start,D.len),
-      `<div class="ctl wide tabs"><label>${F.length?`${many(F.length,"choice")} of table for ${guests(D.n)} at ${hm(D.start)}, best first`:"Table"}</label><div class="sugs">${F.length?tablesFor(F,D.tables)+`<button class="btn plain side" data-a="map">Choose on the plan</button>`:`<span class="msg bad">No free table fits ${guests(D.n)} at ${hm(D.start)}. Pale hours are full too.</span>`}</div></div>`,
+      `<div class="ctl wide tabs"><label>${F.length?`${many(F.length,"choice")} of table for ${guests(D.n)} at ${hm(D.start)}, best first`:"Table"}</label><div class="sugs">${F.length?tablesFor(F,D.tables)+`<button class="btn plain side" data-a="map">Choose on the plan</button>`:`<span class="msg bad">No free table fits ${guests(D.n)} at ${hm(D.start)}. Pale hours are full too.</span>${offersHTML(L)}`}</div></div>`,
       `<div class="msg ${v.bad?"bad":""}">${draftMsg(v,can)}</div>`,
       `<div class="acts"><button class="btn" data-a="discard">Discard</button>${can?`<button class="btn walkin" data-a="walkin">Seat now as walk-in</button>`:""}<button class="btn primary" data-a="save" ${v.ok?"":"disabled"}>Save booking</button></div>`];
     return `<article class="row open draft ${fresh?"opening":""} ${named?"named":""}" data-r="new"><div class="main" style="cursor:default">
@@ -694,7 +741,7 @@ const App=(function(){
       </div><div class="morew"><div class="morei">${more(parts)}</div></div></article>`;
   }
   /* what the new booking still needs, or that it is ready */
-  const draftMsg=(v,can)=>v.ok?`Ready to save.${v.extraChairs?` <span class="xtra">Uses ${many(v.extraChairs,"extra chair")}.</span>`:""}`:v.bad||D.name.trim()?esc(v.msg):can?"Add a name to save.":esc(v.msg);
+  const draftMsg=(v,can)=>v.ok?`Ready to save.${D.why?` ${esc(D.why)}`:""}${v.extraChairs?` <span class="xtra">Uses ${many(v.extraChairs,"extra chair")}.</span>`:""}`:v.bad||D.name.trim()?esc(v.msg):can?"Add a name to save.":esc(v.msg);
   /* the list in three groups, in the order a host needs them: here now, coming, gone */
   const GROUPS=[["seated","Seated now"],["upcoming","Coming"],["done","Finished"]];
   function groupsHTML(L,items){
@@ -711,7 +758,20 @@ const App=(function(){
   }
 
   /* ---------- the other views: same reservations, other arrangements ---------- */
-  const lineHTML=p=>`<div class="line ${sel===p.rid?"on":""} ${statusOf(p)}" data-r="${p.rid}"><b>${hm(p.start)}</b><span>${esc(p.name)}</span><em>${guests(p.n)}</em><i>${p.tables.join(" + ")}</i></div>`;
+  const lineHTML=(p,day)=>`<button type="button" class="line ${sel===p.rid?"on":""} ${statusOf(p)}" data-r="${p.rid}"><b>${day===true?`<small>${shortDate(p.date)}</small> `:""}${hm(p.start)}</b><span>${esc(p.name)}</span><em>${guests(p.n)}</em><i>${p.tables.join(" + ")}</i></button>`;
+  /* a search looks through every day; what is found on other days is listed under the day shown, coming days first */
+  function otherDays(L,match){
+    const t=today(), xs=[...L.values()].filter(p=>p.date!==V.date&&match(p)&&inSec(p))
+      .sort((a,b)=>(a.date<t)-(b.date<t)||a.date.localeCompare(b.date)||a.start-b.start);
+    return xs.length?`<h3 class="sec">Other days<span>${many(xs.length,"booking")}</span></h3>`+xs.slice(0,OTHER_DAYS_SHOWN).map(p=>lineHTML(p,true)).join(""):"";
+  }
+  /* pacing: the guests arriving in each slot from the clock shown; a column opens the booking that arrives then */
+  function paceHTML(L){
+    const list=dayList(L,V.date).filter(inSec), cols=Array.from({length:Math.min(PACE_SLOTS,S-V.s0)},(_,k)=>{const s=V.s0+k, ps=list.filter(p=>p.start===s); return {s,ps,n:sum(ps)};});
+    const max=Math.max(1,...cols.map(c=>c.n)), all=sum(cols);
+    return `<div class="paceh">${all?`<b>${guests(all)}</b> arriving`:"Nobody arriving"} from ${hm(V.s0)} to ${hm(V.s0+cols.length)}</div>`+
+      (all?`<div class="paceg">${cols.map(c=>`<button type="button" ${c.n?`data-r="${c.ps[0].rid}"`:"disabled"} aria-label="${hm(c.s)}: ${guests(c.n)} arriving"><i style="--h:${c.n/max}"></i><b>${c.n||""}</b><small>${hm(c.s)}</small></button>`).join("")}</div>`:"");
+  }
   function boardHTML(L,list){
     const cols=[["upcoming","Upcoming"],["seated","Seated now"],["done","Finished"]];
     return `<div class="board">${cols.map(([k,t])=>{const xs=list.filter(p=>statusOf(p)===k);
@@ -811,6 +871,7 @@ const App=(function(){
     document.querySelectorAll("#views button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===view)); $("viewSel").value=view;
     document.querySelectorAll("#sort button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===sort));
     $("lhead").style.display=view==="list"?"":"none";
+    $("pace").style.display=view==="list"?"":"none"; $("pace").innerHTML=view==="list"?paceHTML(L):"";
     $("lawWarn").classList.toggle("on",BROKEN.length>0);
     $("lawWarn").innerHTML=BROKEN.length?`<b>${BROKEN.length} stored ${BROKEN.length===1?"booking breaks":"bookings break"} the rules of this venue now. Move or cancel ${BROKEN.length===1?"it":"them"}:</b><ul>${BROKEN.map(x=>`<li>${esc(brokenText(x))}</li>`).join("")}</ul>`:"";
     $("banner").classList.toggle("on",frozen()); if(frozen()) $("bannerT").textContent=`You are looking at the book as it was after change ${V.asOf} of ${LOG.length}. Nothing can be edited here.`;
@@ -821,8 +882,8 @@ const App=(function(){
     const none=`<div class="empty">${list.length?"No booking matches the search.":"No bookings here on this day yet.<br>Press “New booking”, or tap a free table."}</div>`;
     if(view==="history") rows.innerHTML=logHTML();
     else if(view==="list"){const by={time:(a,b)=>a.start-b.start,name:(a,b)=>a.name.localeCompare(b.name),table:(a,b)=>byNum(a.tables[0],b.tables[0]),guests:(a,b)=>b.n-a.n}[sort];
-      const items=list.filter(match).sort((a,b)=>by(a,b)||a.start-b.start); rows.innerHTML=items.length?groupsHTML(L,items):none;}
-    else if(view==="floor"){const items=list.filter(match); rows.innerHTML=`<h3 class="sec">The day<span>Tap a line, or a table on the map</span></h3>`+(items.length?items.map(lineHTML).join(""):none);}
+      const items=list.filter(match).sort((a,b)=>by(a,b)||a.start-b.start); rows.innerHTML=(items.length?groupsHTML(L,items):none)+(qq?otherDays(L,match):"");}
+    else if(view==="floor"){const items=list.filter(match); rows.innerHTML=`<h3 class="sec">The day<span>Tap a line, or a table on the map</span></h3>`+(items.length?items.map(p=>lineHTML(p)).join(""):none)+(qq?otherDays(L,match):"");}
     else if(view==="board") rows.innerHTML=boardHTML(L,list.filter(match));
     else if(view==="timeline") rows.innerHTML=timelineHTML(who,fitSet);
     else if(view==="tables") rows.innerHTML=tablesHTML(L,list,who,fitSet);
@@ -860,6 +921,7 @@ const App=(function(){
       g.classList.toggle("fit",!!fitSet&&fitSet.has(tb.id)&&!isSel);
       g.classList.toggle("dim",!!fitSet&&!fitSet.has(tb.id)&&!isSel&&!out);
       g.classList.toggle("out",out);
+      if(fitSet&&fitSet.has(tb.id)) g.setAttribute("tabindex","0"); else g.removeAttribute("tabindex");
       g.classList.toggle("soon",!p&&!isSel&&Array.from({length:SOON},(_,k)=>V.s0+k+1).some(s=>s<S&&O[i][s]));
       /* the chairs the party sits on: regular chairs first, then extra ones, as the engine spreads them */
       const k=p?pr.perTable[tIdx(tb.id)]:0, order=[...d.chairEls.filter(c=>!c.classList.contains("ex")),...d.chairEls.filter(c=>c.classList.contains("ex"))];
@@ -996,6 +1058,8 @@ const App=(function(){
       if(a==="n-") D.n=Math.max(1,D.n-1); if(a==="n+") D.n=Math.min(MAXPARTY,D.n+1);
       if(a==="l-") D.len=Math.max(STAY_STEP,D.len-STAY_STEP); if(a==="l+") D.len=Math.min(S-D.start,D.len+STAY_STEP);
       if(a==="n") D.n=+b.dataset.v; if(a==="at") D.start=+b.dataset.v;
+      if(a==="short"){D.len=+b.dataset.v;D.auto=true;}
+      if(["at","short","l-","l+","to"].includes(a)) D.why="";
       if(a==="table"||a==="map"){pick=pick==="new"?null:"new"; if(pick) pickOnMap(L);}
       if(a==="to"){D.tables=b.dataset.ids.split(",");D.auto=false;pick=null;}
       if(a==="walkin"){seatNow(L);return;}
@@ -1014,6 +1078,9 @@ const App=(function(){
     /* upright a phone draws no plan: the table button opens the booking on its list of tables instead */
     if(a==="table"&&layout()==="up"){setAside();sel=rid;pick=null;lookAt(p);render();const t=q1(`#lp [data-r="${rid}"] .tabs`);t&&t.scrollIntoView({block:"nearest",behavior:MOTION?"smooth":"auto"});return;}
     if(a==="table"||a==="map"){setAside();sel=rid;pick=pick===rid?null:rid;lookAt(p); if(pick) pickOnMap(L);}
+    /* the party has gone: the booking ends now, so its table is free; an ordinary move event, undone like any other */
+    if(a==="left"){const s=nowSlot(), len=Math.max(1,s-p.start);
+      if(applyChange(rid,{len})){V.date=today();V.s0=s;sel=null;pick=null;toast(`${p.name} left. Table ${p.tables.join(" + ")} is free from ${hm(p.start+len)}.`);} render(); return;}
     if(a==="cancel"){lookAt(p);cancelRes(rid);delete pend[rid];toast(`Cancelled ${p.name}. “Undo” brings it back.`);sel=null;pick=null;}
     render();
   }
@@ -1021,10 +1088,12 @@ const App=(function(){
     toast(`Saved. ${r.name}, ${guests(r.n)}, table ${r.tables.join(" + ")}, ${hm(r.start)}.`); D=null; pick=null; sel=savedAs=r.rid; V.s0=r.start; render();
     const row=q1(`#rows [data-r="${r.rid}"]`); row&&row.scrollIntoView({block:"nearest",behavior:MOTION?"smooth":"auto"}); }
   /* a party at the door: booked from now, at the chosen table if that is free now, else at the best one; no name needed */
-  function seatNow(L){ const s=nowSlot(), len=Math.min(D.len,S-s), F=fits(L,today(),s,len,D.n,null), own=F.find(x=>x.ids.join()===D.tables.join());
-    const at=!D.auto&&D.tables.length?own:own||F[0];
+  function seatNow(L){ const s=nowSlot(), want=!D.auto&&D.tables.length?D.tables:null;
+    let len=Math.min(D.len,S-s), F=fits(L,today(),s,len,D.n,null), own=F.find(x=>x.ids.join()===D.tables.join()), at=want?own:own||F[0];
+    if(!at){const sh=shorter(L,today(),s,len,D.n,want); if(sh){at=sh;len=sh.len;}}
     if(!at){toast(D.tables.length&&!D.auto?`Table ${D.tables.join(" + ")} is not free now for ${guests(D.n)} until ${hm(s+len)}.`:`No table for ${guests(D.n)} is free now until ${hm(s+len)}.`);return;}
-    book({...D,name:WALK_IN,date:today(),start:s,len,tables:at.ids}); }
+    const cutTo=len<Math.min(D.len,S-s);
+    book({...D,name:WALK_IN,date:today(),start:s,len,tables:at.ids}); if(cutTo) toast(`Walk-in at table ${at.ids.join(" + ")} until ${hm(s+len)}: the table is booked after that.`); }
   /* one event of the log in words */
   const evText=e=>{const p=e.type==="move"?e.to:e.p; return e.type==="book"?`booked ${p.name}, table ${p.tables.join(" + ")}, ${hm(p.start)}`
     :e.type==="cancel"?`cancelled ${p.name}, table ${p.tables.join(" + ")}, ${hm(p.start)}`:`changed ${p.name}, ${diff(e.from,e.to)}`;};
@@ -1055,6 +1124,10 @@ const App=(function(){
     const can=nowSlot()>=0&&D.date===today(); e.target.closest(".draft").classList.toggle("named",!!D.name.trim());
     if(s) s.disabled=!v.ok; if(m){m.innerHTML=draftMsg(v,can);m.classList.toggle("bad",!!v.bad);} });
   $("lp").addEventListener("keydown",e=>{ if(e.target.id==="nName"&&e.key==="Enter"){const s=$("lp").querySelector('[data-a="save"]'); if(s&&!s.disabled) s.click();} });
+  /* Enter and Space press what is a button by role only: a row's time and a table on the plan */
+  document.addEventListener("keydown",e=>{const b=e.target; if((e.key==="Enter"||e.key===" ")&&b.getAttribute&&b.getAttribute("role")==="button"&&b.tagName!=="BUTTON"){e.preventDefault();
+    b.dispatchEvent(new MouseEvent("click",{bubbles:true}));}});
+  PLAN.tables.querySelectorAll(".t").forEach(g=>{g.setAttribute("role","button");g.setAttribute("aria-label",`Table ${g.dataset.id}`);});
   const day=k=>{V.date=k===0?today():addDays(V.date,k);sel=sel==="new"?"new":null;pick=null;render();};
   $("dPrev").onclick=()=>day(-1); $("dNext").onclick=()=>day(1); $("dToday").onclick=()=>day(0);
   /* the date opens the browser's calendar; a day chosen there is shown at once */
