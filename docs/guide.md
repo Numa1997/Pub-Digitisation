@@ -607,6 +607,7 @@ Words, counts and the form of a booking:
 - **`cut`**: splits a piece of the form into its controls, so that each rises in its turn.
 - **`more`**: wraps those controls and numbers them for the rise.
 - **`draftMsg`**: the line under the form: ready to save, or what is still missing.
+- **`scrollbarWidth`**: measures how wide a scrollbar is, so that its room is kept free while the page has none.
 - **`measureBars`**: measures the header and the bar at the lower edge of a phone, so that the page leaves room for them.
 - **`book`**: saves the form as a booking, says so, and opens its row.
 - **`seatNow`**: books the party for the present time without a name, as a walk-in.
@@ -789,7 +790,8 @@ notebook that breaks the law is kept and named in a warning; after midnight the 
 - **`p`**: makes one test booking (in the safety checks and the demo check).
 - **`busyAt`**: the `app.html` check sets a time and finds a drawn table that is taken then.
 - **`one`**: books a single guest, so that every view can be read for a wrong plural.
-- **`wide`**: the width the page has, and whether it needs a scrollbar.
+- **`wide`**: the scrollbar's width, where the header ends and where the content's edges stand, and whether the page is long.
+- **`x`**: one edge of one element, in whole pixels.
 
 ### `checks/tutorial.mjs`
 
