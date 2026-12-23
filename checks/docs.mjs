@@ -16,7 +16,8 @@ const EXAMPLE = "docs/example/venue.json";
 /* the code the guide walks through; each needs its own section */
 const CODE_FILES = ["tools/venue.mjs", "src/engine/engine.mjs", "src/floor/engine.mjs", "src/floor/draw.mjs", "src/floor/floor.html", "src/reservations/core.js",
   "src/reservations/app.html", "src/home/home.html", "tools/build.mjs", "tools/legacy.mjs", "tools/make-venue.mjs",
-  "checks/run.mjs", "checks/geometry.mjs", "checks/reservations.mjs", "checks/tutorial.mjs", "checks/home.mjs", "checks/visitor.mjs", "checks/shots.mjs", "checks/docs.mjs"];
+  "checks/run.mjs", "checks/geometry.mjs", "checks/reservations.mjs", "checks/tutorial.mjs", "checks/home.mjs", "checks/visitor.mjs", "checks/shots.mjs", "checks/docs.mjs",
+  "backend/connect.mjs", "backend/adapter/store.mjs", ...["index", "auth", "bookings", "guests", "public", "staff", "validate", "http", "doorbell"].map(f => `backend/src/${f}.mjs`)];
 /* A function in the code: a function statement, or an arrow function assigned to a name that has no dot before it
    (so `el.onclick = () =>` is not a function of the file). */
 const DEFINITION = /(?<![.\w$])(?:function\s+([A-Za-z_$][\w$]*)\s*\(|([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*=>)/g;

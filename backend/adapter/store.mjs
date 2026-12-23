@@ -9,7 +9,7 @@
    guest's name stays behind on a shared computer.
 
    A change the server refuses is taken back here and announced as a "store:refused" event on the window. The page's
-   sync() only accepts a longer log, so unless a listener calls preventDefault() the page is loaded again. */
+   unless a listener calls preventDefault() (the bookings page does, and shows the reason) the page is loaded again. */
 
 /* ---- tunable constants ---- */
 const LOG_KEY = "log.v1";
@@ -28,8 +28,8 @@ async function remoteStore({ venue, local, base = "", fetch = globalThis.fetch.b
   let accepted = [], pending = [], erasures = 0, sending = false, pulling = null, closed = false, socket = null, timer = null;
 
   const call = async (path, options = {}) => {
-    const r = await fetch(root + path, { ...options, headers: { accept: "application/json", ...(options.body ? { "content-type": "application/json" } : {}) } });
-    return { status: r.status, body: await r.json().catch(() => ({})) };
+    const r = await fetch(root + path, { ...options, redirect: "manual", headers: { accept: "application/json", ...(options.body ? { "content-type": "application/json" } : {}) } });
+    return { status: r.type === "opaqueredirect" ? 401 : r.status, body: await r.json().catch(() => ({})) };
   };
   const view = () => [...accepted, ...pending].map(r => r.ev);
   const tell = (type, detail) => window.dispatchEvent(new CustomEvent(type, { detail, cancelable: true }));
@@ -110,6 +110,7 @@ async function remoteStore({ venue, local, base = "", fetch = globalThis.fetch.b
   timer = setInterval(pullQuietly, poll); timer.unref?.();
 
   return {
+    shared: true,                                           // the server's log is the authority (core.js, sync)
     key,
     get(k, def) { return k === LOG_KEY ? view() : local.get(k, def); },
     set(k, log) {

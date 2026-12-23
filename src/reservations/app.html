@@ -1367,7 +1367,7 @@ const App=(function(){
     return tourGo(0);
   }
   function tourRestore(){ if(!tour||tour.restored) return; tour.restored=true; restoreSnap(tour.saved,true); }
-  function tourEnd(){ if(!tour) return; document.body.classList.remove("tourside"); tourRestore(); Store.set=tour.realSet; const y=tour.saved.y; tour.seq++; tour=null;
+  function tourEnd(){ if(!tour) return; document.body.classList.remove("tourside"); tourRestore(); Store.set=tour.realSet; if(Store.shared){resync();checkLaw();render();} const y=tour.saved.y; tour.seq++; tour=null;
     $("ghost").classList.remove("on","press","down"); markOn(null); cancelAnimationFrame(ghostAnim); ghostP=null;
     $("tour").classList.remove("on"); $("tour").setAttribute("aria-hidden","true"); document.documentElement.classList.remove("nomotion"); scrollTo({top:y}); }
   $("helpBtn").onclick=()=>tourStart();
@@ -1399,6 +1399,10 @@ const App=(function(){
     get steps(){return (tour?tour.steps:STEPS.filter(st=>!st.only||st.only.includes(layout()))).map(st=>st.id);},
     get at(){return tour?{k:tour.k,id:tour.steps[tour.k]&&tour.steps[tour.k].id,ok:tour.ok,el:tour.el,phase:tour.phase,aim:tour.aim}:null;}};
   window.RES={state,openTable,tap,setSection,setTime,live,engine:Engine,model:EM};
+  /* a server refused a change that this page had already drawn: take the server's log and say why */
+  addEventListener("store:refused",e=>{ e.preventDefault(); resync(); checkLaw(); sel=null; pick=null; render();
+    const r=e.detail.reasons[0];
+    toast("Not saved: "+(r&&REASON[r.code]?REASON[r.code](r):e.detail.error==="stale"?"this booking was changed on another screen.":"the server refused it.")); });
   return {render, esc(){ if(pick){pick=null;render();} else if(D){D=null;sel=null;render();} else deselect(); }};
 })();
 
