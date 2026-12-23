@@ -4,3 +4,4 @@ shots/
 .wrangler/
 .dev.vars
 backend/.site/
+backend/wrangler.release.json

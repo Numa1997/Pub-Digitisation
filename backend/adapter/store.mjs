@@ -70,7 +70,7 @@ async function remoteStore({ venue, local, base = "", fetch = globalThis.fetch.b
   /* the change as the server wants it: the page's index k is the server's number k + 1 */
   function message({ ev, op, before, target }) {
     const head = { op, prev: before?.seq ?? 0, type: ev.type, ...(target ? { undo: target.seq } : {}) };
-    return ev.type === "book" ? { ...head, p: ev.p } : ev.type === "move" ? { ...head, to: ev.to } : { ...head, rid: ev.p.rid };
+    return ev.type === "book" ? { ...head, p: ev.p } : ev.type === "move" ? { ...head, to: ev.to } : { ...head, rid: ev.p.rid, ...(ev.why ? { why: ev.why } : {}) };
   }
   /* send the waiting changes one after the other, each with the same op until it is answered, so that a repeated one counts once */
   async function send() {
@@ -91,7 +91,7 @@ async function remoteStore({ venue, local, base = "", fetch = globalThis.fetch.b
     const lost = new Set([r]);
     pending.forEach(x => { if (lost.has(x.before) || lost.has(x.target)) lost.add(x); });
     pending = pending.filter(x => !lost.has(x));
-    const keep = tell("store:refused", { events: [...lost].map(x => x.ev), status, error: body.error, reasons: body.reasons ?? [] });
+    const keep = tell("store:refused", { events: [...lost].map(x => x.ev), status, error: body.error, ref: body.ref, reasons: body.reasons ?? [] });
     if (keep) reload();                                     // dispatchEvent returns false after preventDefault()
   }
   /* the doorbell: any message means "read the log"; when the line drops it is opened again, and polling goes on regardless */

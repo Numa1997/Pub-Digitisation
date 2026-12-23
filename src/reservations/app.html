@@ -1402,7 +1402,7 @@ const App=(function(){
   /* a server refused a change that this page had already drawn: take the server's log and say why */
   addEventListener("store:refused",e=>{ e.preventDefault(); resync(); checkLaw(); sel=null; pick=null; render();
     const r=e.detail.reasons[0];
-    toast("Not saved: "+(r&&REASON[r.code]?REASON[r.code](r):e.detail.error==="stale"?"this booking was changed on another screen.":"the server refused it.")); });
+    toast("Not saved: "+(r&&REASON[r.code]?REASON[r.code](r):e.detail.error==="stale"?"this booking was changed on another screen.":"the server refused it.")+(e.detail.ref?` (ref ${e.detail.ref})`:"")); });
   return {render, esc(){ if(pick){pick=null;render();} else if(D){D=null;sel=null;render();} else deselect(); }};
 })();
 

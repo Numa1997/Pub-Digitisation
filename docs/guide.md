@@ -928,6 +928,7 @@ Checks this guide and the venue how-to against the code.
 
 ### `backend/src/validate.mjs`
 
+- **`note`**: cleans and checks an optional note of at most 140 characters.
 - **`change`**: reads a change sent by a screen, allowed fields only.
 - **`booking`**: reads one booking, the name kept apart.
 - **`id`**: checks an id.
@@ -950,6 +951,28 @@ Checks this guide and the venue how-to against the code.
 
 - **`doorbell`**: finds the venue's doorbell, the object that tells open screens "changed".
 - **`ring`**: rings it; a failure only delays the screens.
+
+### `backend/src/errors.mjs`
+
+- **`newRef`**: a short reference number for a refused request.
+- **`routeOf`**: the request's path with everything personal removed.
+- **`note`**: writes one line about a refused or failed request, a few a minute at most.
+- **`forget`**: deletes lines older than 30 days.
+
+### `backend/src/backup.mjs`
+
+- **`backup`**: the whole book of one venue as one file, for the owner.
+
+### `backend/restore.mjs`
+
+- **`restoreSql`**: turns a backup file into database commands.
+- **`literal`**: writes one value safely into such a command.
+
+### `backend/release.mjs`
+
+- **`refusal`**: says why a commit may not go online: not on main, or checks not green.
+- **`ask`**: one question to GitHub.
+- **`deployConfig`**: adds the database id and the address switch to the configuration.
 
 ---
 

@@ -11,7 +11,8 @@
   // "routes": [{ "pattern": "REPLACE.example.com", "custom_domain": true }],
   "assets": {                                // the static pages, made by "npm run backend:site"
     "directory": ".site",
-    "run_worker_first": ["/api/*"]
+    "binding": "ASSETS",
+    "run_worker_first": true                 // the Worker checks the sign-in before every file
   },
   "d1_databases": [{
     "binding": "DB",
@@ -27,8 +28,8 @@
   ],
   "triggers": { "crons": ["15 4 * * *"] },   // once a day: erase names older than RETENTION_DAYS
   "vars": {
-    "TEAM_DOMAIN": "",                       // REPLACE: https://<team>.cloudflareaccess.com ; empty = every sign-in is refused
-    "POLICY_AUD": "",                        // REPLACE: the application's audience tag
+    // TEAM_DOMAIN (https://<team>.cloudflareaccess.com) and POLICY_AUD (the Access application's audience tag) are
+    // set as secrets of the Worker. While either is missing, every request is refused.
     "TIME_ZONE": "Europe/Berlin",
     "RETENTION_DAYS": "30",                  // unconfirmed: the venue decides
     "PUBLIC_BOOKING": "off",                 // "on" opens the guests' own booking form

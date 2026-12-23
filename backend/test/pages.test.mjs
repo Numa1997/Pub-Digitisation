@@ -35,7 +35,8 @@ test("the bookings page on the server store: demo once, a booking, its undo and 
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, extraHTTPHeaders: { "cf-access-jwt-assertion": await b.token("host") } });
   const screen = async () => {
     const page = watch(await context.newPage());
-    await page.goto(b.base + "/app.html?tour=off"); await page.waitForSelector("#cover", { state: "hidden" });
+    const reply = await page.goto(b.base + "/app.html?tour=off"); assert.match(reply.headers()["content-security-policy"] ?? "", /default-src 'none'/);
+    await page.waitForSelector("#cover", { state: "hidden" });
     await page.waitForFunction(() => Store.waiting() === 0, null, { timeout: PATIENCE });
     assert.equal(await page.textContent(".testmark"), "Test system");
     return page;
@@ -62,7 +63,8 @@ test("the bookings page on the server store: demo once, a booking, its undo and 
 });
 test("the guest's page: readable at every width, deletes the name after a second question", async () => {
   await b.call("host", "POST", "/api/venues/pub/events", { op: "a", prev: 0, type: "book", p: { rid: RID, name: "Murphy", n: 2, date: LATER, tables: ["500"], start: 20, len: 8 } });
-  const { token } = (await b.call("manager", "POST", `/api/venues/pub/guests/${RID}/link`, {})).body, page = watch(await browser.newPage());
+  const { token } = (await b.call("manager", "POST", `/api/venues/pub/guests/${RID}/link`, {})).body;
+  const page = watch(await browser.newPage({ extraHTTPHeaders: { "cf-access-jwt-assertion": await b.token("host") } }));
   for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height }); await page.goto("about:blank"); await page.goto(`${b.base}/guest.html#${token}`); await page.waitForSelector("#all:not([hidden])");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `overflow at ${width}`);

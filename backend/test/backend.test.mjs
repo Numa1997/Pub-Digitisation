@@ -3,6 +3,8 @@ import { test, before, after, describe } from "node:test";
 import assert from "node:assert/strict";
 import * as Engine from "../../src/engine/engine.mjs";
 import { remoteStore } from "../adapter/store.mjs";
+import { restoreSql } from "../restore.mjs";
+import { refusal, deployConfig } from "../release.mjs";
 import { VENUES } from "./venues.mjs";
 import { startBackend } from "./harness.mjs";
 
@@ -101,7 +103,8 @@ describe("access", () => {
   });
   test("a member of one venue neither reads nor changes another, and cannot tell that it exists", async () => {
     const foreign = await b.call("stranger", "GET", LOG), missing = await b.call("stranger", "GET", "/api/venues/no-such-venue/log");
-    assert.deepEqual([foreign.status, foreign.body], [404, { error: "not-found" }]); assert.deepEqual([missing.status, missing.body], [foreign.status, foreign.body]);
+    const { ref, ...said } = foreign.body, { ref: other, ...alsoSaid } = missing.body;
+    assert.deepEqual([foreign.status, said, typeof ref, typeof other], [404, { error: "not-found" }, "string", "string"]); assert.deepEqual([missing.status, alsoSaid], [404, said]);
     for (const [method, path, body] of [["POST", "/events", { op: "x", prev: 0, type: "book", p: booking() }], ["GET", "/guests/r1"], ["DELETE", "/guests/r1"], ["POST", "/guests/r1/link", {}], ["GET", "/staff"], ["GET", "/live"]])
       assert.equal((await b.call("stranger", method, "/api/venues/pub" + path, body)).status, 404, path);
     assert.equal((await b.call("nobody", "GET", LOG)).status, 404);
@@ -134,7 +137,7 @@ describe("access", () => {
 });
 
 describe("guests", () => {
-  const guest = (method, token) => b.call(null, method, "/api/public/guest", undefined, token ? { authorization: "Bearer " + token } : {});
+  const guest = (method, token) => b.call("host0", method, "/api/public/guest", undefined, token ? { authorization: "Bearer " + token } : {});
   test("a guest sees what is stored, and deletes it without breaking the log", async () => {
     const p = booking({ date: day(10), name: "Zebedee Quill" }), { seq } = (await send(host(8), { type: "book", p })).body;
     await send(host(8), { type: "move", to: { ...p, start: 8 }, prev: seq });
@@ -157,16 +160,16 @@ describe("guests", () => {
     assert.equal(record.personal, null); assert.equal(record.erased.role, "guest");
   });
   test("the booking form: robot check, a table of the engine's choice, no word about others", async () => {
-    const book = (more, address) => b.call(null, "POST", "/api/public/venues/pub/book", { op: fresh("op"), name: "Walsh", n: 2, date: day(11), start: 12, len: 8, robotCheck: b.PASS, ...more }, { "cf-connecting-ip": address ?? "192.0.2.1" });
+    const book = (more, address) => b.call("host0", "POST", "/api/public/venues/pub/book", { op: fresh("op"), name: "Walsh", n: 2, date: day(11), start: 12, len: 8, robotCheck: b.PASS, ...more }, { "cf-connecting-ip": address ?? "192.0.2.1" });
     assert.equal((await book({ robotCheck: "robot" })).status, 403); assert.equal((await book({ robotCheck: undefined })).status, 403);
     const [x, y] = await Promise.all([book(), book()]);
     assert.deepEqual([x.status, y.status], [201, 201], JSON.stringify([x.body, y.body])); assert.notDeepEqual(x.body.booked.tables, y.body.booked.tables);
     assert.equal((await guest("GET", x.body.token)).body.personal.name, "Walsh");
-    const full = await book({ n: 500 }); assert.deepEqual([full.status, full.body], [409, { error: "full" }]);
+    const full = await book({ n: 500 }); assert.deepEqual([full.status, full.body.error, Object.keys(full.body).sort()], [409, "full", ["error", "ref"]]);
     assert.equal((await book({ date: day(-2) })).status, 400); assert.equal((await book({ len: 40 })).status, 400);
   });
   test("names older than the retention period are deleted by the daily run", async () => {
-    await b.sql(`INSERT INTO bookings VALUES ('pub', 'old', 0, 1, '${day(-40)}', 0, 4, 2, '["500"]'); INSERT INTO guests VALUES ('pub', 'old', 'Old Name')`);
+    await b.sql(`INSERT INTO bookings VALUES ('pub', 'old', 0, 1, '${day(-40)}', 0, 4, 2, '["500"]', 0); INSERT INTO guests VALUES ('pub', 'old', 'Old Name', NULL)`);
     const before = (await readAll()).erasures;
     assert.equal((await fetch(b.base + "/cdn-cgi/handler/scheduled")).status, 200);
     const [guests, entry] = await b.sql("SELECT * FROM guests WHERE rid = 'old'; SELECT seq, action, role FROM admin_log WHERE subject = 'old'");
@@ -174,7 +177,7 @@ describe("guests", () => {
     assert.ok(entry[0].seq > before); assert.equal((await readAll()).erasures, entry[0].seq);
   });
   test("a visitor who asks too often is stopped", async () => {
-    const answers = []; for (let k = 0; k < 12; k++) answers.push((await b.call(null, "GET", "/api/public/guest", undefined, { "cf-connecting-ip": "192.0.2.99" })).status);
+    const answers = []; for (let k = 0; k < 12; k++) answers.push((await b.call("host0", "GET", "/api/public/guest", undefined, { "cf-connecting-ip": "192.0.2.99" })).status);
     assert.ok(answers.includes(429), String(answers));
   });
 });
@@ -256,5 +259,105 @@ describe("the storage adapter", () => {
       await until("the deleted name to vanish", () => !JSON.stringify([x.LOG, y.LOG]).includes("Byrne"));
       x.store.set("view", "floor"); assert.equal(x.store.get("view"), "floor"); assert.deepEqual([...x.kept.keys()], ["view"]);   // the log never touches the browser's storage
     } finally { x.store.close(); y.store.close(); }
+  });
+});
+
+describe("arrived, note and no-show", () => {
+  const NOTE = "Wheelchair, Zebrafish";
+  const one = async rid => (await readAll()).events.filter(e => (e.p ?? e.to).rid === rid);
+  const claimed = async rid => (await b.sql(`SELECT slot FROM claims WHERE venue = 'pub' AND rid = '${rid}' ORDER BY slot`))[0].map(c => c.slot);
+  test("arrived is set and unset by a move, ignored on a new booking, and leaves the claims alone", async () => {
+    const p = booking({ date: day(20), arrived: true }), first = await send(host(1), { type: "book", p });
+    assert.equal(first.status, 201);
+    const { arrived, ...plain } = p;
+    assert.equal((await one(p.rid))[0].p.arrived, undefined);
+    const set = await send(host(2), { type: "move", to: { ...plain, arrived: true }, prev: first.body.seq });
+    assert.equal(set.status, 201);
+    assert.equal((await one(p.rid)).at(-1).to.arrived, true);
+    assert.deepEqual(await claimed(p.rid), [0, 1, 2, 3]);
+    assert.equal((await send(host(3), { type: "move", to: plain, prev: set.body.seq })).status, 201);
+    assert.equal((await one(p.rid)).at(-1).to.arrived, undefined);
+    assert.equal((await send(host(4), { type: "move", to: { ...plain, arrived: false }, prev: (await readAll()).events.at(-1).seq })).status, 400);
+  });
+  test("a shorter booking frees its later slots at once", async () => {
+    const p = booking({ date: day(21), len: 6 }), first = await send(host(1), { type: "book", p });
+    assert.equal((await send(host(2), { type: "book", p: booking({ date: day(21), start: 4, len: 2 }) })).status, 409);
+    assert.equal((await send(host(3), { type: "move", to: { ...p, len: 4 }, prev: first.body.seq })).status, 201);
+    assert.deepEqual(await claimed(p.rid), [0, 1, 2, 3]);
+    assert.equal((await send(host(4), { type: "book", p: booking({ date: day(21), start: 4, len: 2 }) })).status, 201);
+  });
+  test("a no-show is recorded, any other reason is refused, and it can be undone", async () => {
+    const p = booking({ date: day(22) }), first = await send(host(1), { type: "book", p });
+    assert.equal((await send(host(2), { type: "cancel", rid: p.rid, why: "rude", prev: first.body.seq })).status, 400);
+    const gone = await send(host(3), { type: "cancel", rid: p.rid, why: "noshow", prev: first.body.seq });
+    assert.equal(gone.status, 201);
+    assert.equal((await one(p.rid)).at(-1).why, "noshow");
+    assert.equal((await send(host(4), { type: "book", p, undo: gone.body.seq, prev: gone.body.seq })).status, 201);
+  });
+  test("a note is shown to staff and guest, kept out of every log, and erased with the name", async () => {
+    const p = booking({ date: day(23), note: `  ${NOTE}  ` });
+    assert.equal((await send(host(1), { type: "book", p: { ...p, note: "x".repeat(141) } })).status, 400);
+    const first = await send(host(1), { type: "book", p });
+    assert.equal(first.status, 201);
+    assert.equal((await one(p.rid))[0].p.note, NOTE);
+    assert.equal((await b.call("manager", "GET", `/api/venues/pub/guests/${p.rid}`)).body.personal.note, NOTE);
+    const logs = async () => JSON.stringify(await b.sql("SELECT * FROM events; SELECT * FROM admin_log")) + b.log();
+    assert.ok(!(await logs()).includes("Zebrafish"));
+    const [events] = await b.sql(`SELECT body FROM events WHERE rid = '${p.rid}'`);
+    assert.equal(JSON.parse(events[0].body).noteChanged, true);
+    assert.equal((await b.call("manager", "DELETE", `/api/venues/pub/guests/${p.rid}`)).status, 200);
+    assert.ok(!JSON.stringify([await readAll(), await b.sql("SELECT * FROM guests"), await logs()]).includes("Zebrafish"));
+  });
+});
+
+describe("door, errors, release and way back", () => {
+  const LOG = "/api/venues/pub/log";
+  test("every file and path needs the sign-in, and the reply says nothing else", async () => {
+    for (const path of ["/", "/app.html", "/guest.html", "/nothing", "/api/me", "/api/version", LOG, "/api/venues/pub/live", "/api/venues/pub/backup", "/api/public/guest"]) {
+      const r = await b.call(null, "GET", path);
+      assert.deepEqual([r.status, r.body.error, Object.keys(r.body).sort()], [401, "sign-in", ["error", "ref"]], path);
+    }
+    assert.equal((await b.call("nobody", "GET", "/app.html")).status, 404);
+  });
+  test("unknown key ids do not make the keys be fetched again and again", async () => {
+    await b.call("owner", "GET", "/api/me");
+    const before = b.keyFetches();
+    for (let k = 0; k < 8; k++) assert.equal((await b.call(null, "GET", LOG, undefined, { "cf-access-jwt-assertion": await b.token("owner", { key: b.stranger, kid: "forged" + k }) })).status, 401);
+    assert.ok(b.keyFetches() - before <= 1, `${b.keyFetches() - before} fetches`);
+  });
+  test("a refusal gets a reference number that can be looked up, without personal data, a few a minute", async () => {
+    await b.sql("DELETE FROM errors");
+    const r = await b.call("stranger", "DELETE", "/api/venues/pub/guests/Zebrafish");
+    await new Promise(done => setTimeout(done, 500));
+    const [[row]] = await b.sql(`SELECT route, status, reason FROM errors WHERE ref = '${r.body.ref}'`);
+    assert.deepEqual(row, { route: "DELETE /api/venues/pub/guests/:id", status: 404, reason: "not-found" });
+    for (let k = 0; k < 30; k++) await b.call(null, "GET", "/Zebrafish" + k);
+    await new Promise(done => setTimeout(done, 500));
+    const [rows] = await b.sql("SELECT * FROM errors");
+    assert.ok(rows.length <= 20, String(rows.length)); assert.ok(!JSON.stringify(rows).includes("Zebrafish"));
+  });
+  test("a backup restored into an empty database gives the same occupancy", async () => {
+    await send(host(1), { type: "book", p: booking({ date: day(30), name: "O'Hara", note: "by the window" }) });
+    assert.equal((await b.call(host(1), "GET", "/api/venues/pub/backup")).status, 403);
+    const { body } = await b.call("owner", "GET", "/api/venues/pub/backup");
+    const empty = await startBackend();
+    try {
+      await empty.load(restoreSql(body));
+      const cells = "SELECT date, tbl, slot, rid FROM claims WHERE venue = 'pub' ORDER BY date, tbl, slot";
+      const [there] = await empty.sql(cells), [here] = await b.sql(cells);
+      assert.ok(here.length > 0); assert.deepEqual(there, here);
+      assert.deepEqual((await empty.call("owner", "GET", "/api/venues/pub/backup")).body.tables, body.tables);
+    } finally { await empty.stop(); }
+  });
+  test("only a commit on main with green checks is released", async () => {
+    const commit = "a".repeat(40), github = (status, runs) => async url => ({ ok: true, json: async () => url.includes("compare") ? { status } : { check_runs: runs } });
+    const green = [{ name: "build", status: "completed", conclusion: "success" }];
+    assert.equal(await refusal(commit, github("behind", green)), null);
+    assert.match(await refusal(commit, github("ahead", green)), /not on main/);
+    assert.match(await refusal(commit, github("identical", [])), /no green/);
+    assert.match(await refusal(commit, github("identical", [...green, { name: "deploy", status: "completed", conclusion: "failure" }])), /red/);
+    assert.match(await refusal(undefined), /no commit/);
+    assert.equal(deployConfig('{"d1_databases":[{}]}', { D1_DATABASE_ID: "x" }).workers_dev, false);
+    assert.throws(() => deployConfig('{"d1_databases":[{}]}', {}));
   });
 });

@@ -1,10 +1,11 @@
 -- Everything that names a person, kept apart from the log so that it can be deleted while the log stays whole.
 
--- The guest's name: the only personal data kept about a guest.
+-- The guest's name and an optional note: the only personal data kept about a guest.
 CREATE TABLE guests (
   venue TEXT NOT NULL,
   rid   TEXT NOT NULL,
   name  TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 80),
+  note  TEXT CHECK (length(note) <= 140),
   PRIMARY KEY (venue, rid)
 ) WITHOUT ROWID;
 

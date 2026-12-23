@@ -22,8 +22,8 @@ const adminEntry = (env, venue, action, subject, who, detail = null) => env.DB.p
 /* everything stored about one booking's guest, why, for how long, and every change made to the booking */
 async function record(env, M, venue, rid) {
   const [b, events, erased] = (await env.DB.batch([
-    env.DB.prepare("SELECT b.*, g.name FROM bookings b LEFT JOIN guests g ON g.venue = b.venue AND g.rid = b.rid WHERE b.venue = ? AND b.rid = ?").bind(venue.id, rid),
-    env.DB.prepare("SELECT at, type, role FROM events WHERE venue = ? AND rid = ? ORDER BY seq").bind(venue.id, rid),
+    env.DB.prepare("SELECT b.*, g.name, g.note FROM bookings b LEFT JOIN guests g ON g.venue = b.venue AND g.rid = b.rid WHERE b.venue = ? AND b.rid = ?").bind(venue.id, rid),
+    env.DB.prepare("SELECT at, type, role, json_extract(body, '$.why') AS why FROM events WHERE venue = ? AND rid = ? ORDER BY seq").bind(venue.id, rid),
     env.DB.prepare("SELECT at, role FROM admin_log WHERE venue = ? AND subject = ? AND action = 'erase' ORDER BY seq LIMIT 1").bind(venue.id, rid),
   ])).map(r => r.results);
   if (!b.length) throw new Refusal(404, "not-found");
@@ -31,12 +31,12 @@ async function record(env, M, venue, rid) {
   return {
     venue: venue.name,
     booking: { status: b[0].alive ? "booked" : "cancelled", date: p.date, from: Engine.slotClock(M, p.start), to: Engine.slotClock(M, p.start + p.len), guests: p.n, tables: p.tables },
-    personal: erased.length ? null : { name: b[0].name },
+    personal: erased.length ? null : { name: b[0].name, ...(b[0].note ? { note: b[0].note } : {}) },
     erased: erased[0] ?? null,
     why: PURPOSE,
     nameDeletedAfter: Engine.shiftDate(p.date, Number(env.RETENTION_DAYS)),
     keptAfterwards: "The booking without your name: date, time, tables and number of guests.",
-    changes: events,
+    changes: events.map(({ why, ...e }) => ({ ...e, ...(why ? { why } : {}) })),
   };
 }
 
@@ -66,7 +66,7 @@ async function guestOf(env, request) {
   return row;
 }
 
-/* Delete the name. A booking that is still to come is cancelled with it, since a table cannot be kept for nobody.
+/* Delete the name and the note. A booking that is still to come is cancelled with it, since a table cannot be kept for nobody.
    The log stays whole: it never held the name. */
 async function erase(env, M, venue, rid, who) {
   for (let k = 0; ; k++) {
