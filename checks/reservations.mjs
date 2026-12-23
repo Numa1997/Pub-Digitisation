@@ -312,10 +312,10 @@ const SESSION = await (async () => { const { ctx, page } = await open(WIDTHS[3])
   const f = [], bars = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });   // real scrollbars, which take width
   const ctx = await bars.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" }), page = await ctx.newPage();
   await page.goto(PAGE + "?tour=off"); await page.waitForTimeout(SETTLE_MS);
-  const one = () => { LOG = []; save(); commit({ name: "Single", n: 1, date: V.date, tables: [RES.model.ids.find(id => RES.model.maxGuests[RES.model.index[id]] > 0)], start: 20, len: 8 }); };
+  const one = () => { LOG = []; save(); commit({ name: "Single", n: 1, date: V.date, tables: [RES.model.ids.find(id => RES.model.maxGuests[RES.model.index[id]] > 0)], start: 0, len: 2 }); };
   /* a list longer than the plan beside it, in a window just tall enough to hold it: opening a booking then needs a scrollbar */
   await page.evaluate(() => { LOG = []; save(); RES.model.ids.filter(id => RES.model.maxGuests[RES.model.index[id]] > 0).slice(0, 9)
-    .forEach((id, k) => commit({ name: `Party ${k}`, n: 2, date: V.date, tables: [id], start: 20, len: 8 })); render(); });
+    .forEach((id, k) => commit({ name: `Party ${k}`, n: 1, date: V.date, tables: [id], start: 0, len: 2 })); render(); });
   const height = await page.evaluate(() => Math.ceil(document.querySelector(".pane.list").getBoundingClientRect().bottom + scrollY) + 16);
   await page.setViewportSize({ width: 1440, height }); await page.waitForTimeout(SETTLE_MS);
   const wide = () => page.evaluate(() => [document.documentElement.clientWidth, document.documentElement.scrollHeight > innerHeight]);
@@ -337,7 +337,7 @@ const SESSION = await (async () => { const { ctx, page } = await open(WIDTHS[3])
     await page.locator("#plan .t.fit").first().dispatchEvent("click"); await page.waitForTimeout(SETTLE_MS);
     const kept = await page.evaluate(() => [document.getElementById("nName")?.value, document.querySelector('#focus [data-a="n"][aria-pressed="true"]')?.textContent]);
     if (kept[0] !== "Kept name" || kept[1] !== "3") f.push(`after a tap on the plan the form holds ${JSON.stringify(kept)}`);
-    await page.evaluate(() => { LOG = []; save(); commit({ name: "Other", n: 2, date: V.date, tables: [RES.model.ids[0]], start: 0, len: 4 }); render(); });
+    await page.evaluate(() => { LOG = []; save(); commit({ name: "Other", n: 2, date: V.date, tables: [RES.model.ids.find(id => RES.model.maxGuests[RES.model.index[id]] > 1)], start: 0, len: 2 }); render(); });
     await page.click("#rows .row .who"); await page.click("#newBtn");
     if (await page.inputValue("#nName").catch(() => "") !== "Kept name") f.push("an unfinished booking was lost when another one was opened");
     await page.fill("#nName", ""); await page.click('#focus [data-a="walkin"]'); await page.waitForTimeout(SETTLE_MS);
