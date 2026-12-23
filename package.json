@@ -6,11 +6,14 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "check": "node checks/run.mjs",
-    "test": "node --test \"test/*.test.mjs\"",
+    "test": "node --test \"test/*.test.mjs\" \"backend/test/*.test.mjs\"",
+    "backend:site": "node tools/build.mjs && node backend/site.mjs",
     "shots": "node checks/shots.mjs"
   },
   "devDependencies": {
     "ajv": "8.17.1",
-    "playwright": "1.63.0"
+    "jose": "6.3.1",
+    "playwright": "1.63.0",
+    "wrangler": "4.177.0"
   }
 }
