@@ -54,6 +54,7 @@ select{background:var(--card);border:var(--bw) solid var(--line);border-radius:v
 #dTitle:hover{border-color:var(--ink)} #dTitle:focus-within{outline:2px solid var(--red);outline-offset:4px;border-radius:4px}
 #dPick{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;cursor:pointer}
 .day .btn{padding:6px 11px}
+.day .home{display:inline-flex;align-items:center;align-self:stretch;color:inherit;padding:0 8px}
 .tot{color:var(--mut);margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tot b.now{color:var(--ink);font-weight:600} .ty{font-weight:inherit}
 #q{background:var(--bg);border:var(--bw) solid var(--line);border-radius:999px;padding:8px 16px;width:220px;min-width:110px;max-width:260px;flex:1 1 140px;transition:border-color var(--dur-h) var(--ease),background var(--dur-h) var(--ease)}
@@ -452,7 +453,7 @@ html.nomotion *,html.nomotion *::before,html.nomotion *::after{transition:none!i
 <div id="app">
   <div class="head" id="head">
   <header class="top">
-    <div class="day"><button class="btn" id="dPrev" aria-label="Previous day">‹</button><h1 id="dTitle"><span id="dText"></span><input type="date" id="dPick" aria-label="Go to a day" title="Go to a day"></h1><button class="btn" id="dNext" aria-label="Next day">›</button><button class="btn" id="dToday">Today</button></div>
+    <div class="day"><a class="btn home" href="index.html" aria-label="Front page" title="Front page"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg></a><button class="btn" id="dPrev" aria-label="Previous day">‹</button><h1 id="dTitle"><span id="dText"></span><input type="date" id="dPick" aria-label="Go to a day" title="Go to a day"></h1><button class="btn" id="dNext" aria-label="Next day">›</button><button class="btn" id="dToday">Today</button></div>
     <span class="tot" id="tot"></span>
     <span class="grow"></span>
     <select id="viewSel" aria-label="View"></select>

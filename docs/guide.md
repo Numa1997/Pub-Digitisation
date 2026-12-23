@@ -93,6 +93,7 @@ For a reader who likes symbols, the picture above is a small piece of linear alg
 venues/pub/venue.json ──► tools/build.mjs ──► dist/floor.html         (the map alone)
    (all the data)            (the build)      dist/reservations.html  (the bookings, with the plan built in)
                                               dist/app.html           (the same page, titled with the venue's name)
+                                              dist/index.html         (the front page: what the app does and how it works)
 ```
 
 - **The venue file** `venues/pub/venue.json` holds everything about one venue: the drawing (walls, rooms,
@@ -104,6 +105,8 @@ venues/pub/venue.json ──► tools/build.mjs ──► dist/floor.html       
 - **Two pages** draw what the engines return: `src/floor/floor.html` (the plan alone, for a wall screen) and
   `src/reservations/` (`core.js` and `app.html`: the bookings with their own plan). `reservations.html` and
   `app.html` are built from the same page and differ only in their title; nothing is glued side by side.
+- **The front page** `src/home/home.html` explains the app to somebody who has never seen it. Its plan, its sample
+  evening, its totals and its log lines are worked out by the same two engines from the venue file; it stores nothing.
 - **The build** `tools/build.mjs` pours the venue file, the engines, the pages and the two typefaces into each
   page, so that each page is one file that opens without a network.
 - **The checks** in `checks/` build the pages, open them in a browser at four screen widths, and test the law
@@ -630,9 +633,40 @@ Making a change visible (all of it off when the device asks for reduced motion):
 - **`focusKey`**: remembers which button had the keyboard's focus.
 - **`refocus`**: gives it back after a redraw.
 
+### `src/home/home.html`
+
+The front page, `index.html`. It draws the plan twice: at the top with a clock, and beside the six steps of a booking.
+
+- **`$`**: finds an element of the page by its id. **`count`**: writes a number with its word, "1 guest", "2 guests".
+- **`hm`**: a slot as a time of day. **`slotAt`**: the slot at a given part of the opening hours. **`span`**: a booking's
+  time in words, "19:30 to 21:30".
+- **`suggest`**: the reservation engine's suggestions, kept to tables that are drawn on the plan.
+- **`sampleEvening`**: makes the invented evening. It first finds a table for the caller of the story, if possible one
+  where a further guest needs an extra chair, then seats the other parties by the engine's suggestions.
+- **`makePlan`**: draws a plan and gives it three abilities: **`fly`** moves the camera to a frame, **`show`** marks the
+  taken tables and fills as many chairs as there are guests, **`trim`** takes away tables that the edge would cut.
+  Inside it, **`view`** writes the camera's frame to the picture, and **`frame`** is one picture of the flight.
+- **`box`**: the edges of a set of tables with their chairs. **`frame`** (the one outside `makePlan`): the same with a
+  margin, as a camera frame.
+- **`sectionOf`**: the section of a table. **`tablesOf`**: the drawn tables of a section that have a seat count.
+- **`readable`**: the frame for a phone: a section whose table numbers are large enough to read, or else a close-up of one
+  table and its neighbours. Inside it, **`px`** is the size of a table number in a frame, and **`keep`** holds the
+  close-up inside the house.
+- **`setTime`**: sets the clock of the opening plan, and with it the plan and the counts. **`describe`**: says who has the
+  chosen table. **`say`**: one booking in words. **`pick`**: chooses a table, or lets it go. **`play`**: lets the evening
+  run, or stops it; **`tick`** is one picture of it.
+- **`booked`**: the sample evening with the caller's booking in it.
+- **`STEPS`**: the six steps: their words, and what the plan and the slip under it show.
+- **`setStep`**: brings up one step. **`follow`**: finds the step being read from the scroll position. **`wholePx`**: how
+  large a table number is when the story's plan shows the whole house.
+- **`row`**: one row of the table of totals.
+- **`drawOne`**: writes the example entry of the venue file and draws its table with the floor engine. **`plain`**: makes a
+  drawn table a mere picture, not a button.
+- **`fit`**: chooses the frames for the size of the screen, and says in words what part of the house is shown.
+
 ### `tools/build.mjs`
 
-The build: venue file and sources in, three self-contained pages out (`dist/`).
+The build: venue file and sources in, the front page and three app pages out, each self-contained (`dist/`).
 
 - **`src`**: reads a source file.
 - **`js`**: writes data so that it can sit safely inside a page's script.
@@ -642,9 +676,10 @@ The build: venue file and sources in, three self-contained pages out (`dist/`).
   (text).
 - **`fontsStyle`**: puts the typefaces into the page itself, so no font is fetched from the network. Inside it,
   **`face`** writes one typeface.
+- **`REPO`**: where the guide is read; the front page links to its files there.
 - **`inlineModule`**: puts an engine into a page as one constant (`Engine`, `FloorEngine`), and refuses an
   engine that imports anything.
-- **`buildPages`**: makes `floor.html`, `reservations.html`, `app.html` and the `index.html` that links them.
+- **`buildPages`**: makes `floor.html`, `reservations.html`, `app.html` and the front page `index.html`.
   `reservations.html` and `app.html` are the same page; `app.html` carries the venue's name as its title. Inside
   it, **`bookings`** writes that page with a given title.
 
@@ -777,6 +812,16 @@ The check `welcome` opens each page at each size as a first visitor, four times.
 buttons usable and no sideways overflow. Skip, Esc and a press elsewhere must each close it and leave nothing where it
 was, and a booking must then go through New booking and Save booking. "Show me how" must start the tour, which Next
 then takes to its end, and How to use must start it again. After a reload the panel must not come back. Inside it, **`bad`** notes one failure of that visit.
+
+### `checks/home.mjs`
+
+Checks the front page as a visitor meets it: every link, the plan against the sample bookings, the law, each step of the
+story reached by scrolling, the totals against the venue file, the wheel, and that reduced motion stops all motion.
+
+- **`record`**: notes one check's summary and failures.
+- **`open`**: opens the front page at a given size, with motion off unless asked otherwise.
+- **`n`**, **`b`**, **`v`**: small helpers inside the page: the number of chairs drawn, a button of the example, the
+  camera's frame.
 
 ### `checks/visitor.mjs`
 
