@@ -16,6 +16,7 @@ import { shapesOverlap, shapeSeg } from "./geometry.mjs";
 /* ---- tunable constants ---- */
 const WIDTHS = [[390, 844], [844, 390], [1100, 800], [1440, 900]];   // phone upright, phone sideways, tablet, desktop (px)
 const PAGES = ["floor.html", "reservations.html", "app.html"];
+const ALL_PAGES = [...PAGES, "index.html"];   // the front page has its own checks too: checks/home.mjs
 const SETTLE_MS = 900;
 const STILL_FRAMES = 10;               // frames in a row with the plan's camera unchanged before table numbers are measured
 const WHEEL_STEPS = 25, WHEEL_PX = 300, WHEEL_GAP_MS = 40;   // 25 notches of a mouse wheel, 300 px each: more than any page here is long
@@ -82,7 +83,7 @@ async function open(name, [w, h]) {
 /* ---- 4. every page loads at every width: no errors, no sideways overflow, no network ---- */
 {
   const f = [];
-  for (const name of PAGES) for (const wh of WIDTHS) {
+  for (const name of ALL_PAGES) for (const wh of WIDTHS) {
     const { ctx, page, errs, external } = await open(name, wh), at = `${name} @${wh[0]}`;
     const over = await Promise.all(page.frames().map(fr => fr.evaluate(t => {
       const d = document.documentElement; return d.scrollWidth - d.clientWidth > t ? `${d.scrollWidth} > ${d.clientWidth}` : null; }, OVERFLOW_TOLERANCE_PX).catch(() => null)));
@@ -106,7 +107,7 @@ async function open(name, [w, h]) {
     [...new Set(external)].forEach(u => f.push({ key: `${at} network ${new URL(u).host}`, msg: `${at}: asked the network for ${u}` }));
     await ctx.close();
   }
-  record("pages", `${PAGES.length} pages x ${WIDTHS.length} widths (${WIDTHS.map(w => w[0]).join(", ")} px): console errors, sideways overflow, controls and counts cut off at the side, network requests`, f);
+  record("pages", `${ALL_PAGES.length} pages x ${WIDTHS.length} widths (${WIDTHS.map(w => w[0]).join(", ")} px): console errors, sideways overflow, controls and counts cut off at the side, network requests`, f);
 }
 
 /* ---- 5-8. the floor: overlaps, drawn chairs, totals on the page, options ----

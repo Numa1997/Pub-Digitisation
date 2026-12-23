@@ -1,4 +1,4 @@
-# make build: the three pages into dist/.  make check: unit tests, then every check (builds first).  make shots: screenshots into shots/.
+# make build: the front page and the three app pages into dist/.  make check: unit tests, then every check (builds first).  make shots: screenshots into shots/.
 .PHONY: build check test shots venue
 build:
 	node tools/build.mjs
@@ -9,12 +9,15 @@ check: test
 	node checks/run.mjs
 	node checks/reservations.mjs
 	node checks/tutorial.mjs
+	node checks/home.mjs
 	node checks/run.mjs docs/example/venue.json
 	node checks/reservations.mjs docs/example/venue.json
 	node checks/tutorial.mjs docs/example/venue.json
+	node checks/home.mjs docs/example/venue.json
 	node checks/run.mjs test/fixtures/minimal/venue.json
 	node checks/reservations.mjs test/fixtures/minimal/venue.json
 	node checks/tutorial.mjs test/fixtures/minimal/venue.json
+	node checks/home.mjs test/fixtures/minimal/venue.json
 # Unit tests of the reservation engine (node --test).
 test:
 	node --test "test/*.test.mjs"

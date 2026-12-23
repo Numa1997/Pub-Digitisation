@@ -25,6 +25,9 @@ export function fontsStyle() {
   return `<style>/* fonts: SIL Open Font License, see src/shared/fonts */\n${FONT_FACES.map(face).join("\n")}\n</style>`;
 }
 
+/* where the guide is read; the front page links to its files there */
+export const REPO = "https://github.com/Numa1997/Pub-Digitisation/blob/main";
+
 /* An engine module as a script: its exports become the members of one constant, e.g. `const Engine = {...}`.
    The module has no imports, so stripping its single export list is all it takes. */
 export function inlineModule(path, name) {
@@ -57,15 +60,9 @@ ${fill(src("reservations/app.html"), { "/*PLAN_CSS*/": planCss })}
 </html>
 `;
   const reservations = bookings("Reservations"), app = bookings(title);
-  const index = `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>
-<style>body{font:400 17px/1.5 system-ui,sans-serif;margin:2rem;color:#2a1f16;background:#efe8dc}a{color:#1f5a3d}</style></head>
-<body><h1>${title}</h1><ul>
-<li><a href="app.html">app.html</a>: bookings with the floor plan built in</li>
-<li><a href="floor.html">floor.html</a>: the floor plan alone</li>
-<li><a href="reservations.html">reservations.html</a>: the same page, titled for the bookings</li>
-</ul></body></html>
-`;
+  /* the front page: the same two engines and the same drawing, with the venue's own plan */
+  const index = fill(src("home/home.html"), { "<!--FONTS-->": fonts, "/*PLAN_CSS*/": planCss, "__ENGINE__": inlineModule("src/engine/engine.mjs", "Engine"),
+    "__FLOOR__": floorEngine + "\n" + floorDraw, "__VENUE__": venueJs, "__REPO__": REPO });
   return { "floor.html": floor, "reservations.html": reservations, "app.html": app, "index.html": index };
 }
 

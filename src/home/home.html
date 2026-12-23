@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floor plan and reservations for a pub or restaurant</title>
+<meta name="description" content="The floor plan and the reservation book of a pub or restaurant on one page. How it works, what it stores, and how to set it up for another venue.">
+<!--FONTS-->
+<style>
+/* The front page. Colours, typefaces and motion are the ones of the bookings page (src/reservations/app.html):
+   bottle green for chairs, walnut for tables and walls, pub red only for what is selected. */
+*{box-sizing:border-box}
+:root{
+  --bg:#ece5d8; --card:#fbf8f1; --ink:#211a13; --mut:#65574a; --line:#8f7c63; --soft:#e6dccb;
+  --wood:#6b4226; --green:#1f4d36; --greenSoft:#d7e6da; --red:#a3262a;
+  --serif:"Instrument Serif",Georgia,serif; --bw:1.5px; --r:10px;
+  --page:1360px; --gap:clamp(16px,3vw,40px); --between:clamp(56px,8vw,112px);
+  --ease:cubic-bezier(.65,0,.35,1); --dur:.75s; --dur-h:.45s;
+}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 "IBM Plex Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:calc(var(--page) + 2*var(--gap));margin:0 auto;padding:0 var(--gap)}
+main>section{margin-top:var(--between)}
+h1,h2,h3{font-family:var(--serif);font-weight:400;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.4rem,4.5vw,3.9rem);line-height:1;letter-spacing:-.015em}
+h2{font-size:clamp(2rem,3.4vw,2.9rem);line-height:1.05;letter-spacing:-.01em}
+h3{font-size:1.65rem;line-height:1.15}
+p{margin:0 0 .8em;max-width:66ch;text-wrap:pretty} p:last-child{margin-bottom:0}
+.lead{margin-top:14px;color:var(--mut)}
+a{color:var(--green);text-underline-offset:3px;transition:color var(--dur-h) var(--ease)} a:hover{color:var(--wood)}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{display:inline-block;background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--r);padding:9px 16px;font-weight:500;line-height:1.3;color:var(--ink);text-decoration:none;white-space:nowrap;
+  transition:border-color var(--dur-h) var(--ease),background var(--dur-h) var(--ease)}
+.btn:hover:not(:disabled){border-color:var(--ink);color:var(--ink)} .btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--wood);border-color:var(--wood);color:#fff;font-weight:600} .btn.primary:hover{background:var(--ink);border-color:var(--ink);color:#fff}
+.links{display:flex;flex-wrap:wrap;gap:10px}
+.paper{background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--r)}
+svg{display:block;width:100%}
+/* header: the same card colour, walnut line and buttons as the header of the bookings page */
+.head{background:var(--card);border-bottom:2px solid var(--wood)}
+.head .wrap{display:flex;align-items:center;gap:8px 26px;padding-top:11px;padding-bottom:11px}
+.head .name{font:400 1.5rem/1.1 var(--serif);color:var(--ink);text-decoration:none;margin-right:auto}
+.head nav{display:flex;gap:24px}
+.head nav a{color:var(--mut);text-decoration:none;font-weight:500;font-size:.94rem} .head nav a:hover{color:var(--ink)}
+/* the opening: what it does, then the plan with the evening's clock */
+#top{margin-top:clamp(22px,3vw,36px)}
+.open{display:flex;align-items:flex-end;justify-content:space-between;gap:20px 48px;flex-wrap:wrap}
+.open>div:first-child{flex:1 1 560px} .open p{margin-top:12px;font-size:1.08rem;max-width:74ch}
+#floor{margin-top:20px;overflow:hidden}
+.clock{display:flex;align-items:center;gap:8px 18px;padding:10px 16px;border-bottom:var(--bw) solid var(--line);flex-wrap:wrap}
+.clock output{font:400 1.9rem/1 var(--serif);min-width:3.1ch}
+.clock input{flex:1 1 200px;min-width:0;accent-color:var(--wood);height:28px;margin:0;cursor:pointer}
+#here{min-width:19ch}
+#play{padding:6px 14px;min-width:11.5ch}
+#hero{height:min(calc((100vw - 2*var(--gap))*var(--ar)),calc(var(--page)*var(--ar)),max(calc(100vh - 335px),520px))}   /* the whole house on the first screen */
+.under{border-top:var(--bw) solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:4px 28px;justify-content:space-between;font-size:.94rem}
+.under p{margin:0} #who{flex:1 1 380px;min-height:1.55em} .key{color:var(--mut);display:flex;gap:16px;flex-wrap:wrap}
+.key i{display:inline-block;width:15px;height:12px;border-radius:3px;border:var(--bw) solid var(--wood);margin-right:6px;background:#8a5a36} .key .t1{background:#3d2716;border-color:#2a1a0e} .key .t2{background:#c79a70;border-style:dashed}
+/* the story of one booking: the steps scroll by, the plan beside them stays and acts each one out */
+.story{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:0 clamp(24px,4vw,64px);margin-top:28px}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{min-height:62vh;display:flex;flex-direction:column;justify-content:center;padding:24px 0}
+.steps li:last-child{min-height:74vh}
+.steps b{font:400 2.6rem/1 var(--serif);color:var(--mut);transition:color var(--dur-h) var(--ease)} .steps li.now b{color:var(--red)}
+.steps h3{margin:6px 0 8px}
+.stage{position:sticky;top:20px;align-self:start;overflow:hidden}
+.stage svg{height:min(58vh,560px)}
+.slip{border-top:var(--bw) solid var(--line);display:grid;grid-template-columns:1.3fr .8fr 1.5fr .8fr 1.5fr}
+.slip div{padding:9px 14px 11px;border-left:var(--bw) solid var(--soft);min-width:0} .slip div:first-child{border-left:0}
+.slip dt{font-size:.8rem;color:var(--mut)} .slip dd{margin:0;font:400 1.35rem/1.15 var(--serif);min-height:1.15em}
+.slip dd.n{color:var(--green)}
+/* demo */
+.demo{padding:clamp(20px,3vw,36px);display:flex;flex-wrap:wrap;gap:18px 48px;align-items:center;justify-content:space-between} .demo>div{flex:1 1 420px}
+/* what the owner gets, and how it works: a heading beside its text */
+.pair{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:10px clamp(24px,4vw,64px);padding:30px 0;border-top:var(--bw) solid var(--line)}
+h2+.pair,.lead+.pair{margin-top:28px}
+.tbl{width:100%;border-collapse:collapse;margin:18px 0 12px;font-size:.96rem}
+.tbl th{font-weight:500;color:var(--mut);font-size:.84rem;text-align:right;padding:4px 8px 6px;border-bottom:var(--bw) solid var(--line);vertical-align:bottom}
+.tbl td{text-align:right;padding:6px 8px;border-bottom:1px solid #d3c6b1}
+.tbl th:first-child,.tbl td:first-child,.log th,.log td{text-align:left} .tbl th:first-child,.tbl td:first-child{padding-left:0}
+.tbl tr.all td{font-weight:600;border-top:var(--bw) solid var(--line);border-bottom:0}
+.log td{vertical-align:top} .log td:nth-child(2){white-space:nowrap} .log span{display:block}
+.small{font-size:.9rem;color:var(--mut)}
+.planned{border-top-style:dashed} .planned h3{color:var(--mut)}
+/* one entry of the venue file, and the table the engine draws from it */
+.try{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:28px 0;overflow:hidden}
+.try>div{padding:clamp(14px,2vw,26px)} .try>div+div{border-left:var(--bw) solid var(--line)}
+.try pre{margin:0 0 18px;font:500 1.02rem/1.7 "IBM Plex Sans",system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere} .try pre b{color:var(--green);font-weight:600}
+.set{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px} .set>span{display:inline-flex;align-items:center;gap:8px} .set .btn{padding:5px 13px}
+.set .btn[aria-pressed=true]{background:var(--greenSoft);border-color:var(--green);color:var(--green)}
+#one{height:300px}
+.howto{padding-left:1.3em;margin:0 0 22px;max-width:70ch} .howto li{margin-bottom:.6em;padding-left:.3em}
+code{font:500 .95em "IBM Plex Sans",system-ui,sans-serif;background:var(--soft);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+.go{border-top:2px solid var(--wood);padding:clamp(28px,4vw,56px) 0 clamp(36px,5vw,72px);margin-bottom:0} .go .links{margin-top:22px}
+/* the front page only shows tables; those of the story and of the example are not buttons */
+.still .t{cursor:default;pointer-events:none} .fp .t.away{opacity:0;pointer-events:none}
+@media (max-width:1000px){ .head nav a:not(.keep){display:none} }
+/* a phone, upright or sideways */
+@media (max-width:760px),(max-height:500px){
+  body{font-size:16px} #hero{height:var(--phonePlan)} .stage{top:0} .stage svg{height:calc(100vh - 92px)}
+  .slip div{padding:6px 9px 7px} .slip dd{font-size:1.1rem} .slip dt{font-size:.74rem}
+  .steps li{min-height:88vh} .steps li:first-child,.steps li:last-child{min-height:101vh}   /* so the plan is wholly on screen from the first step to the last */
+}
+@media (max-width:760px){
+  .head .name{font-size:1.25rem} .head nav{gap:14px}
+  .clock{padding:10px 12px} #here{order:8;flex:1 0 100%} .clock input{order:9;flex-basis:100%} #play{margin-left:auto}
+  .story,.pair,.try{grid-template-columns:minmax(0,1fr)}
+  .stage{order:-1;z-index:2;margin:0 calc(-1*var(--gap));border-width:var(--bw) 0;border-radius:0} .stage svg{height:min(32vh,270px)}
+  .slip{grid-template-columns:1fr .7fr 1.35fr .7fr} .slip div:last-child{grid-column:1/-1;border-left:0;border-top:var(--bw) solid var(--soft);display:flex;gap:10px;align-items:baseline}
+  .steps li,.steps li:first-child,.steps li:last-child{min-height:58vh}
+  .try>div+div{border-left:0;border-top:var(--bw) solid var(--line)} #one{height:220px}
+  .tbl{font-size:.9rem} .tbl th,.tbl td{padding-left:4px;padding-right:4px}
+}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+/*PLAN_CSS*/
+</style>
+</head>
+<body>
+<header class="head"><div class="wrap">
+  <a class="name" href="index.html">Floor plan and reservations</a>
+  <nav aria-label="This page"><a href="#booking">A booking</a><a href="#gets">What you get</a><a href="#how">How it works</a><a href="#venue">Another venue</a><a class="keep" href="__REPO__/docs/guide.md">Guide</a></nav>
+  <a class="btn primary" href="app.html">Open the app</a>
+</div></header>
+<main class="wrap">
+<section id="top">
+  <div class="open"><div>
+    <h1>The floor plan and the reservation book on one page</h1>
+    <p>It shows every table of the house at any time of the day, who is sitting there and who is coming, and your staff book, change or cancel a table with a few taps.</p>
+  </div></div>
+  <div id="floor" class="paper">
+    <div class="clock"><output id="clock" for="slot"></output><span id="here"></span>
+      <input id="slot" type="range" min="0" step="1" aria-label="Time of the evening"><button class="btn" id="play">Play</button></div>
+    <svg id="hero" class="fp" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Floor plan at the time on the clock"></svg>
+    <div class="under"><p id="who" aria-live="polite"></p><p class="key"><span><i></i>Free</span><span><i class="t1"></i>Taken</span><span><i class="t2"></i>No seat count yet</span></p></div>
+  </div>
+  <p class="small" id="note" style="margin-top:12px;max-width:none"></p>
+</section>
+
+<section id="booking">
+  <h2>How a booking gets from the phone to the table</h2>
+  <p class="lead">One call, followed step by step. The plan carries out each step as you scroll.</p>
+  <div class="story">
+    <ol class="steps" id="steps"></ol>
+    <div class="stage paper">
+      <svg id="act" class="fp still" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Floor plan for the step being read"></svg>
+      <dl class="slip"><div><dt>Name</dt><dd data-f="name"></dd></div><div><dt>Guests</dt><dd data-f="n"></dd></div><div><dt>Time</dt><dd data-f="time"></dd></div><div><dt>Table</dt><dd data-f="table"></dd></div><div><dt>Booking</dt><dd data-f="state"></dd></div></dl>
+    </div>
+  </div>
+</section>
+
+<!-- DEMO: the reserved place for the demo. Whoever adds it replaces the content of .demo and keeps the id. -->
+<section id="demo"><div class="demo paper"><div>
+  <h2>Demo</h2>
+  <p class="lead">A demo will be added here. Until then the app has its own tour: a pointer shows how to read the plan, book a table, change the booking and undo it. You press Next, and nothing the tour does is kept.</p>
+  </div><a class="btn primary" href="app.html?tour=reset">Open the app and take the tour</a></div></section>
+
+<section id="gets">
+  <h2>What you get</h2>
+  <div class="pair"><h3>A plan of your own floor</h3><div>
+    <p>Every table stands where it stands in the house, with its number, its chairs and the extra chairs that can be carried over. You can look at one section at a time and hide the chairs or the seat counts.</p>
+    <p>On a phone held upright the bookings come first, because a whole floor is too small to read there. Turn the phone sideways and the plan fills the screen.</p>
+    <p><a href="floor.html">Open the plan alone</a></p></div></div>
+  <div class="pair"><h3>One book for all bookings</h3><div>
+    <p>The same bookings can be read as a list, on the floor plan, as a timeline, by section, by table, by week, and as a history of every change. The app does not save a booking for a table that is taken at that time, or for more guests than its chairs and extra chairs can seat.</p>
+    <p><a href="app.html">Open the bookings</a></p></div></div>
+  <div class="pair"><h3>Totals that add up</h3><div>
+    <p>Chairs and guests are counted table by table and then added up, so the sections always sum to the whole house. This is the count for the plan above.</p>
+    <table class="tbl" id="sums"><thead><tr><th>Section</th><th>Tables and stools</th><th>Chairs</th><th>Extra chairs</th><th>Guests at most</th><th id="sumsAt"></th></tr></thead><tbody></tbody></table>
+    <p class="small" id="sumsNote"></p></div></div>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p class="lead">What happens to a booking after it is saved, and what the app cannot do yet.</p>
+  <div class="pair"><h3>Today, bookings stay in your browser</h3><div>
+    <p>The app keeps its bookings in the browser they were made in, on that one device. There is no server behind it, and no booking is sent anywhere.</p>
+    <p>That also sets its limits. A second phone or computer does not see the bookings. Clearing the browser's site data deletes them, and there is no backup. For now it is something to try out, not yet the only book for a real evening.</p>
+    <p>The app opens with invented bookings, so there is something to look at on the first visit.</p></div></div>
+  <div class="pair"><h3>Every change is written down</h3><div>
+    <p>The app keeps a log and adds one line for each change. It never rewrites or removes a line: an undo adds a line that does the opposite. These are the lines for the call above, if the last change is then undone.</p>
+    <table class="tbl log" id="log"><thead><tr><th>Line</th><th>Change</th><th>What is written</th></tr></thead><tbody></tbody></table>
+    <p>Each line also holds the date and time it was written and the booking's own number. An undo names the line it takes back. The log does not record which member of staff made the change.</p></div></div>
+  <div class="pair planned"><h3>Planned: shared bookings</h3><div>
+    <p>This does not exist yet. The plan is to keep the bookings on a server, so that every device in the house shows the same book.</p></div></div>
+</section>
+
+<section id="venue">
+  <h2>Another venue needs one data file</h2>
+  <p class="lead">Walls, tables, chairs, sections and opening hours are all in one text file. The pages are built from that file. Below is the part of the file about the seats of one table: change it, and the table is drawn again from what it says.</p>
+  <div class="try paper"><div><pre id="entry"></pre>
+    <div class="set" id="set"><span>Chairs <button class="btn" data-k="chairs" data-d="-1" aria-label="One chair fewer">−</button><button class="btn" data-k="chairs" data-d="1" aria-label="One chair more">+</button></span>
+      <span>Extra chairs <button class="btn" data-k="extraChairs" data-d="-1" aria-label="One extra chair fewer">−</button><button class="btn" data-k="extraChairs" data-d="1" aria-label="One extra chair more">+</button></span>
+      <span><button class="btn" data-kind="table">Rectangular</button><button class="btn" data-kind="round">Round</button></span></div></div>
+    <div><svg id="one" class="fp still" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="The table as drawn from the entry"></svg></div></div>
+  <ol class="howto">
+    <li>Sketch the floor from above, with the walls, the bar and each table where it stands. It does not have to be to scale.</li>
+    <li>Copy the example file and fill in the tables, the number of chairs at each, the sections and the opening hours. A number you do not know yet is left empty and marked, not guessed.</li>
+    <li>Run one command. It checks the file, names any mistake in it, and builds the pages for that venue.</li>
+  </ol>
+  <p>There is no form for this yet, so it takes someone who can edit a text file and run a command on a computer. <a href="__REPO__/docs/new-venue.md">The step-by-step instructions</a> go through the file part by part with a small café as the example.</p>
+</section>
+
+<section class="go"><h2>Try it</h2>
+  <p class="lead">Open the app and change what you like. The guide explains the idea in plain words and then every part of the code.</p>
+  <div class="links"><a class="btn primary" href="app.html">Open the app</a><a class="btn" href="floor.html">Open the plan alone</a><a class="btn" href="__REPO__/docs/guide.md">Read the guide</a></div>
+</section>
+</main>
+<script>
+/* the reservation engine, the floor engine and the plan drawing, put in by the build: the same code the app runs */
+__ENGINE__
+__FLOOR__
+</script>
+<script>
+/* ===================================================================
+   THE FRONT PAGE. It holds no venue data and stores nothing: the plan, the sample evening, the steps,
+   the totals and the log lines are all worked out from the venue file by the engines above.
+   =================================================================== */
+const VENUE = __VENUE__;
+
+/* ---- tunable constants ---- */
+const NAMES = ["Murphy", "Schneider", "O'Brien", "Kelly", "Fischer", "Byrne", "Hoffmann", "Walsh", "Becker", "Doyle", "Klein", "Nolan"];   // invented
+const SIZES = [2, 4, 6, 3, 2, 5, 4, 2, 7, 3, 4, 2];   // guests of the sample parties, in turn
+const PARTIES = 26;                 // sample parties in the evening; those that find no table are left out
+const ARRIVE = [.42, .8];           // their arrivals, spread over this part of the opening hours
+const CALL = { name: "Weber", at: .61, sizes: [4, 3, 2, 5, 6] };   // the party of the story: arrival as a part of the opening hours; sizes to try
+const STAY_MIN = 120;               // minutes a party stays
+const PLAY = { from: .38, ms: 9000 };   // the evening plays once from this part of the opening hours to the story's arrival, in this time
+const FLY_MS = 750;                 // camera move between frames
+const READABLE_PX = 17;             // smallest table number on a phone, as in the app (checks/run.mjs)
+const WHOLE_PX = 11;                // the story starts on the whole house if its table numbers are at least this size there, else on the section
+const PAD = 14;                     // plan units round what is in frame
+const PHONE_PLAN = { up: 380, side: 270 };   // height of the opening plan on a phone (px)
+const CHAIRS_MAX = { table: 12, round: 8 }, EXTRA_MAX = 2;   // limits of the example entry
+const BAR_PX = 140;                 // a change of height smaller than this on a phone is its address bar, not a new screen
+const ONE_VIEW = [120, 80];         // plan units shown round the example table
+
+const $ = id => document.getElementById(id);
+const PHONE = matchMedia("(max-width: 760px), (max-height: 500px)"), UP = matchMedia("(max-width: 760px)"), STILL = matchMedia("(prefers-reduced-motion: reduce)");
+const count = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+const M = Engine.model(VENUE), LAY = FloorEngine.layout(VENUE), hm = s => Engine.slotClock(M, s);
+const DAY = "2000-01-01";           // the sample day; its date is never shown
+const STAY = Math.max(1, Math.min(M.S, Math.round(STAY_MIN / M.slotMinutes)));
+const slotAt = f => Math.max(0, Math.min(M.S - STAY, Math.round(f * M.S)));
+const placed = new Set(LAY.tables.filter(x => x.placed).map(x => x.id));
+const suggest = (live, q) => Engine.suggest(M, live, { date: DAY, len: STAY, ...q }).filter(x => x.ids.every(id => placed.has(id)));
+const span = p => `${hm(p.start)} to ${hm(p.start + p.len)}`;
+
+/* ---------- the sample evening ----------
+   The caller's table is chosen first: one where one more guest would need an extra chair, if the venue has one.
+   The other parties then take the engine's first suggestion, so the law holds for the whole evening. */
+function sampleEvening() {
+  const start = slotAt(CALL.at), empty = new Map(), found = CALL.sizes.flatMap(n => suggest(empty, { start, n }).filter(x => x.ids.length === 1 && !x.extraChairs).map(x => ({ n, ...x })));
+  const best = found.find(x => x.limits.max > x.n && x.n === x.chairs) ?? found.find(x => x.limits.max > x.n) ?? found[0];
+  const call = { rid: "call", name: CALL.name, n: best.n, date: DAY, tables: best.ids, start, len: STAY };
+  const next = { ...call, n: call.n + (best.limits.max > call.n ? 1 : -1) }, live = new Map([["call", next]]);
+  for (let k = 0; k < PARTIES; k++) {
+    const n = SIZES[k % SIZES.length], s = slotAt(ARRIVE[0] + (ARRIVE[1] - ARRIVE[0]) * k / (PARTIES - 1)), f = suggest(live, { start: s, n })[0];
+    if (f) live.set("p" + k, { rid: "p" + k, name: NAMES[k % NAMES.length], n, date: DAY, tables: f.ids, start: s, len: STAY });
+  }
+  return { call, next, live, fits: suggest(new Map([...live].filter(([r]) => r !== "call")), { start, n: call.n }).map(x => x.ids).filter(x => x.length === 1).flat() };
+}
+const EVE = sampleEvening(), LIVE = EVE.live, STORY = EVE.call;
+const others = new Map([...LIVE].filter(([r]) => r !== "call"));
+
+/* ---------- a plan: drawn once; afterwards only classes and the camera change ---------- */
+function makePlan(svg) {
+  const P = FloorDraw.draw(svg, VENUE, LAY, FloorDraw.SIZES); let cur = null, anim = 0;
+  const view = () => svg.setAttribute("viewBox", cur.map(v => +v.toFixed(2)).join(" "));
+  P.fly = (to, now) => { cancelAnimationFrame(anim); if (!cur || now || STILL.matches) { cur = to.slice(); view(); return; }
+    const from = cur.slice(), t0 = performance.now(), frame = t => { const u = Math.min(1, Math.max(0, (t - t0) / FLY_MS)), e = u * u * u * (u * (6 * u - 15) + 10);
+      cur = from.map((v, i) => v + (to[i] - v) * e); view(); if (u < 1) anim = requestAnimationFrame(frame); }; anim = requestAnimationFrame(frame); };
+  /* tables taken in slot s, with as many chairs filled as there are guests at the table */
+  P.show = (live, s, { fit = [], sel = null } = {}) => { const g = Engine.present(M, live, DAY, s).perTable;
+    P.drawn.forEach(x => { const n = g[M.index[x.id]], c = x.g.classList; c.toggle("busy", n > 0); c.toggle("fit", fit.includes(x.id) && x.id !== sel); c.toggle("sel", x.id === sel);
+      const order = x.chairs.map((_, i) => i).sort((a, b) => x.chairs[a].ex - x.chairs[b].ex);
+      order.forEach((i, k) => x.chairEls[i].classList.toggle("used", k < n)); }); };
+  /* a table that would be cut at the edge of the picture is taken away. The picture shows frame f and, on two sides,
+     a little more, because the SVG keeps its own shape. */
+  P.trim = f => { const { width, height } = svg.getBoundingClientRect(), k = Math.min(width / f[2], height / f[3]) || 1, w = width / k, h = height / k, x0 = f[0] + (f[2] - w) / 2, y0 = f[1] + (f[3] - h) / 2;
+    P.drawn.forEach(x => { const [a, b, c, d] = box([x]); x.g.classList.toggle("away", a < x0 || b < y0 || c > x0 + w || d > y0 + h); }); };
+  return P;
+}
+/* the edges [left, top, right, bottom] of a set of tables with their chairs, and of points */
+function box(list, pts = []) {
+  const all = [...pts, ...list.flatMap(x => { const b = x.body, w = b.hw ?? b.r, h = b.hh ?? b.r;
+    return [[b.cx - w, b.cy - h], [b.cx + w, b.cy + h], ...x.chairs.flatMap(c => { const r = Math.hypot(c.w, c.d) / 2; return [[c.x - r, c.y - r], [c.x + r, c.y + r]]; })]; })];
+  const xs = all.map(p => p[0]), ys = all.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+const frame = ([a, b, c, d], pad = PAD) => [a - pad, b - pad, c - a + 2 * pad, d - b + 2 * pad];
+const seated = LAY.tables.filter(x => x.placed && x.n !== null);
+const HOUSE = frame(box(seated, (VENUE.drawing.rooms ?? []).flatMap(r => r.points)), 6);   // the rooms and every table that has a seat count
+const sectionOf = id => VENUE.sections.find(s => s.tables.includes(id));
+const tablesOf = s => seated.filter(x => s.tables.includes(x.id));
+/* the frame for an SVG of this size. A desk: the wanted frame. A phone: a section, if its table numbers are readable
+   at that size, else a close-up of one table and its neighbours. */
+const NUMBER = FloorDraw.SIZES.number * VENUE.drawing.furniture.table.short;
+function readable(svg, sections, id) {
+  const { width, height } = svg.getBoundingClientRect(), px = f => NUMBER * Math.min(width / f[2], height / f[3]);
+  const ok = sections.filter(s => tablesOf(s).length).map(s => ({ s, f: frame(box(tablesOf(s)), 4) })).find(x => px(x.f) >= READABLE_PX);
+  if (ok) return ok;
+  const k = READABLE_PX * 1.04 / NUMBER, b = LAY.tables.find(x => x.id === id).body, w = width / k, h = height / k;
+  const keep = (v, size, lo, len) => len <= size ? lo + (len - size) / 2 : Math.max(lo, Math.min(lo + len - size, v));   // stay inside the house
+  return { s: null, f: [keep(b.cx - w / 2, w, HOUSE[0], HOUSE[2]), keep(b.cy - h / 2, h, HOUSE[1], HOUSE[3]), w, h] };
+}
+
+/* ---------- the opening plan: the evening on a clock ---------- */
+const HERO = makePlan($("hero")); let now = 0, picked = null, playing = 0;
+document.documentElement.style.setProperty("--ar", HOUSE[3] / HOUSE[2]);
+const bookable = seated.length;
+function setTime(s) {
+  now = Math.max(0, Math.min(M.S - 1, s)); $("slot").value = now; $("slot").setAttribute("aria-valuetext", hm(now)); $("clock").textContent = hm(now);
+  HERO.show(LIVE, now, { sel: picked });
+  const p = Engine.present(M, LIVE, DAY, now), taken = seated.filter(x => p.perTable[M.index[x.id]] > 0).length;
+  $("here").textContent = `${count(p.total, "guest")} here, ${taken} of ${bookable} tables taken`;
+  describe();
+}
+function describe() {
+  if (!picked) { $("who").textContent = "Tap a table to see who has it."; return; }
+  const t = VENUE.tables.find(t => t.id === picked), list = [...LIVE.values()].filter(p => p.tables.includes(picked)).sort((a, b) => a.start - b.start);
+  const p = list.find(p => p.start <= now && now < p.start + p.len), next = list.find(p => p.start > now), say = p => `${p.name}, ${count(p.n, "guest")}, ${span(p)}`;
+  $("who").textContent = t.chairs === null ? `Table ${picked} has no seat count yet, so it cannot be booked.`
+    : `Table ${picked}, ${count(t.chairs, "chair")}${t.extraChairs ? ` and ${t.extraChairs} extra` : ""}. ` + (p ? `Taken: ${say(p)}.` : "Free now.") + (next ? ` Next: ${say(next)}.` : "");
+}
+function play(on) {
+  cancelAnimationFrame(playing); playing = 0; $("play").textContent = on ? "Pause" : "Play"; if (!on) return;
+  const end = STORY.start, from = Math.round(PLAY.from * M.S), s0 = now >= end || now < from ? Math.min(from, end) : now, t0 = performance.now(), ms = PLAY.ms * (end - s0) / Math.max(1, end - from);
+  const tick = t => { const u = ms > 0 ? Math.min(1, Math.max(0, (t - t0) / ms)) : 1, s = Math.round(s0 + (end - s0) * u); if (s !== now) setTime(s); if (u < 1) playing = requestAnimationFrame(tick); else play(false); };
+  playing = requestAnimationFrame(tick);
+}
+$("slot").max = M.S - 1;
+$("slot").addEventListener("input", e => { play(false); setTime(+e.target.value); });
+$("play").onclick = () => { if (STILL.matches) setTime(now === STORY.start ? Math.round(PLAY.from * M.S) : STORY.start); else play(!playing); };
+const pick = id => { picked = picked === id ? null : id; play(false); setTime(now); };
+HERO.tables.addEventListener("click", e => { const g = e.target.closest(".t"); if (g) pick(g.dataset.id); });
+HERO.tables.addEventListener("keydown", e => { const g = e.target.closest(".t"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pick(g.dataset.id); } });
+
+/* ---------- the story: each step is what it says and what the plan and the slip then show ---------- */
+const storyTable = STORY.tables[0], T0 = VENUE.tables.find(t => t.id === storyTable), more = EVE.next.n > STORY.n, extra = Math.max(0, EVE.next.n - T0.chairs);
+const booked = p => new Map([...others, ["call", p]]);
+const STEPS = [
+  { title: "The phone rings", text: `${STORY.name} would like a table for ${STORY.n} at ${hm(STORY.start)}. You press New booking and enter the name, the number of guests and the time. The plan shows the tables at that time, those already taken in dark brown.`,
+    live: others, slip: { state: "Being entered" } },
+  { title: "The free tables show themselves", text: `You press the table button. The app marks in green each table that suits ${count(STORY.n, "guest")} and is free for the whole stay, here ${span(STORY)}. It offers first the one that leaves the fewest chairs empty.`,
+    live: others, fit: EVE.fits, slip: { state: "Choosing a table" } },
+  { title: `You tap table ${storyTable}`, text: `It has ${count(T0.chairs, "chair")}${T0.extraChairs ? ` and room for ${T0.extraChairs} extra` : ""}. Before the booking can be saved, the app checks two things: nobody else has the table in that time, and the party fits.`,
+    live: others, fit: EVE.fits, sel: storyTable, close: true, slip: { table: storyTable, state: "Ready to save" } },
+  { title: "You save the booking", text: `The table turns dark on the plan for the whole stay, and the booking joins the list for the day. From now on the app will not give this table to anyone else in that time.`,
+    live: booked(STORY), close: true, slip: { table: storyTable, state: "Saved" } },
+  { title: `${STORY.name} calls again`, text: `They will be ${EVE.next.n}, not ${STORY.n}. You press ${more ? "+" : "−"} on the booking. ` + (extra ? `The table can take one more, so ${extra === 1 ? "an extra chair is" : "extra chairs are"} counted in and the plan shows it filled.` : "The party still fits, so the table stays the same.") + " Had the table been too small, the app would offer larger ones.",
+    live: booked(EVE.next), close: true, slip: { n: EVE.next.n, table: storyTable, state: "Changed" } },
+  { title: "The guests arrive", text: `At ${hm(STORY.start)} the plan shows table ${storyTable} with ${STORY.name}'s ${count(EVE.next.n, "guest")}, and the ${sectionOf(storyTable).name} section counts them in. Whoever is at the door can see where to take them.`,
+    live: booked(EVE.next), sel: storyTable, close: true, slip: { n: EVE.next.n, table: storyTable, state: "At the table" } },
+];
+$("steps").innerHTML = STEPS.map((s, i) => `<li><b aria-hidden="true">${i + 1}</b><h3></h3><p></p></li>`).join("");
+const items = [...$("steps").children]; items.forEach((li, i) => { li.querySelector("h3").textContent = STEPS[i].title; li.querySelector("p").textContent = STEPS[i].text; });
+const ACT = makePlan($("act")); let step = -1;
+/* the size of a table number when the story's plan shows the whole house */
+const wholePx = () => { const { width, height } = $("act").getBoundingClientRect(); return NUMBER * Math.min(width / HOUSE[2], height / HOUSE[3]); };
+function setStep(k, cut = false) {
+  if (k === step && !cut) return; const st = STEPS[k], before = STEPS[step]; step = k; items.forEach((li, i) => li.classList.toggle("now", i === k));
+  ACT.show(st.live, STORY.start, st);
+  const f = PHONE.matches ? readable($("act"), [sectionOf(storyTable)], storyTable).f : !st.close && wholePx() >= WHOLE_PX ? HOUSE : frame(box(tablesOf(sectionOf(storyTable))));
+  ACT.trim(f); ACT.fly(f, cut);
+  const slip = { name: STORY.name, n: STORY.n, time: span(STORY), table: "", ...st.slip }, old = before && !cut ? { n: STORY.n, table: "", ...before.slip } : null;
+  document.querySelectorAll(".slip dd").forEach(d => { const v = slip[d.dataset.f]; d.textContent = v === "" ? "–" : v; d.classList.toggle("n", !!old && d.dataset.f in st.slip && d.dataset.f !== "state" && String(old[d.dataset.f]) !== String(v)); });
+}
+/* the step being read: the one nearest to the middle of the space where the steps are visible */
+function follow() {
+  const top = UP.matches ? Math.max(0, document.querySelector(".stage").getBoundingClientRect().bottom) : 0, mid = (Math.min(top, innerHeight) + innerHeight) / 2;
+  const off = items.map(li => { const r = li.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - mid); }); setStep(off.indexOf(Math.min(...off)));
+}
+let waiting = false; addEventListener("scroll", () => { if (waiting) return; waiting = true; requestAnimationFrame(() => { waiting = false; follow(); }); }, { passive: true });
+
+/* ---------- totals: sums over the tables, per section and for the house ---------- */
+{
+  const cap = Engine.capacity(M), here = Engine.present(M, LIVE, DAY, STORY.start), row = (name, t, g, all) => { const tr = document.createElement("tr"); if (all) tr.className = "all";
+    [name, t.tables, t.chairs, t.extra, t.maxGuests, g].forEach(v => { tr.insertCell().textContent = v; }); $("sums").tBodies[0].append(tr); };
+  $("sumsAt").textContent = `Guests at ${hm(STORY.start)}`;
+  cap.sections.forEach((s, i) => row(s.name, s, here.perSection[i].guests)); row("Whole house", cap.venue, here.total, true);
+  const off = LAY.tables.filter(x => !x.placed).map(x => x.id);
+  $("sumsNote").textContent = [cap.venue.unknown ? `${count(cap.venue.unknown, "table")} have no seat count yet, so they add nothing to the chairs.` : "", off.length ? `Counted here but not yet drawn on the plan: ${off.join(", ")}.` : ""].join(" ").trim();
+  $("sumsNote").hidden = !$("sumsNote").textContent;
+}
+/* ---------- the log lines of the story, made as the app makes them ---------- */
+{
+  const book = { type: "book", p: STORY }, move = { type: "move", from: STORY, to: EVE.next }, undo = Engine.inverse(move), say = p => `${p.name}, ${count(p.n, "guest")}, table ${p.tables.join(" + ")}, ${span(p)}`;
+  [["Booked", say(book.p)], ["Changed", `Before: ${say(move.from)}`, `After: ${say(move.to)}`], ["Undo of line 2", `Before: ${say(undo.from)}`, `After: ${say(undo.to)}`]].forEach(([what, ...lines], i) => {
+    const tr = $("log").tBodies[0].insertRow(); tr.insertCell().textContent = i + 1; tr.insertCell().textContent = what;
+    tr.insertCell().append(...lines.map(l => { const s = document.createElement("span"); s.textContent = l; return s; })); });
+}
+/* ---------- one entry of the venue file, drawn by the same engine ---------- */
+const ONE = { id: storyTable, kind: "table", chairs: T0.chairs, extraChairs: Math.min(T0.extraChairs ?? 0, EXTRA_MAX) };
+function drawOne() {
+  ONE.chairs = Math.min(ONE.chairs, CHAIRS_MAX[ONE.kind]);
+  const svg = $("one"), v = { drawing: { furniture: VENUE.drawing.furniture, walls: [] }, tables: [{ ...ONE, pos: { x: 0, y: 0, rot: 0 } }] }; svg.replaceChildren();
+  svg.setAttribute("viewBox", `${-ONE_VIEW[0] / 2} ${-ONE_VIEW[1] / 2} ${ONE_VIEW[0]} ${ONE_VIEW[1]}`);
+  FloorDraw.draw(svg, v, FloorEngine.layout(v), FloorDraw.SIZES).drawn.forEach(x => plain(x.g));
+  $("entry").replaceChildren("{\n  ", ...Object.entries(ONE).flatMap(([k, x], i) => { const b = document.createElement("b"); b.textContent = JSON.stringify(x); return [i ? ",\n  " : "", `"${k}": `, k === "id" ? JSON.stringify(x) : b]; }), "\n}");
+  $("set").querySelectorAll("button").forEach(b => { if (b.dataset.kind) b.setAttribute("aria-pressed", b.dataset.kind === ONE.kind);
+    else { const n = ONE[b.dataset.k] + +b.dataset.d; b.disabled = b.dataset.k === "chairs" ? n < 1 || n > CHAIRS_MAX[ONE.kind] : n < 0 || n > EXTRA_MAX; } });
+}
+/* a table that is only a picture is not announced as a button and cannot be reached with the Tab key */
+function plain(g) { ["tabindex", "role", "aria-label"].forEach(a => g.removeAttribute(a)); }
+ACT.drawn.forEach(x => plain(x.g));
+$("set").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.kind) ONE.kind = b.dataset.kind; else ONE[b.dataset.k] += +b.dataset.d; drawOne(); });
+drawOne();
+
+/* ---------- the size of the screen decides the frames ---------- */
+const busiest = VENUE.sections.map(s => ({ s, g: tablesOf(s).filter(x => Engine.present(M, LIVE, DAY, STORY.start).perTable[M.index[x.id]] > 0).length })).sort((a, b) => b.g - a.g).map(x => x.s);
+function fit() {
+  document.documentElement.style.setProperty("--phonePlan", (UP.matches ? PHONE_PLAN.up : PHONE_PLAN.side) + "px");
+  const r = PHONE.matches ? readable($("hero"), busiest, storyTable) : { f: HOUSE }; HERO.trim(r.f); HERO.fly(r.f, true);
+  const shown = HERO.drawn.filter(x => !x.g.classList.contains("away")).length, hidden = LAY.tables.length - seated.length;
+  $("note").textContent = `A sample evening with invented bookings. ` + (!PHONE.matches ? (hidden && HOUSE[3] < VENUE.drawing.viewBoxExpanded[3] * .9 ? "This is the inside of the house; the plan alone shows the outside tables too." : "")
+    : r.s ? `Shown is the part of the house round section ${r.s.name}, because the whole house would be too small to read here. The counts are for the whole house.` : `Shown are ${count(shown, "table")} of the house, large enough to read. The counts are for the whole house.`);
+  const k = step; if (k >= 0) setStep(k, true);
+}
+fit(); setTime(STORY.start); follow();
+let wide = innerWidth, tall = innerHeight;
+addEventListener("resize", () => { if (UP.matches && innerWidth === wide && Math.abs(innerHeight - tall) < BAR_PX) return;   // a phone's address bar sliding away
+  wide = innerWidth; tall = innerHeight; fit(); follow(); });
+if (!STILL.matches) { setTime(Math.round(PLAY.from * M.S)); play(true); }
+
+/* what the page worked out, for the checks */
+window.HOME = { venue: VENUE, M, LIVE, DAY, STORY, EVE, STEPS, HERO, ACT, ONE, setTime, setStep, play, get step() { return step; }, get now() { return now; } };
+</script>
+</body>
+</html>
