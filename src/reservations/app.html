@@ -1248,7 +1248,7 @@ const App=(function(){
       expect:()=>V.s0===tourT||"the clock did not move"},
     {id:"list", prep:()=>{ document.body.classList.remove("showMap"); openOpts(false); setSection(null,false); },
       el:()=>q1("#rows .row")||q1("#rows .empty")||$("rows"), title:"The bookings",
-      text:"The list groups the day: here now, coming, finished. Tap a booking to open it; its table turns red on the plan.",
+      text:"The list groups the day: due, seated, coming, finished. Arrived says a party has come, Guests left frees its table, and a party 15 minutes late can be marked No-show. Tap a booking to open it.",
       expect:()=>(view==="list"&&secK===null)||"the list is not showing every section"},
     {id:"new", el:()=>$("newBtn"), title:"New booking",
       text:"New booking opens a form at the top of the list.",
@@ -1278,7 +1278,7 @@ const App=(function(){
       act:()=>{tourTable=state().fit[0]; tap(tourTable);}, after:()=>q1("#focus .row"),
       expect:()=>(!pick&&D&&D.tables.includes(tourTable))||"a tap on a green table did not take it"},
     {id:"save", watch:true, el:()=>q1('#focus [data-a="save"]'), title:"Save booking",
-      text:"Save booking books it. The table turns dark on the plan for the whole stay, and the booking joins the list.",
+      text:"A note (window seat, pram, birthday) goes in the field above. Save booking books it. The table turns dark on the plan for the whole stay, and the booking joins the list.",
       what:"Save booking", result:()=>`Booked. Table ${tourTables.join(" + ")} is dark on the plan for the whole stay, and the booking is in the list.`,
       act:()=>{tourTables=D.tables.slice(); q1('#focus [data-a="save"]').click();}, after:()=>rowOf(tourRid()),
       expect:()=>{ if(!tourRid()) return "the sample was not saved"; const b=state().busy;
