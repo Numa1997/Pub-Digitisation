@@ -121,6 +121,15 @@ svg{width:100%;height:100%;display:block;touch-action:manipulation}
   main{aspect-ratio:var(--plan-ar)}
 }
 @media (prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
+/* every control is a target of 44 px */
+html body button,html body a.home,html body a.btn{min-height:44px;min-width:44px}
+html body .opt{min-height:44px}
+html body #tot{color:var(--ink,#211a13)}
+/* a phone held sideways: every pixel of height is plan, so a control keeps its drawn size and its 44 px target reaches past it */
+@media (orientation:landscape) and (max-height:500px){
+  html body nav button{min-height:0 !important;min-width:0;position:relative} html body nav button::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+  html body nav select,html body nav input{margin-block:-7px}
+}
 </style>
 </head>
 <body>

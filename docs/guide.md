@@ -611,6 +611,10 @@ Words, counts and the form of a booking:
 - **`measureBars`**: measures the header and the bar at the lower edge of a phone, so that the page leaves room for them.
 - **`book`**: saves the form as a booking, says so, and opens its row.
 - **`seatNow`**: books the party for the present time without a name, as a walk-in.
+- **`shorter`**: the longest stay shorter than the one asked for, at least an hour, that still finds a table.
+- **`offersHTML`**: when nothing fits, the buttons for the next free time and for a shorter stay.
+- **`otherDays`**: the search results found on other days than the one shown.
+- **`paceHTML`**: the arrivals strip: guests arriving in each quarter-hour of the next two hours.
 - **`evText`**: one event of the history in words.
 - **`undo`**: takes back the last change, says which one and shows it.
 
@@ -792,6 +796,8 @@ notebook that breaks the law is kept and named in a warning; after midnight the 
 - **`one`**: books a single guest, so that every view can be read for a wrong plural.
 - **`wide`**: the scrollbar's width, where the header ends and where the content's edges stand, and whether the page is long.
 - **`x`**: one edge of one element, in whole pixels.
+- **`fresh`**: empties the book and sets the page to the present time, before each case of the evening check.
+- **`book`**: books the first table that fits, through the page's own save.
 
 ### `checks/tutorial.mjs`
 
