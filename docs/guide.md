@@ -398,12 +398,14 @@ floor engine and plan drawing (`FloorEngine`, `FloorDraw`), so this page draws t
 - **`$`**: finds an element of the page by its id.
 - **`longDate`**, **`shortDate`**: a date in words, long ("Sunday 13 December") and short ("Sun 13 Dec").
 - **`Store`**: the one place that knows where data is kept. Today that is the browser's local storage, one
-  key per venue; **`Store.key`** makes the key, **`Store.get`** reads, **`Store.set`** writes. A server (for
-  example Cloudflare Workers with D1, or Firebase) would replace these three.
+  key per venue; **`Store.key`** makes the key, **`Store.get`** reads, **`Store.set`** writes. The server copy
+  (`backend/`) puts its own three in their place and marks them `Store.shared`, the server's notebook being
+  the one that counts.
 - **`LOG`**: the notebook, the list of every line written.
 - **`LOG_KEY`**: the name the notebook is stored under.
 - **`save`**, **`load`**: write the notebook to storage and read it back.
-- **`sync`**: before every change, reads the stored notebook and takes it if it is longer than this page's, so
+- **`resync`**: throws away what this page holds and takes the server's notebook as it stands.
+- **`sync`**: before every change, reads the stored notebook and takes it if it is longer than this page's (with a server: if it has changed at all), so
   that two open tabs see each other's bookings and the law is asked against all of them. A change in another
   tab also redraws this one at once.
 - **`ridOf`**: which booking a line is about.
@@ -849,6 +851,130 @@ Checks this guide and the venue how-to against the code.
 - **`read`**: reads a file of the project.
 - **`esc`**: makes a name safe to search for.
 - **`record`**: notes one check's summary and failures.
+
+### `backend/connect.mjs`
+
+- **`connect`**: adds the server store, the "Test system" label and the waiting cover to a built bookings page.
+- **`start`**: runs in the browser: waits for the server's notebook, fills an empty one with the demo bookings, then opens the page.
+- **`once`**: replaces one spot of the page and stops the build if that spot is missing or doubled.
+
+### `backend/adapter/store.mjs`
+
+- **`remoteStore`**: the server version of `Store`: the same `key`, `get` and `set`, with the notebook kept on the server.
+- **`call`**: one request to the server; an ended sign-in counts as "signed out".
+- **`view`**: the notebook as the page sees it: accepted lines, then lines still on their way.
+- **`key`**: the name each thing is stored under.
+- **`readNew`**: reads the lines the page does not have yet.
+- **`pull`**: the same, one reading at a time.
+- **`pullQuietly`**: the same, without complaint when the network is gone.
+- **`send`**: sends waiting changes one by one.
+- **`message`**: a change in the form the server wants.
+- **`refused`**: takes back a change the server rejected and tells the page.
+- **`listen`**: keeps the live connection that says "something changed".
+- **`signedOut`**: stops and tells the page that the sign-in has ended.
+- **`changed`**: tells the page that the notebook changed.
+- **`tell`**: raises an event the page can react to.
+- **`reload`**: loads the page again.
+- **`wait`**: pauses for some milliseconds.
+- **`ridOf`**: which booking a line is about.
+- **`newOp`**: a fresh id for one change, so that sending it twice counts once.
+
+### `backend/src/index.mjs`
+
+- **`route`**: finds out who asks and whether they may, then hands the request on.
+- **`publicRoute`**: the two things that need no staff sign-in: a guest's private link and the (switched off) booking form.
+
+### `backend/src/auth.mjs`
+
+- **`signedIn`**: checks the sign-in token and returns the address, or refuses.
+- **`member`**: looks the address up among the venue's members and checks the role.
+- **`keysOf`**: fetches Cloudflare's public keys used to check tokens.
+
+### `backend/src/bookings.mjs`
+
+- **`append`**: adds one line to the notebook if the law allows it.
+- **`decide`**: says whether a change is allowed now.
+- **`statements`**: everything one change writes, as one indivisible step.
+- **`readLog`**: the lines after a given number, with names filled in.
+- **`clock`**: today's date and time slot at the venue.
+- **`dayQuery`**: asks for one day's live bookings.
+- **`asLive`**: turns them into the form the engine reads.
+- **`asBooking`**: one database row as a booking.
+- **`nameless`**: a booking without its name.
+- **`same`**: whether two things are identical.
+- **`named`**: puts names back into a line.
+- **`sql`**: prepares one database command.
+
+### `backend/src/guests.mjs`
+
+- **`record`**: everything stored about one guest, and why.
+- **`erase`**: deletes a name; a booking still to come is cancelled with it.
+- **`eraseOld`**: the daily deletion of old names.
+- **`makeLink`**: makes a guest's private link.
+- **`linkStatements`**: the database commands for such a link.
+- **`guestOf`**: which booking a link opens.
+- **`adminEntry`**: one line in the second notebook, about names and access.
+- **`hex`**: bytes written as text.
+- **`fingerprint`**: the one-way fingerprint of a link's secret.
+
+### `backend/src/public.mjs`
+
+- **`bookPublic`**: a guest's own booking, when that form is switched on.
+- **`human`**: asks Cloudflare whether the sender is a person.
+
+### `backend/src/staff.mjs`
+
+- **`list`**: who may sign in.
+- **`add`**: adds a member.
+- **`change`**: changes a role or removes a member, never the last owner.
+
+### `backend/src/validate.mjs`
+
+- **`note`**: cleans and checks an optional note of at most 140 characters.
+- **`change`**: reads a change sent by a screen, allowed fields only.
+- **`booking`**: reads one booking, the name kept apart.
+- **`id`**: checks an id.
+- **`whole`**: checks a whole number.
+- **`date`**: checks a calendar date.
+- **`name`**: cleans and checks a name.
+- **`email`**: checks an address.
+- **`role`**: checks a role.
+- **`bad`**: refuses a field.
+
+### `backend/src/http.mjs`
+
+- **`json`**: an answer with the security headers.
+- **`refuse`**: an answer that says no, and why.
+- **`checkOrigin`**: refuses changes sent by other websites.
+- **`readJson`**: reads a request body up to 8 kB.
+- **`limit`**: counts requests per minute.
+
+### `backend/src/doorbell.mjs`
+
+- **`doorbell`**: finds the venue's doorbell, the object that tells open screens "changed".
+- **`ring`**: rings it; a failure only delays the screens.
+
+### `backend/src/errors.mjs`
+
+- **`newRef`**: a short reference number for a refused request.
+- **`routeOf`**: the request's path with everything personal removed.
+- **`note`**: writes one line about a refused or failed request, a few a minute at most.
+- **`forget`**: deletes lines older than 30 days.
+
+### `backend/src/backup.mjs`
+
+- **`backup`**: the whole book of one venue as one file, for the owner.
+
+### `backend/restore.mjs`
+
+- **`restoreSql`**: turns a backup file into database commands.
+- **`literal`**: writes one value safely into such a command.
+
+### `backend/release.mjs`
+
+- **`refusal`**: says why a commit may not go online: not on main, or checks not green.
+- **`ask`**: one question to GitHub.
+- **`deployConfig`**: adds the database id and the address switch to the configuration.
 
 ---
 

@@ -51,11 +51,11 @@ function show(r) {
   const b = r.booking, rows = [["Status", b.status], ["Date", day(b.date)], ["Time", b.from + " to " + b.to], ["Guests", b.guests], ["Table", b.tables.join(" + ")]];
   $("title").textContent = "Your booking at " + r.venue;
   $("booking").replaceChildren(...rows.flatMap(([k, v]) => [["dt", k], ["dd", v]].map(([tag, text]) => Object.assign(document.createElement(tag), { textContent: text }))));
-  $("personal").textContent = "Your name: " + r.personal.name + ". Nothing else about you is stored.";
+  $("personal").textContent = "Your name: " + r.personal.name + "." + (r.personal.note ? " A note about your booking: \"" + r.personal.note + "\"." : "") + " Nothing else about you is stored.";
   $("why").textContent = r.why;
   $("until").textContent = "Your name is deleted automatically after " + day(r.nameDeletedAfter) + ".";
   $("after").textContent = "What stays: " + r.keptAfterwards.charAt(0).toLowerCase() + r.keptAfterwards.slice(1);
-  $("changes").replaceChildren(...r.changes.map(c => Object.assign(document.createElement("li"), { textContent: `${DID[c.type]} on ${moment(c.at)} by ${WHO[c.role]}` })));
+  $("changes").replaceChildren(...r.changes.map(c => Object.assign(document.createElement("li"), { textContent: `${DID[c.type]} on ${moment(c.at)} by ${WHO[c.role]}${c.why ? ", marked as not arrived" : ""}` })));
   $("warn").textContent = b.status === "booked" ? "This cannot be undone. If the booking is still to come, it is cancelled too, because a table cannot be kept without a name." : "This cannot be undone.";
   $("state").hidden = true; $("all").hidden = false;
 }

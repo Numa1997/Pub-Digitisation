@@ -45,8 +45,15 @@ const LOG_KEY="log.v1";
 const save=()=>Store.set(LOG_KEY,LOG);
 const load=()=>Store.get(LOG_KEY,null);
 const ridOf=e=>e.type==="move"?e.to.rid:e.p.rid;
-/* take the stored log if it holds more than this page has: it then holds this page's events and others' */
-function sync(){const stored=load(); if(Array.isArray(stored)&&stored.length>LOG.length){LOG=stored;return true;} return false;}
+/* take the stored log if it holds more than this page has: it then holds this page's events and others'.
+   A shared store (Store.shared, a server) is the authority instead: its log replaces ours whenever it differs from the
+   one taken last, also when it is shorter (a refused change) or as long (a deleted name). */
+let SEEN=null;
+function sync(){const stored=load(); if(!Array.isArray(stored)) return false;
+  if(Store.shared){ if(SEEN&&stored.length===SEEN.length&&stored.every((e,i)=>e===SEEN[i])) return false; SEEN=stored; LOG=stored.slice(); return true;}
+  if(stored.length>LOG.length){LOG=stored;return true;} return false;}
+/* drop what this page holds and take the shared log as it stands */
+function resync(){SEEN=null; sync();}
 function append(e){LOG.push({...e,at:new Date().toISOString()});save();}
 
 /* ---- state = partial sum of the log ---- */

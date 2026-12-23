@@ -26,7 +26,9 @@ async function freePort() { const s = createServer(), port = await listen(s); aw
 async function startBackend({ vars = {}, members = [], site = null } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "floor-plan-backend-")), keys = await generateKeyPair("RS256"), stranger = await generateKeyPair("RS256");
   const jwk = { ...await exportJWK(keys.publicKey), kid: "test", alg: "RS256", use: "sig" };
+  let keyFetches = 0;
   const outside = createServer((req, res) => {
+    if (req.url !== "/turnstile") keyFetches++;
     let text = ""; req.on("data", d => { text += d; });
     req.on("end", () => { res.setHeader("content-type", "application/json");
       res.end(JSON.stringify(req.url === "/turnstile" ? { success: JSON.parse(text).response === PASS } : { keys: [jwk] })); });
@@ -46,6 +48,8 @@ async function startBackend({ vars = {}, members = [], site = null } = {}) {
   const wrangler = (...args) => promisify(execFile)(process.execPath, [WRANGLER, ...args, "--config", file], { cwd: dir, env: ENV, maxBuffer: 1 << 26 });
   /* statements straight to the database file; answers one list of rows per statement */
   const sql = async command => JSON.parse((await wrangler("d1", "execute", "DB", "--local", "--persist-to", state, "--json", "--command", command)).stdout).map(r => r.results);
+  /* a file of statements, as a restore runs it */
+  const load = async text => { const f = join(dir, "load.sql"); writeFileSync(f, text); await wrangler("d1", "execute", "DB", "--local", "--persist-to", state, "--file", f, "--yes"); };
   await wrangler("d1", "migrations", "apply", "DB", "--local", "--persist-to", state);
   if (members.length) await sql("INSERT INTO members (venue, id, email, role) VALUES " + members.map(([venue, id, role]) => `('${venue}', '${id}', '${id}@example.com', '${role}')`).join(", "));
 
@@ -55,12 +59,12 @@ async function startBackend({ vars = {}, members = [], site = null } = {}) {
   const until = Date.now() + START_TIMEOUT;
   for (;;) {
     if (child.exitCode !== null || Date.now() > until) { child.kill(); throw new Error("the local runtime did not start:\n" + output); }
-    try { if ((await fetch(base + "/api/me")).status === 401) break; } catch { /* not up yet */ }
+    try { if ([401, 503].includes((await fetch(base + "/api/me")).status)) break; } catch { /* not up yet */ }
     await new Promise(r => setTimeout(r, 200));
   }
 
-  const token = (id, { key = keys.privateKey, audience = AUDIENCE, issuer = team, expires = "1h" } = {}) => new SignJWT({ email: `${id}@example.com` })
-    .setProtectedHeader({ alg: "RS256", kid: "test" }).setIssuer(issuer).setAudience(audience).setIssuedAt().setExpirationTime(expires).sign(key);
+  const token = (id, { key = keys.privateKey, audience = AUDIENCE, issuer = team, expires = "1h", kid = "test" } = {}) => new SignJWT({ email: `${id}@example.com` })
+    .setProtectedHeader({ alg: "RS256", kid }).setIssuer(issuer).setAudience(audience).setIssuedAt().setExpirationTime(expires).sign(key);
   /* a request as member "id" (null: not signed in); answers {status, body, headers} */
   async function call(id, method, path, body, headers = {}) {
     const r = await fetch(base + path, { method, headers: { ...(id ? { "cf-access-jwt-assertion": await token(id) } : {}), ...(body === undefined ? {} : { "content-type": "application/json" }), ...headers },
@@ -72,7 +76,7 @@ async function startBackend({ vars = {}, members = [], site = null } = {}) {
     if (child.exitCode === null) { const gone = new Promise(r => child.once("exit", r)); child.kill("SIGTERM"); const t = setTimeout(() => child.kill("SIGKILL"), 5000); await gone; clearTimeout(t); }
     outside.closeAllConnections(); await new Promise(r => outside.close(r)); rmSync(dir, { recursive: true, force: true });
   }
-  return { base, call, token, stranger: stranger.privateKey, sql, stop, log: () => output, PASS };
+  return { base, call, token, stranger: stranger.privateKey, sql, load, stop, log: () => output, keyFetches: () => keyFetches, PASS };
 }
 
 export { startBackend, readConfig };

@@ -20,26 +20,28 @@ function clock(M, zone, now = new Date()) {
     .formatToParts(now).map(x => [x.type, x.value]));
   return Engine.businessDay(M, `${part.year}-${part.month}-${part.day}`, Number(part.hour) * 60 + Number(part.minute));
 }
-const asBooking = r => ({ rid: r.rid, name: r.name ?? ERASED, n: r.n, date: r.date, tables: JSON.parse(r.tables), start: r.start, len: r.len });
-const nameless = ({ name, ...p }) => p;
+const asBooking = r => ({ rid: r.rid, name: r.name ?? ERASED, n: r.n, date: r.date, tables: JSON.parse(r.tables), start: r.start, len: r.len,
+  ...(r.arrived ? { arrived: true } : {}), ...(r.note ? { note: r.note } : {}) });
+const nameless = ({ name, note, ...p }) => p;           // what the log keeps: nothing personal
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /* the live bookings of one date, as the engine wants them */
 const dayQuery = (env, venue, date) => env.DB.prepare(
-  `SELECT b.rid, b.n, b.date, b.tables, b.start, b.len, g.name FROM bookings b LEFT JOIN guests g ON g.venue = b.venue AND g.rid = b.rid
+  `SELECT b.rid, b.n, b.date, b.tables, b.start, b.len, b.arrived, g.name FROM bookings b LEFT JOIN guests g ON g.venue = b.venue AND g.rid = b.rid
    WHERE b.venue = ? AND b.date = ? AND b.alive = 1`).bind(venue, date);
 const asLive = rows => new Map(rows.map(r => [r.rid, asBooking(r)]));
 
-/* events after number "after", names joined in; "erasures" grows when a name was deleted, which tells a page to read again */
+/* events after number "after", names and notes joined in; "erasures" grows when a name was deleted, which tells a page to read again */
 async function readLog(env, venue, after) {
   const [events, erased] = await env.DB.batch([
-    env.DB.prepare(`SELECT e.seq, e.at, e.type, e.undo, e.op, e.role, e.actor, e.body, g.name FROM events e
+    env.DB.prepare(`SELECT e.seq, e.at, e.type, e.undo, e.op, e.role, e.actor, e.body, g.name, g.note FROM events e
       LEFT JOIN guests g ON g.venue = e.venue AND g.rid = e.rid WHERE e.venue = ? AND e.seq > ? ORDER BY e.seq LIMIT ?`).bind(venue, after, PAGE_EVENTS),
     env.DB.prepare("SELECT COALESCE(MAX(seq), 0) AS seq FROM admin_log WHERE venue = ? AND action = 'erase'").bind(venue),
   ]);
-  const named = (body, name) => Object.fromEntries(Object.entries(body).map(([k, p]) => [k, { rid: p.rid, name: name ?? ERASED, ...p }]));
+  const named = (body, name, note) => Object.fromEntries(Object.entries(body).map(([k, v]) =>
+    [k, ["p", "from", "to"].includes(k) ? { rid: v.rid, name: name ?? ERASED, ...v, ...(note ? { note } : {}) } : v]));
   return {
-    events: events.results.map(e => ({ seq: e.seq, at: e.at, type: e.type, ...named(JSON.parse(e.body), e.name), ...(e.undo ? { undo: e.undo } : {}), op: e.op, by: { role: e.role, id: e.actor } })),
+    events: events.results.map(e => ({ seq: e.seq, at: e.at, type: e.type, ...named(JSON.parse(e.body), e.name, e.note), ...(e.undo ? { undo: e.undo } : {}), op: e.op, by: { role: e.role, id: e.actor } })),
     more: events.results.length === PAGE_EVENTS, erasures: erased.results[0].seq,
   };
 }
@@ -50,7 +52,8 @@ async function decide(env, M, venue, ch, who) {
   const rid = ch.p.rid, day = ch.p.date ?? "";
   const [opRow, curRow, dayRows, undoRow, erasedRow] = (await env.DB.batch([
     env.DB.prepare("SELECT seq, at, type, rid, actor FROM events WHERE venue = ? AND op = ?").bind(venue, ch.op),
-    env.DB.prepare("SELECT rid, alive, seq, n, date, tables, start, len FROM bookings WHERE venue = ? AND rid = ?").bind(venue, rid),
+    env.DB.prepare(`SELECT b.rid, b.alive, b.seq, b.n, b.date, b.tables, b.start, b.len, b.arrived, g.note FROM bookings b
+      LEFT JOIN guests g ON g.venue = b.venue AND g.rid = b.rid WHERE b.venue = ? AND b.rid = ?`).bind(venue, rid),
     dayQuery(env, venue, day),
     env.DB.prepare(`SELECT type, undo, body, EXISTS (SELECT 1 FROM events u WHERE u.venue = e.venue AND u.undo = e.seq) AS undone
       FROM events e WHERE venue = ? AND seq = ?`).bind(venue, ch.undo ?? 0),
@@ -77,7 +80,9 @@ async function decide(env, M, venue, ch, who) {
     const verdict = Engine.law(M, asLive(dayRows), ch.p);
     if (!verdict.ok) throw new Refusal(409, "law", { reasons: verdict.reasons });
   }
-  return { body };
+  /* added after the undo comparison: why a booking was cancelled, and only the fact that a note changed */
+  const noteChanged = ch.type !== "cancel" && (ch.note ?? null) !== (curRow?.note ?? null);
+  return { body: { ...body, ...(ch.why ? { why: ch.why } : {}), ...(noteChanged ? { noteChanged: true } : {}) } };
 }
 
 /* everything one event writes, as the statements of one transaction */
@@ -91,15 +96,15 @@ function statements(env, venue, ch, body, who, at) {
     sql("DELETE FROM claims WHERE venue = ? AND rid = ?").bind(venue, p.rid),
     ...(alive ? [sql("INSERT INTO claims (venue, date, tbl, slot, rid) SELECT ?1, ?2, t.value, s.value, ?3 FROM json_each(?4) t, json_each(?5) s")
       .bind(venue, p.date, p.rid, JSON.stringify(p.tables), JSON.stringify(slots))] : []),
-    sql(`INSERT INTO bookings (venue, rid, alive, seq, date, start, len, n, tables)
-         VALUES (?1, ?2, ?3, (SELECT MAX(seq) FROM events WHERE venue = ?1), ?4, ?5, ?6, ?7, ?8)
+    sql(`INSERT INTO bookings (venue, rid, alive, seq, date, start, len, n, tables, arrived)
+         VALUES (?1, ?2, ?3, (SELECT MAX(seq) FROM events WHERE venue = ?1), ?4, ?5, ?6, ?7, ?8, ?9)
          ON CONFLICT (venue, rid) DO UPDATE SET alive = excluded.alive, seq = excluded.seq, date = excluded.date, start = excluded.start,
-           len = excluded.len, n = excluded.n, tables = excluded.tables`)
-      .bind(venue, p.rid, alive, p.date, p.start, p.len, p.n, JSON.stringify(p.tables)),
-    /* a name that was erased never comes back, whatever a page still remembers */
-    ...(ch.name ? [sql(`INSERT INTO guests (venue, rid, name) SELECT ?1, ?2, ?3
+           len = excluded.len, n = excluded.n, tables = excluded.tables, arrived = excluded.arrived`)
+      .bind(venue, p.rid, alive, p.date, p.start, p.len, p.n, JSON.stringify(p.tables), p.arrived ? 1 : 0),
+    /* a name or note that was erased never comes back, whatever a page still remembers */
+    ...(ch.name ? [sql(`INSERT INTO guests (venue, rid, name, note) SELECT ?1, ?2, ?3, ?4
          WHERE NOT EXISTS (SELECT 1 FROM admin_log WHERE venue = ?1 AND subject = ?2 AND action = 'erase')
-         ON CONFLICT (venue, rid) DO UPDATE SET name = excluded.name`).bind(venue, p.rid, ch.name)] : []),
+         ON CONFLICT (venue, rid) DO UPDATE SET name = excluded.name, note = excluded.note`).bind(venue, p.rid, ch.name, ch.note ?? null)] : []),
   ];
 }
 

@@ -14,7 +14,7 @@ CREATE TABLE events (
   op    TEXT    NOT NULL,                                    -- made by the sender; the same op sent twice counts once
   role  TEXT    NOT NULL CHECK (role IN ('host', 'manager', 'owner', 'guest', 'system')),
   actor TEXT    NOT NULL,                                    -- member id (never an e-mail address), 'guest' or 'system'
-  body  TEXT    NOT NULL CHECK (json_valid(body)),           -- the event without any name
+  body  TEXT    NOT NULL CHECK (json_valid(body)),           -- the event without any name or note
   PRIMARY KEY (venue, seq)
 ) WITHOUT ROWID;
 CREATE UNIQUE INDEX events_op   ON events (venue, op);
@@ -46,6 +46,7 @@ CREATE TABLE bookings (
   len    INTEGER NOT NULL CHECK (len >= 1),
   n      INTEGER NOT NULL CHECK (n >= 1),
   tables TEXT    NOT NULL CHECK (json_valid(tables)),
+  arrived INTEGER NOT NULL DEFAULT 0 CHECK (arrived IN (0, 1)),
   PRIMARY KEY (venue, rid)
 ) WITHOUT ROWID;
 CREATE INDEX bookings_date ON bookings (venue, date, alive);

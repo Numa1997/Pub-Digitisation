@@ -1,5 +1,6 @@
-/* The Worker: Cloudflare runs this file for every request to /api/ and once a day. It finds out who is asking,
-   whether they may, and hands the request to the file that does the work. Anything not listed here is refused. */
+/* The Worker: Cloudflare runs this file for every request, pages included, and once a day. It finds out who is
+   asking, whether they may, and hands the request to the file that does the work. Nothing is answered without a
+   valid sign-in, and anything not listed here is refused. */
 import * as Engine from "../../src/engine/engine.mjs";
 import { VENUES } from "../venues.mjs";
 import { Refusal, json, refuse, checkOrigin, readJson, limit } from "./http.mjs";
@@ -9,6 +10,8 @@ import { readLog, append } from "./bookings.mjs";
 import { record, makeLink, guestOf, erase, eraseOld } from "./guests.mjs";
 import * as staff from "./staff.mjs";
 import { bookPublic } from "./public.mjs";
+import { newRef, note, forget } from "./errors.mjs";
+import { backup } from "./backup.mjs";
 import { Doorbell, doorbell, ring } from "./doorbell.mjs";
 
 const SERVED = new Map(VENUES.map(v => [v.id, { venue: v, M: Engine.model(v) }]));
@@ -35,13 +38,14 @@ const STAFF_ROUTES = [
     return json(done);
   }],
   ["POST", /^\/guests\/([\w-]{1,64})\/link$/, "guests", async x => { await readJson(x.request); return json({ token: await makeLink(x.env, x.venue.id, x.part, x.who) }, 201); }],
+  ["GET", /^\/backup$/, "staff", async x => json(await backup(x.env, x.venue.id), 200, { "content-disposition": `attachment; filename="${x.venue.id}-backup.json"` })],
   ["GET", /^\/staff$/, "staff", async x => json({ members: await staff.list(x.env, x.venue.id) })],
   ["POST", /^\/staff$/, "staff", async x => { const b = await readJson(x.request); return json(await staff.add(x.env, x.venue.id, valid.email(b.email), valid.role(b.role), x.who), 201); }],
   ["PUT", /^\/staff\/([\w-]{1,64})$/, "staff", async x => json(await staff.change(x.env, x.venue.id, x.part, valid.role((await readJson(x.request)).role), x.who))],
   ["DELETE", /^\/staff\/([\w-]{1,64})$/, "staff", async x => { checkOrigin(x.request); return json(await staff.change(x.env, x.venue.id, x.part, null, x.who)); }],
 ];
 
-/* requests that need no sign-in: a guest's private link, and the booking form while it is switched on */
+/* a guest's private link, and the booking form while it is switched on; in the test system both need the sign-in too */
 async function publicRoute(request, env, ctx, url) {
   const address = request.headers.get("cf-connecting-ip") ?? "unknown", key = request.method + " " + url.pathname;
   await limit(env.PUBLIC_LIMIT, address);
@@ -62,9 +66,14 @@ async function publicRoute(request, env, ctx, url) {
 }
 async function route(request, env, ctx) {
   const url = new URL(request.url);
+  const email = await signedIn(request, env);              // first of all, whatever is asked for
   if (url.pathname.startsWith("/api/public/")) return publicRoute(request, env, ctx, url);
-  const email = await signedIn(request, env);
+  if (!url.pathname.startsWith("/api/")) {                 // the pages themselves: members only
+    if (!await env.DB.prepare("SELECT 1 AS x FROM members WHERE email = ? LIMIT 1").bind(email).first()) throw new Refusal(404, "not-found");
+    return env.ASSETS.fetch(request);
+  }
   await limit(env.STAFF_LIMIT, email);
+  if (request.method === "GET" && url.pathname === "/api/version") return json({ commit: env.COMMIT ?? null });
   if (request.method === "GET" && url.pathname === "/api/me") {
     const { results } = await env.DB.prepare("SELECT venue, id, role FROM members WHERE email = ?").bind(email).all();
     return json({ venues: results.filter(m => SERVED.has(m.venue)).map(m => ({ ...m, name: SERVED.get(m.venue).venue.name, may: Object.keys(MAY).filter(a => MAY[a].includes(m.role)) })) });
@@ -81,13 +90,16 @@ export default {
   async fetch(request, env, ctx) {
     try { return await route(request, env, ctx); }
     catch (e) {
-      if (e instanceof Refusal) return refuse(e);
-      const ref = crypto.randomUUID();           // the sender sees only this number; the cause stays in our own logs
-      console.error(JSON.stringify({ event: "failed", ref, method: request.method, reason: e.message }));
-      return refuse(new Refusal(500, "failed", { ref }));
+      const ref = newRef();                      // the sender sees only this number; the cause stays with us
+      const known = e instanceof Refusal, refusal = known ? e : new Refusal(500, "failed");
+      if (!known) console.error(JSON.stringify({ event: "failed", ref, method: request.method, reason: e.message }));
+      refusal.data = { ...refusal.data, ref };
+      ctx.waitUntil(note(env, request, ref, refusal.status, known ? refusal.code : String(e.message)));
+      return refuse(refusal);
     }
   },
   async scheduled(controller, env) {
+    await forget(env);
     for (const { venue, M } of SERVED.values()) {
       const erased = await eraseOld(env, venue.id, M);
       console.log(JSON.stringify({ event: "names-erased", venue: venue.id, erased }));
