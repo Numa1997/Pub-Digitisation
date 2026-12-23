@@ -15,9 +15,9 @@ check: test
 	node checks/run.mjs test/fixtures/minimal/venue.json
 	node checks/reservations.mjs test/fixtures/minimal/venue.json
 	node checks/tutorial.mjs test/fixtures/minimal/venue.json
-# Unit tests of the reservation engine (node --test).
+# Unit tests of the engines, and the backend on Cloudflare's local runtime (no account needed).
 test:
-	node --test "test/*.test.mjs"
+	node --test "test/*.test.mjs" "backend/test/*.test.mjs"
 shots: build
 	node checks/shots.mjs
 # Remake venues/pub/venue.json from source/ (overwrites edits made to it since).
